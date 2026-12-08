@@ -1,0 +1,8 @@
+android/.gradle/
+android/build/
+android/app/build/
+android/app/src/main/assets/
+ios/www/
+ios/build/
+ios/MarketFisleri.xcodeproj/
+ios/Info.plist

@@ -1,0 +1,35 @@
+name: iPhone IPA derle
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: latest-stable
+      - run: brew install xcodegen
+      - name: Projeyi hazırla
+        run: |
+          mkdir -p ios/www
+          cp index.html ios/www/
+          curl -fsSL https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js -o ios/www/jsQR.js
+          cd ios && xcodegen generate
+      - name: Derle (imzasız) ve IPA paketle
+        run: |
+          cd ios
+          set -o pipefail
+          echo "::notice::$(xcodebuild -version | tr "\n" " ")"
+          xcodebuild -project MarketFisleri.xcodeproj -target MarketFisleri -configuration Release -sdk iphoneos \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build 2>&1 | tee build.log | tail -20 \
+            || { grep -E "error:" build.log | sort -u | head -15 | sed 's/^/::error::/'; exit 1; }
+          cd build/Release-iphoneos && rm -rf Payload && mkdir Payload && cp -R MarketFisleri.app Payload/
+          zip -qr "$GITHUB_WORKSPACE/MarketFislerim.ipa" Payload
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MarketFislerim-iPhone
+          path: MarketFislerim.ipa

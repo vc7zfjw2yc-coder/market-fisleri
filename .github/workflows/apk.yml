@@ -1,0 +1,30 @@
+name: Android APK derle
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.7"
+      - name: Uygulama dosyalarını APK'ya kopyala
+        run: |
+          mkdir -p android/app/src/main/assets
+          cp index.html android/app/src/main/assets/
+          curl -fsSL https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js -o android/app/src/main/assets/jsQR.js
+      - name: APK derle
+        run: cd android && gradle assembleRelease --no-daemon
+      - run: cp android/app/build/outputs/apk/release/app-release.apk MarketFislerim.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MarketFislerim-Android
+          path: MarketFislerim.apk
