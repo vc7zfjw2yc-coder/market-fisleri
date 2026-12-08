@@ -2,7 +2,7 @@
 
 Market fişlerini kaydet, aylık ve yıllık harcamalarını kıyasla. İnternetsiz çalışır, fişler telefonda saklanır.
 
-- Fiş ekle: karekodu kamerayla canlı okut (tarih, tutar, KDV, fiş no otomatik dolar) ya da galeriden seç; ürünleri isteğe bağlı ekle
+- Fiş ekle: karekodu kamerayla canlı okut (tarih, tutar, KDV, fiş no otomatik dolar); karekod yoksa fişin fotoğrafını çek, yazılar telefonda okunup market, tarih, toplam ve ürünler doldurulur (iPhone: Apple Vision, Android: ML Kit, internetsiz)
 - Fişler: aya göre süz, market/ürün ara, düzenle, sil; yedek kopyala / yükle
 - Kıyas: bu ay / geçen ay / geçen yıl aynı ay, ay ay iki yıl yan yana, yıllar, marketler, kategoriler
 - Ürünler: her ürünün ilk ve son birim fiyatı, yüzde değişim

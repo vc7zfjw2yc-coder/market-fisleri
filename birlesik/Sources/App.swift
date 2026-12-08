@@ -196,6 +196,7 @@ class AnaViewController: UIViewController, WKUIDelegate, WKScriptMessageHandler 
     func userContentController(_ u: WKUserContentController, didReceive m: WKScriptMessage) {
         guard m.name == "vardiya" || m.name == "fis", let b = m.body as? [String: Any], let cmd = b["cmd"] as? String else { return }
         if cmd == "copy", let s = b["data"] as? String { UIPasteboard.general.string = s }
+        if cmd == "ocr", let s = b["data"] as? String { FisOCR.oku(s) { [weak self] js in self?.web.evaluateJavaScript(js, completionHandler: nil) } }
         if cmd == "alarms", let s = b["data"] as? String { Alarm.kur(s) }
         if cmd == "test" { Alarm.deneme() }
     }

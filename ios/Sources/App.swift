@@ -55,6 +55,7 @@ class FisViewController: UIViewController, WKUIDelegate, WKScriptMessageHandler 
     func userContentController(_ u: WKUserContentController, didReceive m: WKScriptMessage) {
         guard m.name == "fis", let b = m.body as? [String: Any], let cmd = b["cmd"] as? String else { return }
         if cmd == "copy", let s = b["data"] as? String { UIPasteboard.general.string = s }
+        if cmd == "ocr", let s = b["data"] as? String { FisOCR.oku(s) { [weak self] js in self?.web.evaluateJavaScript(js, completionHandler: nil) } }
     }
 
     // Kamera izni: sistem bir kez sorar, sayfa her seferinde ayrıca sormaz

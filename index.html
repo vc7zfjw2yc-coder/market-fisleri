@@ -73,9 +73,10 @@ label{display:block;font-size:14px;color:var(--mute)}
   <div class="paper">
     <h2 id="fTitle">Yeni fiş</h2>
     <div class="scan">
-      <div>Fişin altındaki karekodun fotoğrafını çek ya da galeriden seç.</div>
+      <div>Karekodu okut. Fişte karekod yoksa fişin tamamının fotoğrafını çek; yazıları okuyup bilgileri doldururum.</div>
       <div class="row" style="justify-content:center">
         <button class="pri big" id="camBtn">Karekodu okut</button>
+        <button class="big" id="photoBtn">Fiş fotoğrafı çek</button>
         <button class="big" id="galBtn">Galeriden seç</button>
       </div>
       <input type="file" id="cam" accept="image/*" capture="environment" hidden>
@@ -190,7 +191,7 @@ footer{text-align:center;color:var(--mute);font-size:13px;padding:0 0 30px}
 #live .bar span{flex:1 1 100%;text-align:center;font-size:15px}
 </style>
 <div id="live" hidden><video id="vid" playsinline muted autoplay></video><div class="frame"></div>
-<div class="bar"><span id="liveMsg">Karekodu çerçevenin içine getir</span><button id="liveGal">Galeriden seç</button><button class="pri" id="liveX">Kapat</button></div></div>
+<div class="bar"><span id="liveMsg">Karekodu çerçevenin içine getir</span><button id="livePhoto">Karekod yok, fotoğraf çek</button><button id="liveGal">Galeriden seç</button><button class="pri" id="liveX">Kapat</button></div></div>
 <dialog id="dlg"><p id="dlgT" style="margin-top:0"></p><div class="row"><button class="pri" id="dlgY">Sil</button><button id="dlgN">Vazgeç</button></div></dialog>
 
 <script src="jsQR.js"></script>
@@ -232,7 +233,9 @@ document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{
 const go=t=>document.querySelector(`.tabs button[data-t=${t}]`).click();
 
 /* ---- karekod ---- */
-$('#camBtn').onclick=()=>{if(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia)startLive();else $('#cam').click()};$('#galBtn').onclick=()=>$('#gal').click();
+const NATIVE=!!(window.FisAndroid||(window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers.fis));
+if(!NATIVE)$('#camBtn').hidden=true;
+$('#camBtn').onclick=()=>{if(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia)startLive();else $('#cam').click()};$('#galBtn').onclick=()=>$('#gal').click();$('#photoBtn').onclick=()=>$('#cam').click();
 $('#cam').onchange=$('#gal').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)readQR(f)};
 let stream=null,scanT=0;const lc=document.createElement('canvas'),lx=lc.getContext('2d',{willReadFrequently:true});
 async function startLive(){const v=$('#vid');$('#live').hidden=false;$('#liveMsg').textContent='Kamera açılıyor…';
@@ -244,7 +247,7 @@ function tick(){const v=$('#vid');if(!stream)return;
     lx.drawImage(v,0,0,lc.width,lc.height);const d=lx.getImageData(0,0,lc.width,lc.height);const code=jsQR(d.data,lc.width,lc.height,{inversionAttempts:'attemptBoth'});
     if(code&&code.data){stopLive();try{navigator.vibrate&&navigator.vibrate(60)}catch(e){}gotCode(code.data);return}}
   scanT=setTimeout(tick,180)}
-$('#liveX').onclick=stopLive;$('#liveGal').onclick=()=>{stopLive();$('#gal').click()};
+$('#liveX').onclick=stopLive;$('#livePhoto').onclick=()=>{stopLive();$('#cam').click()};$('#liveGal').onclick=()=>{stopLive();$('#gal').click()};
 window.vGeri=()=>{if(!$('#live').hidden){stopLive();return true}if($('#dlg').open){$('#dlg').close();return true}
   if($('#ekle').hidden){go('ekle');return true}return false};
 function gotCode(data){const m=$('#qrMsg');const p=parseQR(data);fillFrom(p);
@@ -252,15 +255,78 @@ function gotCode(data){const m=$('#qrMsg');const p=parseQR(data);fillFrom(p);
   m.className='msg ok';m.textContent=got.length?'Okundu: '+got.join(', ')+'. Kontrol edip kaydet.':'Karekod okundu ama içinden bilgi çıkmadı; bilgileri elle tamamla.';
   $('#form').dataset.raw=data}
 function readQR(f){const m=$('#qrMsg');m.className='msg';m.textContent='Karekod aranıyor…';
-  if(!window.jsQR){m.className='msg bad';m.textContent='Karekod okuyucu yüklenemedi; bilgileri elle girebilirsin.';return}
   const url=URL.createObjectURL(f),img=new Image();
-  img.onload=()=>{let code=null;for(const max of [1600,1000,700,2400]){const k=Math.min(1,max/Math.max(img.width,img.height));const c=document.createElement('canvas');c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);
+  img.onload=()=>{let code=null;if(window.jsQR)for(const max of [1600,1000,700,2400]){const k=Math.min(1,max/Math.max(img.width,img.height));const c=document.createElement('canvas');c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);
       const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(img,0,0,c.width,c.height);const d=x.getImageData(0,0,c.width,c.height);
       code=jsQR(d.data,c.width,c.height,{inversionAttempts:'attemptBoth'});if(code)break}
     URL.revokeObjectURL(url);
-    if(!code){m.className='msg bad';m.textContent='Karekod bulunamadı. Karekoda yaklaşıp net, düz bir fotoğraf çek.';return}
+    if(!code){ocrImage(img);return}
     gotCode(code.data)};
   img.onerror=()=>{m.className='msg bad';m.textContent='Fotoğraf açılamadı.'};img.src=url}
+/* ---- karekodsuz fiş: fotoğraftaki yazıyı oku ---- */
+let ocrBusy=false;
+function toCanvas(img,max){const k=Math.min(1,max/Math.max(img.width,img.height));const c=document.createElement('canvas');c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);c.getContext('2d').drawImage(img,0,0,c.width,c.height);return c}
+async function ocrImage(img){const m=$('#qrMsg');if(ocrBusy)return;
+  const say=(t,c)=>{m.className='msg'+(c?' '+c:'');m.textContent=t};
+  if(NATIVE){ocrBusy=true;say('Karekod yok; fişteki yazılar okunuyor…');
+    const b64=toCanvas(img,2200).toDataURL('image/jpeg',.88).split(',')[1];
+    try{if(window.FisAndroid)FisAndroid.ocr(b64);else webkit.messageHandlers.fis.postMessage({cmd:'ocr',data:b64})}catch(e){ocrBusy=false;say('Yazı okuma başlatılamadı; bilgileri elle gir.','bad')}
+    return}
+  let s=null;try{if(window.claude)s=await claude.use('sample')}catch(e){}
+  let lim=null;try{lim=s&&await s.limits()}catch(e){}
+  if(!s||!(lim&&lim.images)){say('Karekod bulunamadı ve burada fotoğraftan yazı okunamıyor. Bilgileri elle gir.','bad');return}
+  ocrBusy=true;say('Karekod yok; fişin fotoğrafı okunuyor, birkaç saniye sürebilir…');
+  try{const blob=await new Promise(r=>toCanvas(img,1600).toBlob(r,'image/jpeg',.85));
+    const prompt='Bu bir Türkiye market fişinin fotoğrafı. Fişte yazanları çıkar, yalnızca JSON döndür, başka hiçbir şey yazma: {"store":"market adı","date":"YYYY-AA-GG","total":0,"vat":0,"no":"","items":[{"n":"ürün adı","c":"kategori","q":1,"p":0}]}. total: fişin ödenen TOPLAM tutarı. vat: TOPKDV (yoksa 0). no: fiş no (yoksa boş). items: her ürün satırı; n fişteki ürün adı (Türkçe karakterlerle düzeltilmiş), q adet (kg ise miktar), p o satırın tutarı. İndirim satırlarını ilgili ürünün p değerinden düş. c şu listeden biri: '+CATS.join(', ')+'. Sayılar nokta ondalıklı sayı. Okunamayan alanı boş bırak, uydurma. Fiş değilse {"error":"fiş değil"} döndür.';
+    let v;if(typeof s.json==='function')v=await s.json(prompt,{images:[blob]});else{const r=await s(prompt,{images:[blob]});v=JSON.parse((r.text.match(/\{[\s\S]*\}/)||['{}'])[0])}
+    if(!v||v.error){say('Fotoğrafta fiş okunamadı. Fişi düz ve aydınlık bir yerde, tamamı görünecek şekilde çek.','bad');return}
+    applyOcr({store:String(v.store||''),date:normDate(v.date),total:num(v.total),vat:num(v.vat),no:String(v.no||''),
+      items:(Array.isArray(v.items)?v.items:[]).map(i=>({n:String(i&&i.n||'').slice(0,80),c:CATS.includes(i&&i.c)?i.c:guessCat(i&&i.n),q:num(i&&i.q)||1,p:num(i&&i.p)})).filter(i=>i.n&&i.p>0)})}
+  catch(e){say(e&&e.code==='rate_limited'?'Şu an çok istek var, biraz sonra tekrar dene.':'Fotoğraf okunamadı; bilgileri elle gir.','bad')}
+  finally{ocrBusy=false}}
+window.ocrSonuc=t=>{ocrBusy=false;const p=parseReceiptText(String(t||''));
+  if(!p.total&&!p.date&&!p.items.length){const m=$('#qrMsg');m.className='msg bad';m.textContent='Fişteki yazı okunamadı. Fişi düz ve aydınlık bir yerde, tamamı görünecek şekilde çek.';return}
+  applyOcr(p)};
+window.ocrHata=t=>{ocrBusy=false;const m=$('#qrMsg');m.className='msg bad';m.textContent='Yazı okunamadı: '+String(t||'')+'. Bilgileri elle gir.'};
+function applyOcr(p){const m=$('#qrMsg');
+  if(p.date)$('#fDate').value=p.date;if(p.total)$('#fTotal').value=p.total.toLocaleString('tr-TR',{minimumFractionDigits:2});
+  if(p.vat)$('#fVat').value=p.vat.toLocaleString('tr-TR',{minimumFractionDigits:2});if(p.no)$('#fNo').value=p.no;
+  if(p.store&&!$('#fStore').value)$('#fStore').value=p.store;
+  if(p.items&&p.items.length){$('#items').innerHTML='';p.items.forEach(i=>{const old=lastCat(i.n);itemRow({...i,c:old||i.c})})}
+  itSum();$('#form').dataset.raw='';
+  const got=[p.date&&'tarih',p.store&&'market',p.total&&'toplam',p.items&&p.items.length&&p.items.length+' ürün'].filter(Boolean);
+  m.className='msg ok';m.textContent='Fişten okundu: '+(got.join(', ')||'az bilgi')+'. Fotoğraftan okuma hata yapabilir; tutarları kontrol edip kaydet.'}
+function lastCat(n){n=normName(n);for(const r of [...recs].reverse())for(const i of r.items||[])if(normName(i.n)===n)return i.c;return''}
+const CATW=[['Süt-kahvaltılık','süt yoğurt peynir yumurta tereyağ kaymak zeytin reçel bal ayran kefir labne margarin'],['Fırın','ekmek simit poğaça lavaş pide bazlama'],
+  ['Meyve-sebze','domates biber salatalık patates soğan sarımsak elma muz portakal mandalina limon havuç marul maydanoz üzüm armut çilek patlıcan kabak ıspanak'],
+  ['Et-tavuk-balık','tavuk kıyma et dana kuzu balık sucuk salam sosis pastırma hindi but kanat'],['İçecek','su soda kola çay kahve meyve suyu gazoz şalgam limonata'],
+  ['Atıştırmalık','çikolata cips bisküvi gofret kek kraker dondurma şeker lokum kuruyemiş fındık fıstık'],['Temizlik','deterjan çamaşır bulaşık yumuşatıcı çamaşır suyu temizleyici sıvı sabun yüzey'],
+  ['Kişisel bakım','şampuan diş macun deodorant tıraş ped bebek bezi krem duş jeli losyon'],['Ev','peçete kağıt havlu tuvalet kağıdı poşet folyo streç pil ampul'],
+  ['Gıda','makarna pirinç bulgur un şeker yağ salça mercimek nohut fasulye tuz baharat sos konserve']];
+function guessCat(n){n=normName(n);for(const [c,w] of CATW)if(w.split(' ').some(k=>k.length>2&&n.includes(k)))return c;return'Gıda'}
+const STORES=['MİGROS','BİM','A101','ŞOK','CARREFOURSA','CARREFOUR','METRO','FİLE','HAKMAR','ONUR','MACROCENTER','TARIM KREDİ','BİZİM TOPTAN','GRATİS','WATSONS','ROSSMANN','KİPA','ÇAĞDAŞ','YUNUS'];
+function parseReceiptText(t){const L=t.split(/\n+/).map(x=>x.replace(/\s+/g,' ').trim()).filter(Boolean),r={items:[]};
+  const up=s=>s.toLocaleUpperCase('tr-TR'),AM=/(-?\d{1,3}(?:[.\s]\d{3})*,\s?\d{2}|-?\d+[.,]\d{2})(?!\d)/g;
+  const amts=s=>(s.match(AM)||[]).map(a=>num(a.replace(/\s/g,'')));
+  for(const l of L){const d=l.match(/(\d{2})[./-](\d{2})[./-](\d{4}|\d{2})\b/);if(d){const y=d[3].length===2?'20'+d[3]:d[3];if(+d[2]>=1&&+d[2]<=12){r.date=`${y}-${d[2]}-${d[1]}`;break}}}
+  const all=up(t);r.store=(STORES.find(s=>all.includes(s))||'');
+  if(r.store)r.store=r.store.charAt(0)+r.store.slice(1).toLocaleLowerCase('tr-TR');
+  if(!r.store){const f=L.find(l=>/[A-Za-zÇĞİÖŞÜçğıöşü]{3}/.test(l)&&!/\d{2}[./]\d{2}/.test(l));if(f)r.store=f.slice(0,40)}
+  let totIdx=-1;
+  for(let i=0;i<L.length;i++){const u=up(L[i]);
+    if(/TOPKDV|TOP\.?\s?KDV|KDV\s?TOPLAM|TOPLAM\s?KDV/.test(u)){const a=amts(L[i]).concat(amts(L[i+1]||''));if(a.length&&!r.vat)r.vat=Math.abs(a[0]);continue}
+    if(/(^|\s)(GENEL\s)?TOPLAM|^TOP\b|ÖDENECEK|TUTAR/.test(u)&&!/ARA\s?TOPLAM|KDV|PUAN|İNDİRİM/.test(u)){const a=amts(L[i]).concat(amts(L[i+1]||''));if(a.length&&!r.total){r.total=Math.abs(a[0]);totIdx=i}}}
+  const nm=t.match(/F[İIi1]Ş\s*NO\s*[:.]?\s*(\d{1,8})/i);if(nm)r.no=nm[1];
+  const end=totIdx<0?L.length:totIdx;let q=1;
+  for(let i=0;i<end;i++){const l=L[i],u=up(l);
+    const qm=l.match(/^(\d+(?:[.,]\d+)?)\s*(?:AD|ADET|KG|X|x)\b.*?[Xx*]\s*\d/);if(qm&&!/[A-Za-zÇĞİÖŞÜçğıöşü]{4}/.test(l.replace(/\b(AD|ADET|KG)\b/gi,''))){q=num(qm[1])||1;continue}
+    if(/TOPLAM|KDV|NAK[İI]T|KRED[İI]|KART|PARA ÜSTÜ|ARA TOP|TARİH|SAAT|FİŞ|VERGİ|V\.D|MERSİS|TEL|Z NO|EKÜ|PUAN|BANKA|ONAY/.test(u)){q=1;continue}
+    const a=l.match(/^(.*?[A-Za-zÇĞİÖŞÜçğıöşü]{2}.*?)\s+(?:%\s?\d{1,2}\s+)?\*?\s?(-?\d{1,3}(?:\.\d{3})*,\d{2})\s*$/);
+    if(a){let n=a[1].replace(/\s*%\s?\d{1,2}\s*$/,'').replace(/\*+$/,'').trim();const p=num(a[2]);
+      if(/İND[İI]R[İI]M|INDIRIM/.test(up(n))&&r.items.length){r.items[r.items.length-1].p=Math.max(0,r.items[r.items.length-1].p-Math.abs(p))}
+      else if(p>0&&n.length>1)r.items.push({n:n.slice(0,80),c:guessCat(n),q,p});q=1}}
+  if(!r.total){const a=L.flatMap(amts);if(a.length)r.total=Math.max(...a)}
+  return r}
 function parseQR(t){const r={};
   try{const j=JSON.parse(t);const k={};for(const key in j)k[key.toLowerCase().replace(/[\s_]/g,'')]=j[key];
     r.date=normDate(k.tarih||k.date);r.total=num(k.odenecek||k.vergidahil||k.toplam||k.total);r.vkn=k.vkntckn||k.vkn||'';r.no=k.no||k.fisno||'';

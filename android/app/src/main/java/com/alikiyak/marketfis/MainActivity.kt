@@ -7,6 +7,13 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.graphics.BitmapFactory
+import android.util.Base64
+import com.google.mlkit.vision.common.InputImage
+import com.google.mlkit.vision.text.Text
+import com.google.mlkit.vision.text.TextRecognition
+import com.google.mlkit.vision.text.latin.TextRecognizerOptions
+import org.json.JSONObject
 import android.net.Uri
 import android.os.Bundle
 import android.webkit.JavascriptInterface
@@ -62,12 +69,44 @@ class MainActivity : Activity() {
     }
 
     inner class Kopru {
+        @JavascriptInterface fun ocr(b64: String) {
+            try {
+                val bytes = Base64.decode(b64, Base64.DEFAULT)
+                val bmp = BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+                if (bmp == null) { js("ocrHata", "fotoğraf açılamadı"); return }
+                TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
+                    .process(InputImage.fromBitmap(bmp, 0))
+                    .addOnSuccessListener { js("ocrSonuc", satirla(it)) }
+                    .addOnFailureListener { js("ocrHata", it.message ?: "bilinmeyen hata") }
+            } catch (e: Exception) { js("ocrHata", e.message ?: "bilinmeyen hata") }
+        }
         @JavascriptInterface fun copy(metin: String) {
             runOnUiThread {
                 getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("Fiş yedeği", metin))
                 Toast.makeText(this@MainActivity, "Yedek kopyalandı", Toast.LENGTH_SHORT).show()
             }
         }
+    }
+
+    private fun js(fn: String, metin: String) {
+        runOnUiThread { web.evaluateJavascript("window.$fn && window.$fn(${JSONObject.quote(metin)})", null) }
+    }
+
+    // Fişte aynı hizadaki yazıları (ürün adı ve fiyatı) tek satırda birleştirir
+    private fun satirla(t: Text): String {
+        data class S(val yazi: String, val y: Float, val h: Float, val x: Int)
+        val hepsi = t.textBlocks.flatMap { b -> b.lines.mapNotNull { l ->
+            l.boundingBox?.let { S(l.text, it.exactCenterY(), it.height().toFloat(), it.left) } } }.sortedBy { it.y }
+        val gruplar = mutableListOf<MutableList<S>>()
+        for (s in hepsi) {
+            val g = gruplar.lastOrNull()
+            if (g != null) {
+                val gy = g.map { it.y }.average().toFloat(); val gh = g.maxOf { it.h }
+                if (Math.abs(s.y - gy) < 0.5f * maxOf(s.h, gh)) { g.add(s); continue }
+            }
+            gruplar.add(mutableListOf(s))
+        }
+        return gruplar.joinToString("\n") { g -> g.sortedBy { it.x }.joinToString("  ") { it.yazi } }
     }
 
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
