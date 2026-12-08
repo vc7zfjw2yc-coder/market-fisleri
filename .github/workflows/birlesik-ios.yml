@@ -1,0 +1,37 @@
+name: iPhone birleşik IPA derle (Vardiya + Market Fişlerim)
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-15-intel
+    steps:
+      - uses: actions/checkout@v4
+      - uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: latest-stable
+      - run: brew install xcodegen
+      - name: Projeyi hazırla (menü + iki uygulama)
+        run: |
+          cd birlesik
+          mkdir -p www/fis www/vardiya
+          cp menu/index.html www/index.html
+          cp ../index.html www/fis/index.html
+          curl -fsSL https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js -o www/fis/jsQR.js
+          curl -fsSL https://raw.githubusercontent.com/vc7zfjw2yc-coder/vardiya-takvimi/main/index.html -o www/vardiya/index.html
+          xcodegen generate
+      - name: Derle (imzasız) ve IPA paketle
+        run: |
+          cd birlesik
+          set -o pipefail
+          xcodebuild -project Araclarim.xcodeproj -target Araclarim -configuration Release -sdk iphoneos \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build 2>&1 | tee build.log | tail -20 \
+            || { grep -E "error:" build.log | sort -u | head -15 | sed 's/^/::error::/'; exit 1; }
+          cd build/Release-iphoneos && rm -rf Payload && mkdir Payload && cp -R Araclarim.app Payload/
+          zip -qr "$GITHUB_WORKSPACE/Araclarim.ipa" Payload
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Araclarim-iPhone
+          path: Araclarim.ipa

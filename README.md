@@ -12,3 +12,7 @@ Market fişlerini kaydet, aylık ve yıllık harcamalarını kıyasla. İnternet
 - **iPhone:** Actions → "iPhone IPA derle" → Artifacts → `MarketFislerim-iPhone` → Sideloadly ile kur (Mac sunucusu doluysa Codemagic: `codemagic.yaml`)
 
 Design: Ali Kıyak
+
+## iPhone: Araçlarım (Vardiya + Market Fişlerim tek uygulamada)
+Ücretsiz Apple hesabındaki 3 uygulama sınırı için iki uygulama tek IPA'da: açılışta menü, sol alttaki ⌂ düğmesiyle (ya da soldan kaydırarak) menüye dönülür.
+Actions → "iPhone birleşik IPA derle" → Artifacts → `Araclarim-iPhone` → Sideloadly ile kur. Vardiya sayfası her derlemede `vardiya-takvimi` deposundan alınır.

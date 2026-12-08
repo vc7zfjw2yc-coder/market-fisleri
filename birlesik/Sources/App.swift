@@ -1,0 +1,220 @@
+import UIKit
+import WebKit
+import UserNotifications
+import SwiftUI
+#if canImport(AlarmKit)
+import AlarmKit
+#endif
+
+// Araçlarım (iPhone): Vardiya Takvimi + Market Fişlerim — Design: Ali Kıyak
+// İnternetsiz çalışır; kayıtlar telefonda saklanır.
+
+#if canImport(AlarmKit)
+/// iOS 26+ gerçek alarm (sessiz modda da çalar)
+@available(iOS 26.0, *)
+enum GercekAlarm {
+    struct Bilgi: AlarmMetadata {}
+
+    static func izin() async -> Bool {
+        let m = AlarmManager.shared
+        switch m.authorizationState {
+        case .authorized: return true
+        case .denied: return false
+        default:
+            do { return try await m.requestAuthorization() == .authorized } catch { return false }
+        }
+    }
+
+    static func hepsiniSil() {
+        let m = AlarmManager.shared
+        if let mevcut = try? m.alarms { for a in mevcut { try? m.cancel(id: a.id) } }
+    }
+
+    static func kur(_ liste: [(Date, String)]) async -> Bool {
+        guard await izin() else { return false }
+        hepsiniSil()
+        let m = AlarmManager.shared
+        for (zaman, baslik) in liste.prefix(40) {
+            let dur = AlarmButton(text: "Durdur", textColor: .white, systemImageName: "stop.circle")
+            let uyari = AlarmPresentation.Alert(title: LocalizedStringResource(stringLiteral: baslik), stopButton: dur)
+            let ozellik = AlarmAttributes<Bilgi>(presentation: AlarmPresentation(alert: uyari), tintColor: .orange)
+            let ayar = AlarmManager.AlarmConfiguration<Bilgi>.alarm(schedule: .fixed(zaman), attributes: ozellik)
+            do { _ = try await m.schedule(id: UUID(), configuration: ayar) } catch { return false }
+        }
+        return true
+    }
+}
+#endif
+
+enum Alarm {
+    static func liste(_ json: String) -> [(Date, String, String)] {
+        guard let data = json.data(using: .utf8),
+              let dizi = (try? JSONSerialization.jsonObject(with: data)) as? [[String: Any]] else { return [] }
+        let simdi = Date()
+        return dizi.compactMap { o in
+            guard let t = (o["t"] as? NSNumber)?.doubleValue else { return nil }
+            let z = Date(timeIntervalSince1970: t / 1000)
+            return z > simdi ? (z, o["title"] as? String ?? "Vardiya", o["body"] as? String ?? "") : nil
+        }
+    }
+
+    /// Önce gerçek alarm (iOS 26+), olmazsa bildirim
+    static func kur(_ json: String) {
+        let l = liste(json)
+        #if canImport(AlarmKit)
+        if #available(iOS 26.0, *) {
+            Task {
+                if l.isEmpty { GercekAlarm.hepsiniSil(); bildirimleKur([]); return }
+                if await GercekAlarm.kur(l.map { ($0.0, $0.1) }) { bildirimleKur([]) } else { bildirimleKur(l) }
+            }
+            return
+        }
+        #endif
+        bildirimleKur(l)
+    }
+
+    static func bildirimleKur(_ l: [(Date, String, String)]) {
+        let m = UNUserNotificationCenter.current()
+        m.getPendingNotificationRequests { bekleyen in
+            m.removePendingNotificationRequests(withIdentifiers: bekleyen.map { $0.identifier }.filter { $0.hasPrefix("alarm-") })
+            guard !l.isEmpty else { return }
+            m.requestAuthorization(options: [.alert, .sound, .badge]) { ok, _ in
+                guard ok else { return }
+                for (zaman, baslik, metin) in l.prefix(60) {
+                    let c = UNMutableNotificationContent()
+                    c.title = "⏰ " + baslik
+                    c.body = metin
+                    c.sound = .default
+                    c.interruptionLevel = .timeSensitive
+                    let comps = Calendar.current.dateComponents([.year, .month, .day, .hour, .minute], from: zaman)
+                    m.add(UNNotificationRequest(identifier: "alarm-\(Int(zaman.timeIntervalSince1970))", content: c,
+                                                trigger: UNCalendarNotificationTrigger(dateMatching: comps, repeats: false)))
+                }
+            }
+        }
+    }
+
+    static func deneme() {
+        #if canImport(AlarmKit)
+        if #available(iOS 26.0, *) {
+            Task {
+                guard await GercekAlarm.izin() else { bildirimDeneme(); return }
+                let dur = AlarmButton(text: "Durdur", textColor: .white, systemImageName: "stop.circle")
+                let uyari = AlarmPresentation.Alert(title: "Deneme alarmı", stopButton: dur)
+                let ozellik = AlarmAttributes<GercekAlarm.Bilgi>(presentation: AlarmPresentation(alert: uyari), tintColor: .orange)
+                let ayar = AlarmManager.AlarmConfiguration<GercekAlarm.Bilgi>.alarm(schedule: .fixed(Date().addingTimeInterval(5)), attributes: ozellik)
+                if (try? await AlarmManager.shared.schedule(id: UUID(), configuration: ayar)) == nil { bildirimDeneme() }
+            }
+            return
+        }
+        #endif
+        bildirimDeneme()
+    }
+
+    static func bildirimDeneme() {
+        let m = UNUserNotificationCenter.current()
+        m.requestAuthorization(options: [.alert, .sound, .badge]) { ok, _ in
+            guard ok else {
+                DispatchQueue.main.async { if let u = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(u) } }
+                return
+            }
+            let c = UNMutableNotificationContent()
+            c.title = "⏰ Deneme alarmı"; c.body = "Mesai alarmın böyle çalacak"; c.sound = .default
+            m.add(UNNotificationRequest(identifier: "deneme", content: c,
+                                        trigger: UNTimeIntervalNotificationTrigger(timeInterval: 5, repeats: false)))
+        }
+    }
+}
+
+@main
+class AppDelegate: UIResponder, UIApplicationDelegate, UNUserNotificationCenterDelegate {
+    func application(_ application: UIApplication,
+                     didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
+        UNUserNotificationCenter.current().delegate = self
+        return true
+    }
+
+    // Uygulama açıkken de alarmı göster ve çal
+    func userNotificationCenter(_ c: UNUserNotificationCenter, willPresent n: UNNotification,
+                                withCompletionHandler h: @escaping (UNNotificationPresentationOptions) -> Void) {
+        h([.banner, .sound, .list])
+    }
+
+    func application(_ application: UIApplication, configurationForConnecting s: UISceneSession,
+                     options: UIScene.ConnectionOptions) -> UISceneConfiguration {
+        let cfg = UISceneConfiguration(name: "Default", sessionRole: s.role)
+        cfg.delegateClass = SceneDelegate.self
+        return cfg
+    }
+}
+
+class SceneDelegate: UIResponder, UIWindowSceneDelegate {
+    var window: UIWindow?
+    func scene(_ scene: UIScene, willConnectTo session: UISceneSession, options: UIScene.ConnectionOptions) {
+        guard let ws = scene as? UIWindowScene else { return }
+        let w = UIWindow(windowScene: ws)
+        w.rootViewController = AnaViewController()
+        w.makeKeyAndVisible()
+        window = w
+    }
+}
+
+class AnaViewController: UIViewController, WKUIDelegate, WKScriptMessageHandler {
+    private var web: WKWebView!
+
+    override func loadView() {
+        let cfg = WKWebViewConfiguration()
+        cfg.websiteDataStore = .default()
+        cfg.allowsInlineMediaPlayback = true
+        cfg.mediaTypesRequiringUserActionForPlayback = []
+        cfg.userContentController.add(self, name: "vardiya")
+        cfg.userContentController.add(self, name: "fis")
+        // Uygulamaların içinden menüye dönüş düğmesi
+        let menuJS = """
+        (function(){var p=location.pathname;if(p.indexOf('/vardiya/')<0&&p.indexOf('/fis/')<0)return;
+        var b=document.createElement('a');b.href='../index.html';b.setAttribute('aria-label','Menü');b.textContent='\u2302';
+        b.style.cssText='position:fixed;z-index:8;left:max(12px,env(safe-area-inset-left));bottom:calc(14px + env(safe-area-inset-bottom));width:46px;height:46px;border-radius:23px;display:flex;align-items:center;justify-content:center;font-size:24px;line-height:1;text-decoration:none;color:#fff;background:rgba(29,34,48,.72);box-shadow:0 6px 16px -8px rgba(0,0,0,.6);-webkit-backdrop-filter:blur(6px)';
+        document.body.appendChild(b);})();
+        """
+        cfg.userContentController.addUserScript(WKUserScript(source: menuJS, injectionTime: .atDocumentEnd, forMainFrameOnly: true))
+        web = WKWebView(frame: .zero, configuration: cfg)
+        web.allowsBackForwardNavigationGestures = true
+        web.uiDelegate = self
+        web.isOpaque = false
+        web.backgroundColor = .systemBackground
+        web.scrollView.contentInsetAdjustmentBehavior = .never
+        view = web
+    }
+
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        if let url = Bundle.main.url(forResource: "index", withExtension: "html", subdirectory: "www") {
+            web.loadFileURL(url, allowingReadAccessTo: url.deletingLastPathComponent())
+        }
+    }
+
+    func userContentController(_ u: WKUserContentController, didReceive m: WKScriptMessage) {
+        guard m.name == "vardiya" || m.name == "fis", let b = m.body as? [String: Any], let cmd = b["cmd"] as? String else { return }
+        if cmd == "copy", let s = b["data"] as? String { UIPasteboard.general.string = s }
+        if cmd == "alarms", let s = b["data"] as? String { Alarm.kur(s) }
+        if cmd == "test" { Alarm.deneme() }
+    }
+
+    func webView(_ w: WKWebView, runJavaScriptAlertPanelWithMessage msg: String, initiatedByFrame f: WKFrameInfo,
+                 completionHandler: @escaping () -> Void) {
+        let a = UIAlertController(title: nil, message: msg, preferredStyle: .alert)
+        a.addAction(UIAlertAction(title: "Tamam", style: .default) { _ in completionHandler() })
+        present(a, animated: true)
+    }
+
+    // Kamera izni (Market Fişlerim karekod okuma)
+    @available(iOS 15.0, *)
+    func webView(_ webView: WKWebView, requestMediaCapturePermissionFor origin: WKSecurityOrigin,
+                 initiatedByFrame frame: WKFrameInfo, type: WKMediaCaptureType,
+                 decisionHandler: @escaping (WKPermissionDecision) -> Void) {
+        decisionHandler(type == .microphone ? .deny : .grant)
+    }
+
+    func webViewWebContentProcessDidTerminate(_ webView: WKWebView) { webView.reload() }
+    override var supportedInterfaceOrientations: UIInterfaceOrientationMask { .portrait }
+}

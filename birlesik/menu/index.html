@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Araçlarım</title>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#eef0f4,#1d2230);--ink:light-dark(#1d2230,#f2f3f7);--mut:light-dark(#5d6476,#a3a9b8)}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:var(--bg);color:var(--ink);font:17px/1.45 -apple-system,system-ui,sans-serif;
+  padding:calc(28px + env(safe-area-inset-top)) 18px calc(24px + env(safe-area-inset-bottom));display:flex;flex-direction:column}
+h1{font-size:34px;line-height:1.05;margin:8px 4px 4px}
+p{margin:0 4px 22px;color:var(--mut)}
+.c{display:flex;align-items:center;gap:18px;padding:24px 20px;border-radius:22px;color:#fff;text-decoration:none;margin-bottom:16px;min-height:132px;
+  box-shadow:0 12px 26px -18px rgba(0,0,0,.6);-webkit-tap-highlight-color:transparent;transition:transform .12s}
+.c:active{transform:scale(.98)}
+.c b{display:block;font-size:24px;line-height:1.15}.c span{font-size:15px;opacity:.9}
+.v{background:#0e9f8a}.f{background:#d6382b}
+.i{flex:none;width:64px;height:64px}
+footer{margin-top:auto;text-align:center;color:var(--mut);font-size:13px;padding-top:20px}
+@media (prefers-reduced-motion:reduce){.c{transition:none}}
+</style>
+</head>
+<body>
+<h1>Araçlarım</h1>
+<p>Hangisini açalım?</p>
+<a class="c v" href="vardiya/index.html">
+  <svg class="i" viewBox="0 0 64 64" aria-hidden="true"><rect x="6" y="10" width="52" height="46" rx="8" fill="#fff"/><rect x="6" y="10" width="52" height="13" rx="6" fill="#0b7d6d"/><g fill="#d9e6e3"><rect x="13" y="29" width="10" height="8" rx="2"/><rect x="27" y="29" width="10" height="8" rx="2"/><rect x="41" y="29" width="10" height="8" rx="2"/><rect x="13" y="41" width="10" height="8" rx="2"/><rect x="41" y="41" width="10" height="8" rx="2"/></g><rect x="27" y="41" width="10" height="8" rx="2" fill="#f2b705"/></svg>
+  <div><b>Vardiya Takvimi</b><span>Vardiyalar, fazla mesai, yıllık izin</span></div>
+</a>
+<a class="c f" href="fis/index.html">
+  <svg class="i" viewBox="0 0 64 64" aria-hidden="true"><path d="M14 6h36v48l-4.5 4-4.5-4-4.5 4-4.5-4-4.5 4-4.5-4-4.5 4L14 54z" fill="#fffdf8"/><g fill="#c9c0b3"><rect x="20" y="13" width="22" height="4" rx="2"/><rect x="20" y="21" width="15" height="4" rx="2"/></g><rect x="20" y="31" width="14" height="14" fill="#1d1915"/><rect x="23" y="34" width="8" height="8" fill="#fffdf8"/><rect x="25" y="36" width="4" height="4" fill="#1d1915"/><rect x="37" y="33" width="8" height="4" rx="2" fill="#f2b705"/></svg>
+  <div><b>Market Fişlerim</b><span>Fişleri okut, harcamaları kıyasla</span></div>
+</a>
+<footer>Design: Ali Kıyak</footer>
+</body>
+</html>
