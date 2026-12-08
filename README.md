@@ -9,6 +9,6 @@ Market fişlerini kaydet, aylık ve yıllık harcamalarını kıyasla. İnternet
 
 ## İndirme
 - **Android:** Actions → "Android APK derle" → en son çalışma → Artifacts → `MarketFislerim-Android`
-- **iPhone:** Actions → "iPhone IPA derle" → Artifacts → `MarketFislerim-iPhone` → Sideloadly ile kur
+- **iPhone:** Actions → "iPhone IPA derle" → Artifacts → `MarketFislerim-iPhone` → Sideloadly ile kur (Mac sunucusu doluysa Codemagic: `codemagic.yaml`)
 
 Design: Ali Kıyak
