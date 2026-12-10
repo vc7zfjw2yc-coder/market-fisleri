@@ -30,3 +30,38 @@ workflows:
           zip -qr "$CM_BUILD_DIR/out/MarketFislerim.ipa" Payload
     artifacts:
       - out/*.ipa
+
+  araclarim-ipa:
+    name: Araçlarım iPhone IPA (Vardiya + Market Fişlerim, imzasız)
+    instance_type: mac_mini_m2
+    max_build_duration: 30
+    environment:
+      xcode: latest
+    triggering:
+      events:
+        - push
+      branch_patterns:
+        - pattern: main
+    scripts:
+      - name: XcodeGen kur
+        script: brew install xcodegen
+      - name: Projeyi hazırla (menü + iki uygulama)
+        script: |
+          cd birlesik
+          mkdir -p www/fis www/vardiya
+          cp menu/index.html www/index.html
+          cp ../index.html www/fis/index.html
+          curl -fsSL https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js -o www/fis/jsQR.js
+          curl -fsSL https://raw.githubusercontent.com/vc7zfjw2yc-coder/vardiya-takvimi/main/index.html -o www/vardiya/index.html
+          xcodegen generate
+      - name: Derle ve IPA paketle
+        script: |
+          cd birlesik
+          set -o pipefail
+          xcodebuild -project Araclarim.xcodeproj -target Araclarim -configuration Release -sdk iphoneos \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build 2>&1 | tail -30
+          mkdir -p "$CM_BUILD_DIR/out"
+          cd build/Release-iphoneos && rm -rf Payload && mkdir Payload && cp -R Araclarim.app Payload/
+          zip -qr "$CM_BUILD_DIR/out/Araclarim.ipa" Payload
+    artifacts:
+      - out/*.ipa
