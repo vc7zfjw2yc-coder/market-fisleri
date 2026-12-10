@@ -34,7 +34,7 @@ enum GercekAlarm {
         guard await izin() else { return false }
         hepsiniSil()
         let m = AlarmManager.shared
-        for (zaman, baslik) in liste.prefix(40) {
+        for (zaman, baslik) in liste.prefix(70) {
             let dur = AlarmButton(text: "Durdur", textColor: .white, systemImageName: "stop.circle")
             let uyari = AlarmPresentation.Alert(title: LocalizedStringResource(stringLiteral: baslik), stopButton: dur)
             let ozellik = AlarmAttributes<Bilgi>(presentation: AlarmPresentation(alert: uyari), tintColor: .orange)
