@@ -48,8 +48,10 @@ workflows:
       - name: Projeyi hazırla (menü + iki uygulama)
         script: |
           cd birlesik
-          mkdir -p www/fis www/vardiya
+          mkdir -p www/fis www/vardiya www/fatura
           cp menu/index.html www/index.html
+          cp fatura/index.html www/fatura/index.html
+          curl -fsSL https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js -o www/fatura/jsQR.js
           cp ../index.html www/fis/index.html
           curl -fsSL https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js -o www/fis/jsQR.js
           curl -fsSL https://raw.githubusercontent.com/vc7zfjw2yc-coder/vardiya-takvimi/main/index.html -o www/vardiya/index.html
