@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Faturalarım</title>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#eef0f4,#1d2230);--card:light-dark(#fff,#272d3d);--ink:light-dark(#1d2230,#f2f3f7);--mut:light-dark(#5d6476,#a3a9b8);--acc:#7c5cff;--red:#e5484d;--ok:#2fb36b}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.4 -apple-system,system-ui,sans-serif;padding:calc(20px + env(safe-area-inset-top)) 16px calc(90px + env(safe-area-inset-bottom))}
+h1{font-size:30px;margin:6px 4px 2px}.sub{color:var(--mut);margin:0 4px 16px;font-size:15px}
+.card{background:var(--card);border-radius:18px;padding:16px;margin-bottom:14px;box-shadow:0 8px 20px -16px rgba(0,0,0,.5)}
+.kpi{display:grid;grid-template-columns:1fr 1fr;gap:10px}.kpi b{display:block;font-size:22px}.kpi small{color:var(--mut)}
+label{display:block;font-size:13px;color:var(--mut);margin:8px 0 4px}
+input,select{width:100%;font:inherit;padding:11px 12px;border-radius:12px;border:1px solid light-dark(#d6d9e0,#3a4255);background:light-dark(#f7f8fa,#1d2230);color:var(--ink)}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+button{font:inherit;border:0;border-radius:14px;padding:13px 16px;font-weight:600;cursor:pointer}
+.pri{background:var(--acc);color:#fff;width:100%;margin-top:12px}
+.watch{position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));background:var(--acc);color:#fff;box-shadow:0 10px 24px -10px rgba(0,0,0,.6);z-index:9}
+.b{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid light-dark(#eceef2,#323a4d)}.b:last-child{border:0}
+.b .n{flex:1}.b .n b{display:block}.b .n small{color:var(--mut)}
+.b .a{font-weight:700;text-align:right}
+.tag{font-size:12px;padding:3px 8px;border-radius:9px;font-weight:600}
+.late{background:color-mix(in srgb,var(--red) 18%,transparent);color:var(--red)}.paid{background:color-mix(in srgb,var(--ok) 18%,transparent);color:var(--ok)}.soon{background:color-mix(in srgb,#f2b705 22%,transparent);color:#b88a00}
+.x{background:none;color:var(--mut);padding:6px 8px}
+.chk{width:auto;transform:scale(1.4);margin-right:4px}
+.msg{color:var(--mut);font-size:14px;margin-top:8px;min-height:18px}
+.empty{color:var(--mut);text-align:center;padding:18px 0}
+footer{text-align:center;color:var(--mut);font-size:13px;margin-top:10px}
+</style>
+</head>
+<body>
+<h1>Faturalarım</h1>
+<p class="sub">Faturalarını gir, saatine gönder. Son ödeme günü yaklaşınca saatine uyarı gelir.</p>
+
+<div class="card kpi">
+  <div><b id="kMonth">0 ₺</b><small>Bu ayın faturaları</small></div>
+  <div><b id="kUnpaid">0 ₺</b><small>Ödenmemiş</small></div>
+</div>
+
+<div class="card">
+  <div class="row">
+    <div><label for="fType">Fatura</label><select id="fType"><option>Doğalgaz</option><option>Elektrik</option><option>Su</option><option>İnternet</option><option>GSM</option><option>Aidat</option><option>Kira</option><option>Diğer</option></select></div>
+    <div><label for="fAmt">Tutar (₺)</label><input id="fAmt" inputmode="decimal" placeholder="0,00"></div>
+  </div>
+  <div class="row">
+    <div><label for="fDue">Son ödeme</label><input id="fDue" type="date"></div>
+    <div><label for="fMonth">Dönem</label><input id="fMonth" type="month"></div>
+  </div>
+  <button class="pri" id="add">Faturayı ekle</button>
+  <div class="msg" id="msg"></div>
+</div>
+
+<div class="card" id="list"></div>
+<footer>Design: Ali Kıyak</footer>
+<button class="watch" id="send">⌚ Saate gönder</button>
+
+<script>
+const LS='faturalarim.v1',$=s=>document.querySelector(s);
+let bills=[];try{bills=JSON.parse(localStorage.getItem(LS)||'[]')}catch(e){bills=[]}
+const save=()=>{try{localStorage.setItem(LS,JSON.stringify(bills))}catch(e){}};
+const num=v=>{v=String(v||'').trim().replace(/\s/g,'');if(v.includes(','))v=v.replace(/\./g,'').replace(',','.');return parseFloat(v)||0};
+const tl=n=>n.toLocaleString('tr-TR',{minimumFractionDigits:0,maximumFractionDigits:2})+' ₺';
+const today=()=>new Date().toISOString().slice(0,10);
+const ymNow=()=>today().slice(0,7);
+const fmtD=d=>{const [y,m,g]=d.split('-');return +g+' '+['Oca','Şub','Mar','Nis','May','Haz','Tem','Ağu','Eyl','Eki','Kas','Ara'][+m-1]};
+$('#fMonth').value=ymNow();
+function render(){
+  const ym=ymNow();
+  const monthTot=bills.filter(b=>(b.month||b.due.slice(0,7))===ym).reduce((s,b)=>s+b.a,0);
+  const unpaid=bills.filter(b=>!b.paid).reduce((s,b)=>s+b.a,0);
+  $('#kMonth').textContent=tl(monthTot);$('#kUnpaid').textContent=tl(unpaid);
+  const arr=[...bills].sort((a,b)=>(a.paid-b.paid)||a.due.localeCompare(b.due));
+  $('#list').innerHTML=arr.length?arr.map(b=>{
+    const d=Math.round((new Date(b.due)-new Date(today()))/864e5);
+    const tag=b.paid?'<span class="tag paid">Ödendi</span>':d<0?'<span class="tag late">Gecikti</span>':d<=3?`<span class="tag soon">${d===0?'Bugün':d+' gün'}</span>`:'';
+    return `<div class="b"><input type="checkbox" class="chk" data-p="${b.id}" ${b.paid?'checked':''} aria-label="Ödendi"><div class="n"><b>${b.n} ${tag}</b><small>Son ödeme ${fmtD(b.due)}${b.month?' · '+b.month.split('-').reverse().join('/'):''}</small></div><div class="a">${tl(b.a)}</div><button class="x" data-x="${b.id}" aria-label="Sil">✕</button></div>`}).join(''):'<div class="empty">Henüz fatura yok.</div>';
+  document.querySelectorAll('[data-p]').forEach(e=>e.onchange=()=>{const b=bills.find(x=>x.id===e.dataset.p);b.paid=e.checked;save();render()});
+  document.querySelectorAll('[data-x]').forEach(e=>e.onclick=()=>{if(confirm('Bu fatura silinsin mi?')){bills=bills.filter(x=>x.id!==e.dataset.x);save();render()}});
+}
+$('#add').onclick=()=>{
+  const a=num($('#fAmt').value),due=$('#fDue').value;
+  if(!a){$('#msg').textContent='Tutarı gir.';return}if(!due){$('#msg').textContent='Son ödeme tarihini seç.';return}
+  bills.push({id:Date.now().toString(36),n:$('#fType').value,a,due,month:$('#fMonth').value||due.slice(0,7),paid:false});
+  save();$('#fAmt').value='';$('#msg').textContent='Eklendi.';render();
+};
+$('#send').onclick=()=>{
+  const ym=ymNow();
+  const data={kind:'bills',month:ym,
+    monthTotal:bills.filter(b=>(b.month||b.due.slice(0,7))===ym).reduce((s,b)=>s+b.a,0),
+    bills:bills.filter(b=>!b.paid).sort((a,b)=>a.due.localeCompare(b.due)).slice(0,10).map(b=>({n:b.n,a:b.a,due:b.due}))};
+  const h=window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers.fis;
+  if(h)h.postMessage({cmd:'kadran',data:JSON.stringify(data)});
+  else location.href='kadranatolyesi://harcama?d='+encodeURIComponent(btoa(unescape(encodeURIComponent(JSON.stringify(data)))));
+};
+render();
+</script>
+</body>
+</html>

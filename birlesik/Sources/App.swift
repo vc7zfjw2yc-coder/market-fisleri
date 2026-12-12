@@ -171,7 +171,7 @@ class AnaViewController: UIViewController, WKUIDelegate, WKScriptMessageHandler 
         cfg.userContentController.add(self, name: "fis")
         // Uygulamaların içinden menüye dönüş düğmesi
         let menuJS = """
-        (function(){var p=location.pathname;if(p.indexOf('/vardiya/')<0&&p.indexOf('/fis/')<0)return;
+        (function(){var p=location.pathname;if(p.indexOf('/vardiya/')<0&&p.indexOf('/fis/')<0&&p.indexOf('/fatura/')<0)return;
         var b=document.createElement('a');b.href='../index.html';b.setAttribute('aria-label','Menü');b.textContent='⌂';
         b.style.cssText='position:fixed;z-index:8;left:max(12px,env(safe-area-inset-left));bottom:calc(14px + env(safe-area-inset-bottom));width:46px;height:46px;border-radius:23px;display:flex;align-items:center;justify-content:center;font-size:24px;line-height:1;text-decoration:none;color:#fff;background:rgba(29,34,48,.72);box-shadow:0 6px 16px -8px rgba(0,0,0,.6);-webkit-backdrop-filter:blur(6px)';
         document.body.appendChild(b);})();
@@ -199,6 +199,16 @@ class AnaViewController: UIViewController, WKUIDelegate, WKScriptMessageHandler 
         if cmd == "ocr", let s = b["data"] as? String { FisOCR.oku(s) { [weak self] js in self?.web.evaluateJavaScript(js, completionHandler: nil) } }
         if cmd == "alarms", let s = b["data"] as? String { Alarm.kur(s) }
         if cmd == "test" { Alarm.deneme() }
+        // Kadran Atölyesi'ne gönder: market / fatura özeti URL ile öbür uygulamaya geçer
+        if cmd == "kadran", let s = b["data"] as? String, let d = s.data(using: .utf8) {
+            let b64 = d.base64EncodedString()
+            var c = URLComponents(); c.scheme = "kadranatolyesi"; c.host = "harcama"; c.queryItems = [URLQueryItem(name: "d", value: b64)]
+            if let u = c.url {
+                UIApplication.shared.open(u, options: [:]) { ok in
+                    if !ok { self.web.evaluateJavaScript("alert('Kadran Atölyesi bulunamadı. Uygulamanın yüklü olduğundan emin ol.')", completionHandler: nil) }
+                }
+            }
+        }
     }
 
     func webView(_ w: WKWebView, runJavaScriptAlertPanelWithMessage msg: String, initiatedByFrame f: WKFrameInfo,

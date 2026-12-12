@@ -454,6 +454,16 @@ $('#demoOff').onclick=()=>{demo=false;recs=real;$('#demo').hidden=true;render()}
 
 $('#fDate').value=today();itemRow();itSum();render();
 }
+// Kadran Atölyesi'ne gönder (yalnızca Araçlarım uygulamasında görünür)
+(function(){const h=window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers.fis;if(!h)return;
+  const b=document.createElement('button');b.textContent='⌚ Saate';b.setAttribute('aria-label','Bu ayın harcamasını saate gönder');
+  b.style.cssText='position:fixed;z-index:8;right:max(12px,env(safe-area-inset-right));bottom:calc(14px + env(safe-area-inset-bottom));height:46px;padding:0 16px;border:0;border-radius:23px;font:600 16px -apple-system,system-ui;color:#fff;background:#7c5cff;box-shadow:0 6px 16px -8px rgba(0,0,0,.6)';
+  b.onclick=()=>{const d=new Date(),ym=d.toISOString().slice(0,7),pd=new Date(d.getFullYear(),d.getMonth()-1,1),pym=pd.getFullYear()+'-'+String(pd.getMonth()+1).padStart(2,'0');
+    const src=demo?real:recs,day=d.getDate();
+    const cur=sumBy(src.filter(r=>r.date.startsWith(ym))),prevSame=sumBy(src.filter(r=>r.date.startsWith(pym)&&+r.date.slice(8,10)<=day)),prev=sumBy(src.filter(r=>r.date.startsWith(pym)));
+    h.postMessage({cmd:'kadran',data:JSON.stringify({kind:'market',month:ym,total:cur,prev:prev,prevSame:prevSame,count:src.filter(r=>r.date.startsWith(ym)).length})})};
+  document.body.appendChild(b)})();
+
 </script>
 </body>
 </html>
