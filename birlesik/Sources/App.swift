@@ -73,6 +73,28 @@ enum Alarm {
         bildirimleKur(l)
     }
 
+    /// Fazla mesai hatırlatmaları: sessiz olmayan normal bildirim (alarm değil); saat iPhone bildirimini gösterir
+    static func hatirlat(_ json: String) {
+        let l = liste(json)
+        let m = UNUserNotificationCenter.current()
+        m.getPendingNotificationRequests { bekleyen in
+            m.removePendingNotificationRequests(withIdentifiers: bekleyen.map { $0.identifier }.filter { $0.hasPrefix("fm-") })
+            guard !l.isEmpty else { return }
+            m.requestAuthorization(options: [.alert, .sound, .badge]) { ok, _ in
+                guard ok else { return }
+                for (zaman, baslik, metin) in l.prefix(40) {
+                    let c = UNMutableNotificationContent()
+                    c.title = baslik
+                    c.body = metin
+                    c.sound = .default
+                    let comps = Calendar.current.dateComponents([.year, .month, .day, .hour, .minute], from: zaman)
+                    m.add(UNNotificationRequest(identifier: "fm-\(Int(zaman.timeIntervalSince1970))", content: c,
+                                                trigger: UNCalendarNotificationTrigger(dateMatching: comps, repeats: false)))
+                }
+            }
+        }
+    }
+
     static func bildirimleKur(_ l: [(Date, String, String)]) {
         let m = UNUserNotificationCenter.current()
         m.getPendingNotificationRequests { bekleyen in
@@ -199,6 +221,7 @@ class AnaViewController: UIViewController, WKUIDelegate, WKScriptMessageHandler 
         if cmd == "ocr", let s = b["data"] as? String { FisOCR.oku(s) { [weak self] js in self?.web.evaluateJavaScript(js, completionHandler: nil) } }
         if cmd == "alarms", let s = b["data"] as? String { Alarm.kur(s) }
         if cmd == "test" { Alarm.deneme() }
+        if cmd == "hatirlat", let s = b["data"] as? String { Alarm.hatirlat(s) }
         // Kadran Atölyesi'ne gönder: market / fatura özeti URL ile öbür uygulamaya geçer
         if cmd == "kadran", let s = b["data"] as? String, let d = s.data(using: .utf8) {
             let b64 = d.base64EncodedString()
