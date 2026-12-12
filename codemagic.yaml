@@ -50,7 +50,7 @@ workflows:
           cd birlesik
           mkdir -p www/fis www/vardiya www/fatura
           cp menu/index.html www/index.html
-          cp fatura/index.html www/fatura/index.html
+          cp fatura/index.html fatura/seed.js www/fatura/
           curl -fsSL https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js -o www/fatura/jsQR.js
           cp ../index.html www/fis/index.html
           curl -fsSL https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js -o www/fis/jsQR.js

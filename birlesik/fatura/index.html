@@ -255,6 +255,7 @@ a.btn{display:block;text-decoration:none;text-align:center}
  <div class="s" style="text-align:center;margin-top:14px">Tasarım: Ali Kıyak</div>
 </div></div>
 
+<script src="seed.js"></script>
 <script>
 const DEFAULT_37_RECORDS = [
   // 2021-2022 (7 kayıt)
@@ -334,7 +335,10 @@ const m21v=()=>{try{return localStorage.getItem("dg_m21v_"+pid)==="1"}catch(e){r
 const fixSaved=a=>{a=mig(a);if(!m21()){a=add2021(a);try{localStorage.setItem("dg_m21_"+pid,"1")}catch(e){}}if(!m21w()){a=add2021w(a);try{localStorage.setItem("dg_m21w_"+pid,"1")}catch(e){}}if(!m21v()){a=fix2021v(a);try{localStorage.setItem("dg_m21v_"+pid,"1")}catch(e){}}return a};
 add2021(DEFAULT_37_RECORDS);add2021w(DEFAULT_37_RECORDS);
 const f=(n,d=2)=>Number(n).toLocaleString("tr-TR",{minimumFractionDigits:d,maximumFractionDigits:d});
-function load(){try{const s=JSON.parse(localStorage.getItem(KEY));if(Array.isArray(s)&&(s.length||pid!=="p1")){recs=fixSaved(s);save();return}}catch(e){}recs=pid==="p1"?JSON.parse(JSON.stringify(DEFAULT_37_RECORDS)):[];save()}
+function load(){try{const SD=window.DG_SEED,FK="dg_seed1_"+pid;if(SD&&pid==="p1"&&!localStorage.getItem(FK)){let cur=[];try{cur=JSON.parse(localStorage.getItem(KEY))||[]}catch(e){}
+ const k=r=>(r.type||"gaz")+"|"+r.season+"|"+r.month,have=new Set(SD.recs.map(k)),extra=cur.filter(r=>!r.isDefault&&!have.has(k(r)));let mx=Math.max(0,...SD.recs.map(r=>r.id));
+ localStorage.setItem(KEY,JSON.stringify([...SD.recs,...extra.map(r=>({...r,id:++mx}))]));if(SD.meter&&!localStorage.getItem("dogalgaz_meter"))localStorage.setItem("dogalgaz_meter",JSON.stringify(SD.meter));localStorage.setItem(FK,"1")}}catch(e){}
+try{const s=JSON.parse(localStorage.getItem(KEY));if(Array.isArray(s)&&(s.length||pid!=="p1")){recs=fixSaved(s);save();return}}catch(e){}recs=pid==="p1"?JSON.parse(JSON.stringify(DEFAULT_37_RECORDS)):[];save()}
 let ref=null,sync="…",tmr=null;
 function setSync(s){sync=s;render()}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(recs))}catch(e){}
@@ -468,7 +472,7 @@ const hp=(p,id)=>{let x=5381;for(const c of p+"|"+id)x=((x*33)^c.charCodeAt(0))>
 const MD={pi:"827.000",ci:"872.500",dp:"15",up:"16.24"},MD2={pi:"0",ci:"0",dp:"30",up:"16.24"},LOCAL="Yalnızca bu cihaz";
 const cur=()=>PS.find(p=>p.id===pid)||PS[0];
 const needLock=()=>PS.length>1||PS.some(p=>p.pin);
-function cleanRecs(a){if(!Array.isArray(a))return null;const o=[];a.forEach((r,i)=>{if(r&&typeof r.m3==="number"&&typeof r.tl==="number"&&r.m3>=0&&r.tl>=0&&r.season&&CAL.includes(String(r.month)))o.push({id:typeof r.id==="number"?r.id:i+1,season:String(r.season),month:String(r.month),m3:r.m3,tl:r.tl,isDefault:!!r.isDefault,...(r.est?{est:true}:{}),...(TY[r.type]?{type:r.type}:{}),...(/^\d{4}-\d{2}-\d{2}$/.test(r.kesim||"")?{kesim:r.kesim}:{})})});
+function cleanRecs(a){if(!Array.isArray(a))return null;const o=[];a.forEach((r,i)=>{if(r&&typeof r.m3==="number"&&typeof r.tl==="number"&&r.m3>=0&&r.tl>=0&&r.season&&CAL.includes(String(r.month)))o.push({id:typeof r.id==="number"?r.id:i+1,season:String(r.season),month:String(r.month),m3:r.m3,tl:r.tl,isDefault:!!r.isDefault,...(r.est?{est:true}:{}),...(TY[r.type]?{type:r.type}:{}),...(/^\d{4}-\d{2}-\d{2}$/.test(r.kesim||"")?{kesim:r.kesim}:{}),...(/^\d{4}-\d{2}-\d{2}$/.test(r.son||"")?{son:r.son}:{})})});
  const seen=new Set();let mx=Math.max(0,...o.map(r=>r.id));o.forEach(r=>{if(seen.has(r.id))r.id=++mx;seen.add(r.id)});return o}
 function lps(){try{localStorage.setItem("dg_prof",JSON.stringify({list:PS}))}catch(e){}}
 function savePS(){lps();if(dbc)dbc.doc("profiles").set({list:PS,ts:Date.now()}).catch(()=>{})}
@@ -508,7 +512,7 @@ $("lock").onclick=e=>{const b=e.target.closest("[data-a]");if(!b)return;const a=
  else if(a==="pinoff"){cur().pin="";savePS();toast("PIN kaldırıldı");lk("manage")}
  else if(a==="bkcopy"){const t=JSON.stringify({app:"dogalgaz-takip",v:1,name:cur().name,recs,meter:getMeter()}),ta=$("lkbk"),fb=()=>{ta.value=t;ta.focus();ta.select();toast("Metni seçip kopyalayın")};
   try{navigator.clipboard.writeText(t).then(()=>toast("Yedek kopyalandı")).catch(fb)}catch(e){fb()}}
- else if(a==="bkload"){let d=null;try{d=JSON.parse(($("lkbk").value||"").trim())}catch(e){}const c=d&&cleanRecs(d.recs);if(!c||!c.length){toast("Geçerli bir yedek yapıştırın");return}
+ else if(a==="bkload"){let d=null;const raw=($("lkbk").value||"").replace(/[\u201c\u201d]/g,'"').trim(),i0=raw.indexOf("{"),i1=raw.lastIndexOf("}");try{d=JSON.parse(i0>=0&&i1>i0?raw.slice(i0,i1+1):raw)}catch(e){}const c=d&&cleanRecs(d.recs);if(!c||!c.length){toast("Geçerli bir yedek yapıştırın");return}
   if(!b.dataset.arm){b.dataset.arm=1;b.textContent=c.length+" kayıt yüklenecek, mevcutlar silinir. Tekrar dokunun";setTimeout(()=>{if(b.isConnected){delete b.dataset.arm;b.textContent="Yedekten yükle"}},4000);return}
   recs=mig(c);if(d.meter&&typeof d.meter==="object")setMeter(d.meter);save();render();toast("Yedek yüklendi");lk("manage")}
  else if(a==="del"){if(!b.dataset.arm){b.dataset.arm=1;b.textContent="Emin misin? Kayıtlar silinir";setTimeout(()=>{if(b.isConnected){delete b.dataset.arm;b.textContent="Profili sil"}},3500);return}
