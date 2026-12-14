@@ -178,6 +178,9 @@ a.btn{display:block;text-decoration:none;text-align:center}
 .stp svg{width:18px;height:18px;vertical-align:-4px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .ahw{border-radius:14px;padding:12px 14px;margin-bottom:12px;font-size:.88rem;line-height:1.5;background:color-mix(in srgb,var(--or) 16%,transparent);border:1px solid color-mix(in srgb,var(--or) 42%,transparent)}
 .ahok{background:color-mix(in srgb,var(--gr) 16%,transparent);border-color:color-mix(in srgb,var(--gr) 42%,transparent)}
+/* Alt menü: ekranın en altına sabit */
+nav{left:0!important;right:0!important;top:auto!important;bottom:var(--clip,0px)!important;width:auto!important;margin:0!important;border-radius:22px 22px 0 0!important;border-left-width:0!important;border-right-width:0!important;border-bottom-width:0!important;padding:6px 10px calc(8px + env(safe-area-inset-bottom,0px))!important;box-shadow:0 -8px 26px rgba(2,6,23,.16)!important;-webkit-backdrop-filter:blur(22px) saturate(1.4);backdrop-filter:blur(22px) saturate(1.4)}
+body{padding-bottom:calc(96px + env(safe-area-inset-bottom,0px) + var(--clip,0px))!important}
 </style><script src="jsQR.js"></script>
 </head><body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="ig" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#38bdf8"/><stop offset="1" stop-color="#c084fc"/></linearGradient></defs></svg>
@@ -200,6 +203,7 @@ a.btn{display:block;text-decoration:none;text-align:center}
 
 <section class="view" id="v-meter">
  <h2>Canlı Sayaç & Dönem Tahmini</h2>
+ <div class="s" id="mts" style="margin:-4px 2px 12px;font-size:.88rem"></div>
  <div id="mnone" class="empty" style="display:none"></div><div id="mwrap">
  <div class="row"><div><label>İlk endeks (<span class="un">m³</span>)</label><input type="number" inputmode="decimal" id="pi" step="0.001" value="827.000"></div><div><label>Güncel endeks (<span class="un">m³</span>)</label><input type="number" inputmode="decimal" id="ci" step="0.001" value="872.500"></div></div>
  <div class="row"><div><label>Geçen gün</label><input type="number" inputmode="numeric" id="dp" min="1" value="15"></div><div><label><span class="un">m³</span> fiyatı (₺)</label><input type="number" inputmode="decimal" id="up" step="0.01" value="16.24"></div></div>
@@ -378,11 +382,15 @@ document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>show(b.dataset.
 document.querySelectorAll(".chip[data-t]").forEach(b=>b.onclick=()=>{tab=b.dataset.t;document.querySelectorAll(".chip[data-t]").forEach(x=>x.classList.toggle("on",x===b));ranks(active())});
 const MK0="dogalgaz_meter";let MK=MK0;const MI=["pi","ci","dp","up"];let mt=null;
 function getMeter(){const M=MT||{gaz:{},elektrik:{},su:{}},o={...M.gaz};o.elektrik={...M.elektrik};o.su={...M.su};return o}
-function mfill(){if(!MT)return;const m=MT[mty()];MI.forEach(i=>$(i).value=m[i]??"");document.querySelectorAll("#v-meter .un").forEach(e=>e.textContent=UN(mty()));meter()}
-function setMeter(o){const B=MT||{gaz:{...MD2},elektrik:{...ME},su:{...ME}},pk=(b,x)=>{const r={...b};if(x&&typeof x==="object")MI.forEach(i=>{if(x[i]!==undefined&&x[i]!==null)r[i]=String(x[i])});return r};
+function showMts(){const e=$("mts");if(!e)return;const t=mty(),ts=MT&&MT[t]?+MT[t].ts||0:0,ad=TY[t]?TY[t].ad:"Sayaç";
+ if(!ts){e.textContent=ad+" sayacı için güncelleme tarihi henüz kayıtlı değil. Bir değeri değiştirdiğinde tarih ve saat burada görünür.";return}
+ const d=new Date(ts);let s;try{s=d.toLocaleDateString("tr-TR",{day:"2-digit",month:"2-digit",year:"numeric",weekday:"long"})+" "+d.toLocaleTimeString("tr-TR",{hour:"2-digit",minute:"2-digit"})}catch(_){s=d.toLocaleString()}
+ e.innerHTML=ad+" sayacı en son güncellendi: <b>"+s+"</b>"}
+function mfill(){if(!MT)return;const m=MT[mty()];MI.forEach(i=>$(i).value=m[i]??"");document.querySelectorAll("#v-meter .un").forEach(e=>e.textContent=UN(mty()));showMts();meter()}
+function setMeter(o){const B=MT||{gaz:{...MD2},elektrik:{...ME},su:{...ME}},pk=(b,x)=>{const r={...b};if(x&&typeof x==="object"){MI.forEach(i=>{if(x[i]!==undefined&&x[i]!==null)r[i]=String(x[i])});if(+x.ts)r.ts=+x.ts}return r};
  MT={gaz:pk(B.gaz,o),elektrik:pk(B.elektrik,o&&o.elektrik),su:pk(B.su,o&&o.su)};mfill();try{localStorage.setItem(MK,JSON.stringify(getMeter()))}catch(e){}}
 function saveMeter(){try{localStorage.setItem(MK,JSON.stringify(getMeter()))}catch(e){}if(ref){clearTimeout(mt);mt=setTimeout(()=>ref.set({recs,meter:getMeter(),ts:Date.now()}).then(()=>setSync("Kaydedildi")).catch(()=>setSync("Buluta yazılamadı")),600)}}
-["pi","ci","dp","up"].forEach(i=>$(i).oninput=()=>{if(MT)MT[mty()][i]=$(i).value;meter();saveMeter()});
+["pi","ci","dp","up"].forEach(i=>$(i).oninput=()=>{if(MT){MT[mty()][i]=$(i).value;MT[mty()].ts=Date.now()}showMts();meter();saveMeter()});
 $("xfer").onclick=()=>{$("nty").value=mty();tyForm();delete $("nt").dataset.lock;const x=Math.max(0,(+$("ci").value||0)-(+$("pi").value||0));$("n3").value=x.toFixed(2);$("nt").value=(x*(+$("up").value||0)).toFixed(2);show("add")};
 function lastOf(t0){const t=ORD({season:$("ns").value,month:$("nm").value}),L=recs.filter(r=>RT(r)===t0&&!r.est&&!(editId!==null&&r.id===editId)&&(TY[t0].opt?r.tl>0:r.m3>0));
  const bef=L.filter(r=>ORD(r)<=t).sort((a,b)=>ORD(b)-ORD(a)),aft=L.filter(r=>ORD(r)>t).sort((a,b)=>ORD(a)-ORD(b));return bef[0]||aft[0]||null}
