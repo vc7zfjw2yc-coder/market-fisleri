@@ -225,7 +225,7 @@ class AnaViewController: UIViewController, WKUIDelegate, WKScriptMessageHandler 
         // Kadran Atölyesi'ne gönder: market / fatura özeti URL ile öbür uygulamaya geçer
         if cmd == "kadran", let s = b["data"] as? String, let d = s.data(using: .utf8) {
             let b64 = d.base64EncodedString()
-            var c = URLComponents(); c.scheme = "kadranatolyesi"; c.host = "harcama"; c.queryItems = [URLQueryItem(name: "d", value: b64)]
+            var c = URLComponents(); c.scheme = "kadranatolyesi"; c.host = (b["host"] as? String) ?? "harcama"; c.queryItems = [URLQueryItem(name: "d", value: b64)]
             if let u = c.url {
                 UIApplication.shared.open(u, options: [:]) { ok in
                     if !ok { self.web.evaluateJavaScript("alert('Kadran Atölyesi bulunamadı. Uygulamanın yüklü olduğundan emin ol.')", completionHandler: nil) }
