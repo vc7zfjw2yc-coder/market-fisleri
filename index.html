@@ -224,6 +224,7 @@ const pCls=p=>p==null?'':p>0?'up':'dn';
 const normName=s=>String(s||'').trim().toLocaleLowerCase('tr-TR').replace(/\s+/g,' ');
 
 let recs=[],mode='',col=null,editId=null,demo=false,real=[];
+const sumBy=(arr,f)=>arr.reduce((a,r)=>a+(f?f(r):r.total),0);
 
 /* ---- depolama ---- */
 const LS='marketFisleri.v1';
@@ -388,7 +389,6 @@ $('#dlgY').onclick=async()=>{dlg.close();if(pend){try{await del(pend.id);clearFo
 
 /* ---- yardımcı hesaplar ---- */
 const ym=r=>r.date.slice(0,7);
-const sumBy=(arr,f)=>arr.reduce((a,r)=>a+(f?f(r):r.total),0);
 function barRows(rows,max){return rows.map(r=>`<div class="r"><span>${esc(r.l)}</span><div class="t">${r.v.map((v,i)=>`<i class="${i?'p':''}" style="width:${max?Math.max(0,v/max*100):0}%"></i>`).join('')}</div><span class="v m">${r.t}</span></div>`).join('')||'<div class="empty">Henüz veri yok.</div>'}
 
 /* ---- çizimler ---- */
@@ -473,7 +473,6 @@ function startDemo(){real=recs;demo=true;const out=[],S=['Migros','BİM','A101',
 $('#demoOff').onclick=()=>{demo=false;recs=real;$('#demo').hidden=true;render()};
 
 $('#fDate').value=today();itemRow();itSum();render();
-}
 // Kadran Atölyesi'ne gönder (yalnızca Araçlarım uygulamasında görünür)
 (function(){const h=window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers.fis;if(!h)return;
   const b=document.createElement('button');b.textContent='⌚ Saate';b.setAttribute('aria-label','Bu ayın harcamasını saate gönder');
@@ -484,6 +483,25 @@ $('#fDate').value=today();itemRow();itSum();render();
     h.postMessage({cmd:'kadran',data:JSON.stringify({kind:'market',month:ym,total:cur,prev:prev,prevSame:prevSame,count:src.filter(r=>r.date.startsWith(ym)).length})})};
   document.body.appendChild(b)})();
 
+// Arka plan seçici
+(function(){const BG=[['Sıcak','radial-gradient(900px 420px at 105% -8%,rgba(214,56,43,.16),transparent 62%),radial-gradient(800px 460px at -12% 38%,rgba(244,176,52,.16),transparent 60%),radial-gradient(700px 400px at 90% 100%,rgba(76,160,110,.12),transparent 60%)'],
+ ['Mavi','radial-gradient(900px 480px at 100% -5%,rgba(60,120,230,.22),transparent 62%),radial-gradient(800px 460px at -10% 60%,rgba(80,200,230,.18),transparent 60%)'],
+ ['Yeşil','radial-gradient(900px 480px at 100% -5%,rgba(60,170,100,.22),transparent 62%),radial-gradient(800px 460px at -10% 60%,rgba(190,210,80,.18),transparent 60%)'],
+ ['Mor','radial-gradient(900px 480px at 100% -5%,rgba(140,90,230,.22),transparent 62%),radial-gradient(800px 460px at -10% 60%,rgba(240,110,180,.16),transparent 60%)'],
+ ['Gece','linear-gradient(160deg,#1d1a2b,#2a2140 55%,#1b2a38)'],
+ ['Düz','none']];
+ const st=document.createElement('style');document.head.appendChild(st);
+ const get=()=>{try{return Math.max(0,Math.min(BG.length-1,+localStorage.getItem('mf_bg')||0))}catch(e){return 0}};
+ const apply=i=>{st.textContent='body::before{background:'+BG[i][1]+(BG[i][1]==='none'?'':',radial-gradient(rgba(60,40,20,.07) 1px,transparent 1.6px) 0 0/18px 18px')+' !important}';
+   if(i===4)st.textContent+='body{color-scheme:dark}'};
+ let i=get();apply(i);
+ const b=document.createElement('button');b.setAttribute('aria-label','Arka planı değiştir');b.textContent='🎨';
+ b.style.cssText='position:fixed;z-index:8;right:max(12px,env(safe-area-inset-right));bottom:calc(72px + env(safe-area-inset-bottom));width:46px;height:46px;border:1px solid rgba(0,0,0,.12);border-radius:23px;font-size:22px;background:#fff;box-shadow:0 6px 16px -8px rgba(0,0,0,.6)';
+ const t=document.createElement('div');t.style.cssText='position:fixed;z-index:9;left:50%;transform:translateX(-50%);bottom:calc(130px + env(safe-area-inset-bottom));padding:8px 14px;border-radius:18px;background:rgba(0,0,0,.8);color:#fff;font:600 14px -apple-system,system-ui;display:none';
+ let to;b.onclick=()=>{i=(i+1)%BG.length;try{localStorage.setItem('mf_bg',i)}catch(e){}apply(i);t.textContent='Arka plan: '+BG[i][0];t.style.display='block';clearTimeout(to);to=setTimeout(()=>t.style.display='none',1400)};
+ document.body.append(b,t)})();
+
+}
 </script>
 </body>
 </html>
