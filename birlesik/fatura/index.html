@@ -421,10 +421,11 @@ function dstr(d){const f=n=>String(n).padStart(2,"0");return d.getFullYear()+"-"
 const PAID=r=>!!(r&&(r.pd||r.ode));
 function unpList(){return recs.filter(r=>!r.est&&!PAID(r)&&(ty==="all"||RT(r)===ty))}
 function unpUpd(){const e=$("unp"),pb=$("pb");const u=unpList(),t=u.reduce((a,r)=>a+(+r.tl||0),0);
- if(e)e.textContent=u.length?"Ödenmemiş: "+Math.round(t).toLocaleString("tr-TR")+" ₺ ("+u.length+" fatura)":"";
+ if(e)e.textContent=u.length?"Ödenmemiş: "+[...new Set(u.map(r=>TY[RT(r)].ad))].join(", ")+" · "+Math.round(t).toLocaleString("tr-TR")+" ₺":"";
  if(!pb)return;pb.style.display="block";
  if(u.length){const ds=u.map(r=>r.son).filter(Boolean).sort()[0];pb.style.background="rgba(245,158,11,.16)";pb.style.color="#b45309";
-  pb.textContent="⚠️ Ödenmemiş fatura var: "+u.length+" adet, "+Math.round(t).toLocaleString("tr-TR")+" ₺"+(ds?" · en yakın son ödeme "+trd(ds):"")}
+  const fm=v=>Math.round(+v||0).toLocaleString("tr-TR")+" ₺",L=u.slice().sort((x,y)=>ORD(y)-ORD(x)).slice(0,6).map(r=>"• <b>"+TY[RT(r)].ad+"</b> · "+r.season+" "+r.month+" · "+fm(r.tl)+(r.son?" · son ödeme "+trd(r.son):""));
+  pb.innerHTML="⚠️ Ödenmemiş fatura var"+(u.length>1?" ("+u.length+" adet, toplam "+fm(t)+")":"")+"<div style='font-weight:600;font-size:.9rem;margin-top:4px'>"+L.join("<br>")+(u.length>6?"<br>… ve "+(u.length-6)+" fatura daha":"")+"</div>"}
  else{pb.style.background="rgba(34,197,94,.16)";pb.style.color="#15803d";pb.textContent="🙏 Ödenmemiş faturanız yok. Ödemeleriniz için teşekkür ederiz."}}
 function migPaid(){const K="dg_paid_mig1_"+pid;try{if(localStorage.getItem(K))return}catch(e){return}
  if(!recs.length)return;const tod=dstr(new Date()),cm=(new Date().getFullYear())*12+new Date().getMonth();let n=0;
