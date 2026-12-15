@@ -220,6 +220,7 @@ body{padding-bottom:calc(96px + env(safe-area-inset-bottom,0px) + var(--clip,0px
   <div class="row" style="margin-bottom:0"><label class="btn o" style="margin:0;display:block;text-align:center;cursor:pointer">Fotoğraf çek / seç<input id="qf" type="file" accept="image/*" capture="environment" hidden></label><button class="btn o" id="qc" style="margin:0">Canlı tara</button></div>
   <label class="btn p" id="bl" style="display:none;margin:10px 0 0;text-align:center;cursor:pointer">Faturayı fotoğraftan oku<input id="bf" type="file" accept="image/*" multiple hidden></label>
   <video id="qv" playsinline muted style="display:none;width:100%;border-radius:14px;margin-top:10px"></video>
+  <button class="btn p" id="pdfb" style="display:none;margin:10px 0 0">📄 E-posta faturası (PDF) seç</button>
   <div id="qres" class="s" style="margin-top:10px"></div></div>
  <div class="row"><div><label>Yıl</label><select id="ns"><option>2021</option><option>2022</option><option>2023</option><option>2024</option><option>2025</option><option selected>2026</option><option>2027</option><option>2028</option></select></div>
  <div><label>Ay</label><select id="nm"></select></div></div>
@@ -434,6 +435,34 @@ function migPaid(){const K="dg_paid_mig1_"+pid;try{if(localStorage.getItem(K))re
 setTimeout(migPaid,900);
 $("list").addEventListener("click",ev=>{const b=ev.target.closest&&ev.target.closest(".pay");if(!b)return;ev.stopPropagation();const r=recs.find(x=>x.id===+b.dataset.id);if(!r)return;
  if(PAID(r)){delete r.pd;delete r.ode;toast("Ödendi işareti kaldırıldı")}else{r.pd=dstr(new Date());toast("Ödendi: "+trd(r.pd))}save();render()},true);
+// PDF faturadan oku (iPhone uygulaması: PDF'den yazıyı iOS çıkarır, burada ayrıştırılır)
+(function(){const h=window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers.fis;if(h&&$("pdfb")){$("pdfb").style.display="block";$("pdfb").onclick=()=>h.postMessage({cmd:"pdfpick"})}})();
+const pnum=v=>{if(v==null)return null;let x=String(v).replace(/[^\d.,]/g,"").replace(/[.,]+$/,"");if(!x)return null;
+ if(x.includes(",")&&x.includes("."))x=x.lastIndexOf(",")>x.lastIndexOf(".")?x.replace(/\./g,"").replace(",","."):x.replace(/,/g,"");
+ else if(x.includes(","))x=x.replace(",",".");else if(/^\d{1,3}(\.\d{3})+$/.test(x))x=x.replace(/\./g,"");const n=parseFloat(x);return isNaN(n)?null:n};
+const pdate=t=>{let m=String(t||"").match(/(\d{1,2})[./-](\d{1,2})[./-](\d{4})/);return m?m[3]+"-"+m[2].padStart(2,"0")+"-"+m[1].padStart(2,"0"):null};
+function parsePdf(tx){const t=String(tx||"").replace(/ /g," "),l=t.toLowerCase().replace(/İ/g,"i").replace(/ı/g,"i"),o={};
+ const sc={gaz:0,elektrik:0,su:0,internet:0,gsm:0},add=(k,re,w)=>{const m=l.match(re);if(m)sc[k]+=m.length*(w||1)};
+ add("gaz",/dogal ?gaz|dogalgaz|botas|basken?tgaz|igdas|izmirgaz|sm3|\bm3\b|m³/g);add("elektrik",/elektrik|\bkwh\b|edas|tedas|enerjisa|aktif enerji|dagitim bedeli/g);
+ add("su",/\bsu faturasi|aski|isk[i]\b|su idaresi|su tuketim|su bedeli|atik su/g);add("internet",/internet|fiber|adsl|superonline|turknet|kablonet|ttnet/g);
+ add("gsm",/gsm|turkcell|vodafone|mobil hat|dakika/g);
+ o.type=Object.keys(sc).sort((a,b)=>sc[b]-sc[a])[0];if(!sc[o.type])o.type=null;
+ const after=(re,span)=>{const m=t.match(re);if(!m)return null;return t.slice(m.index+m[0].length,m.index+m[0].length+(span||60))};
+ for(const re of [/ödenecek\s*tutar/i,/toplam\s*ödenecek/i,/genel\s*toplam/i,/fatura\s*tutar[ıi]/i,/toplam\s*tutar/i,/ödenecek/i]){const a=after(re,50);const m=a&&a.match(/\d[\d.,]*\d/);if(m){const n=pnum(m[0]);if(n){o.tl=n;break}}}
+ if(o.tl==null){const all=[...t.matchAll(/(\d[\d.,]*\d)\s*(?:TL|₺)/gi)].map(m=>pnum(m[1])).filter(Boolean);if(all.length)o.tl=Math.max(...all)}
+ o.son=pdate(after(/son\s*ödeme\s*(?:tarihi)?/i,40));o.kesim=pdate(after(/(?:fatura|düzenleme|dönem\s*bitiş|okuma)\s*tarihi/i,40));
+ const tc=t.replace(/\(\s*(?:m3|m³|sm3|kwh|gb)\s*\)/gi," ");
+ for(const re of [/toplam\s*tüketim[^\d]{0,40}(\d[\d.,]*)/i,/tüketim[^\d]{0,40}(\d[\d.,]*)\s*(?:m3|m³|sm3|kwh|gb)/i,/(\d[\d.,]*)\s*(?:m3|m³|sm3|kwh)\b/i]){const m=tc.match(re);if(m){const n=pnum(m[1]);if(n!=null){o.m3=n;break}}}
+ return o}
+window.pdfGot=function(tx){const o=parsePdf(tx);if(!tx||tx.trim().length<20){toast("PDF'den yazı okunamadı (taranmış olabilir). Fotoğraftan okumayı dene.");return}
+ const got=[];if(o.type){$("nty").value=o.type;tyForm();got.push(TY[o.type].ad)}
+ const d=o.kesim||o.son;if(d){const y=d.slice(0,4),mo=+d.slice(5,7);if([...$("ns").options].some(x=>x.value===y)){$("ns").value=y;$("nm").value=CAL[mo-1];got.push(CAL[mo-1]+" "+y)}}
+ if(o.kesim){$("nd").value=o.kesim;got.push("Kesim "+trd(o.kesim))}if(o.son){$("nso").value=o.son;got.push("Son ödeme "+trd(o.son))}
+ if(o.m3!=null){$("n3").value=o.m3;got.push("Tüketim "+o.m3)}
+ if(o.tl!=null){$("nt").value=o.tl.toFixed(2);$("nt").dataset.lock=1;got.push("Tutar "+f(o.tl)+" ₺")}
+ if(o.m3!=null&&o.tl==null)calcAmt();else updHint();
+ show("add");const q=$("qres");if(q)q.innerHTML=got.length?"PDF'den bulunanlar: "+got.join(" • ")+".<br><b>Kontrol edip Kaydet'e bas.</b>":"PDF'de fatura bilgisi bulunamadı.";
+ toast(got.length?"PDF okundu, kontrol et":"Bilgi bulunamadı")};
 // iPhone uygulaması için: son ödeme bildirimleri + Siri özeti
 function nativeSync(){const h=window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers.fis;if(!h)return;
  const KO=kdOpts(),bills=Object.keys(TY).map(t=>recs.filter(r=>RT(r)===t&&!r.est).sort((a,b)=>ORD(b)-ORD(a))[0]).filter(Boolean);

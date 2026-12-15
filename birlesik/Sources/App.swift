@@ -2,6 +2,8 @@ import UIKit
 import WebKit
 import UserNotifications
 import SwiftUI
+import PDFKit
+import UniformTypeIdentifiers
 #if canImport(AppIntents)
 import AppIntents
 #endif
@@ -200,6 +202,16 @@ struct AraclarimKisayollari: AppShortcutsProvider {
 #endif
 
 
+extension AnaViewController: UIDocumentPickerDelegate {
+    func documentPicker(_ controller: UIDocumentPickerViewController, didPickDocumentsAt urls: [URL]) {
+        guard let u = urls.first else { return }
+        let metin = PDFDocument(url: u)?.string ?? ""
+        if let d = try? JSONSerialization.data(withJSONObject: [metin], options: []), let j = String(data: d, encoding: .utf8) {
+            web.evaluateJavaScript("window.pdfGot((\(j))[0])", completionHandler: nil)
+        }
+    }
+}
+
 @main
 class AppDelegate: UIResponder, UIApplicationDelegate, UNUserNotificationCenterDelegate {
     func application(_ application: UIApplication,
@@ -274,6 +286,7 @@ class AnaViewController: UIViewController, WKUIDelegate, WKScriptMessageHandler 
         if cmd == "alarms", let s = b["data"] as? String { Alarm.kur(s) }
         if cmd == "test" { Alarm.deneme() }
         if cmd == "hatirlat", let s = b["data"] as? String { Alarm.hatirlat(s) }
+        if cmd == "pdfpick" { pdfSec() }
         if cmd == "odeme", let s = b["data"] as? String { Alarm.odemeHatirlat(s) }
         if cmd == "ozet", let s = b["data"] as? String { UserDefaults.standard.set(s, forKey: "fatura_ozet") }
         // Kadran Atölyesi'ne gönder: market / fatura özeti URL ile öbür uygulamaya geçer
@@ -301,6 +314,14 @@ class AnaViewController: UIViewController, WKUIDelegate, WKScriptMessageHandler 
                  initiatedByFrame frame: WKFrameInfo, type: WKMediaCaptureType,
                  decisionHandler: @escaping (WKPermissionDecision) -> Void) {
         decisionHandler(type == .microphone ? .deny : .grant)
+    }
+
+    // E-posta faturası (PDF): dosya seç, yazıyı çıkar, sayfaya gönder
+    func pdfSec() {
+        let p = UIDocumentPickerViewController(forOpeningContentTypes: [UTType.pdf], asCopy: true)
+        p.delegate = self
+        p.allowsMultipleSelection = false
+        present(p, animated: true)
     }
 
     func webViewWebContentProcessDidTerminate(_ webView: WKWebView) { webView.reload() }
