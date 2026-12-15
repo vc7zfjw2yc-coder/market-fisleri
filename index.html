@@ -110,9 +110,22 @@ label{display:block;font-size:14px;color:var(--mute)}
 
 <style>
 .flt{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin-bottom:14px}
-.rc{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;padding:12px 0;border-bottom:1px dashed var(--line);cursor:pointer}
-.rc:hover .s{text-decoration:underline}
-.rc .s{font-weight:600}.rc .d{font-size:14px;color:var(--mute)}
+body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(900px 420px at 105% -8%,rgba(214,56,43,.16),transparent 62%),radial-gradient(800px 460px at -12% 38%,rgba(244,176,52,.16),transparent 60%),radial-gradient(700px 400px at 90% 100%,rgba(76,160,110,.12),transparent 60%),radial-gradient(light-dark(rgba(60,40,20,.07),rgba(255,240,220,.06)) 1px,transparent 1.6px) 0 0/18px 18px}
+main,#note{position:relative}
+main{padding-bottom:130px}
+.rc{display:grid;grid-template-columns:54px minmax(0,1fr) auto;grid-template-areas:"dt s m" "dt d ed";gap:1px 12px;align-items:center;padding:11px 12px;margin:0 0 10px;border:1px solid var(--line);border-radius:14px;background:light-dark(#fff,#2b241e);box-shadow:0 6px 14px -12px rgba(0,0,0,.5);cursor:pointer}
+.rc:active{transform:scale(.99)}
+.rc .dt{grid-area:dt;display:flex;flex-direction:column;align-items:center;justify-content:center;border-radius:12px;background:var(--red);color:#fff;padding:6px 0;line-height:1.05}
+.rc .dt b{font-size:22px;font-weight:800}.rc .dt small{font-size:11px;letter-spacing:.08em;font-weight:700;opacity:.92}
+.rc .s{grid-area:s;font-weight:700;font-size:17px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rc .m{grid-area:m;font-size:18px;font-weight:600;text-align:right}
+.rc .d{grid-area:d;font-size:14px;color:var(--mute)}
+.rc .ed{grid-area:ed;font-size:13px;font-weight:700;color:var(--red2);text-align:right}
+.mh{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin:18px 0 8px;padding:0 2px}
+.mh:first-child{margin-top:4px}
+.mh b{font-size:19px;font-weight:800}.mh span{font-size:14px;color:var(--mute)}
+.tot{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:0 0 6px;padding:12px 14px;border-radius:14px;background:var(--red);color:#fff}
+.tot small{display:block;font-size:13px;opacity:.9}.tot .m{font-size:24px;font-weight:700}
 .empty{color:var(--mute);padding:18px 0}
 dialog{border:0;border-radius:12px;background:var(--paper);color:var(--ink);max-width:min(92vw,420px)}
 dialog::backdrop{background:rgba(0,0,0,.45)}
@@ -120,7 +133,8 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
 <section id="fisler" hidden>
   <div class="paper">
     <h2>Kayıtlı fişler</h2>
-    <div class="flt"><div><label for="sMonth">Ay</label><input type="month" id="sMonth"></div><div><label for="sQ">Ara</label><input id="sQ" placeholder="market ya da ürün"></div></div>
+    <div class="tot"><div><small id="tCount"></small><small>Toplam harcama</small></div><span class="m" id="tSum"></span></div>
+    <div class="flt" style="margin-top:12px"><div><label for="sMonth">Ay</label><select id="sMonth"></select></div><div><label for="sQ">Ara</label><input id="sQ" placeholder="market ya da ürün"></div></div>
     <div id="list"></div>
     <div class="sum" style="margin-top:12px"><span id="lCount"></span><span class="m" id="lSum"></span></div>
   </div>
@@ -392,11 +406,17 @@ function render(){
   const dOn=$('#demoOn');if(dOn)dOn.onclick=startDemo;
   if(!$('#fisler').hidden)renderList();if(!$('#kiyas').hidden)renderKiyas();if(!$('#urun').hidden)renderUrun()}
 
-function renderList(){const mo=$('#sMonth').value,q=normName($('#sQ').value);
+const AYT=['Ocak','Şubat','Mart','Nisan','Mayıs','Haziran','Temmuz','Ağustos','Eylül','Ekim','Kasım','Aralık'],AYK=['OCA','ŞUB','MAR','NİS','MAY','HAZ','TEM','AĞU','EYL','EKİ','KAS','ARA'];
+function fillMonths(){const sel=$('#sMonth'),cur=sel.value,ms=[...new Set(recs.map(ym))].sort().reverse();
+  sel.innerHTML='<option value="">Tüm aylar</option>'+ms.map(m=>`<option value="${m}">${AYT[+m.slice(5,7)-1]} ${m.slice(0,4)}</option>`).join('');sel.value=ms.includes(cur)?cur:''}
+function renderList(){fillMonths();const mo=$('#sMonth').value,q=normName($('#sQ').value);
   const arr=recs.filter(r=>(!mo||ym(r)===mo)&&(!q||normName(r.store).includes(q)||(r.items||[]).some(i=>normName(i.n).includes(q)))).sort((a,b)=>b.date.localeCompare(a.date)||b.created-a.created);
-  $('#list').innerHTML=arr.map(r=>`<div class="rc" tabindex="0" role="button" data-id="${esc(r.id)}"><span class="s">${esc(r.store||'Market')}</span><span class="m">${tl(r.total)}</span><span class="d">${esc(r.date.split('-').reverse().join('.'))}${r.items?.length?' · '+r.items.length+' ürün':''}</span><span class="d">Düzenle</span></div>`).join('')||'<div class="empty">Bu seçime uyan fiş yok.</div>';
+  let html='',last='';
+  arr.forEach(r=>{const m=ym(r);if(m!==last){last=m;const g=arr.filter(x=>ym(x)===m);html+=`<div class="mh"><b>${AYT[+m.slice(5,7)-1]} ${m.slice(0,4)}</b><span>${g.length} fiş · <span class="m">${tl(sumBy(g))}</span></span></div>`}
+    html+=`<div class="rc" tabindex="0" role="button" data-id="${esc(r.id)}"><span class="dt"><b>${+r.date.slice(8,10)}</b><small>${AYK[+r.date.slice(5,7)-1]}</small></span><span class="s">${esc(r.store||'Market')}</span><span class="m">${tl(r.total)}</span><span class="d">${r.items?.length?r.items.length+' ürün':'Ürün girilmemiş'}</span><span class="ed">Düzenle ›</span></div>`});
+  $('#list').innerHTML=html||'<div class="empty">Bu seçime uyan fiş yok.</div>';
   $('#list').querySelectorAll('.rc').forEach(el=>{el.onclick=()=>edit(el.dataset.id);el.onkeydown=e=>{if(e.key==='Enter')edit(el.dataset.id)}});
-  $('#lCount').textContent=arr.length+' fiş';$('#lSum').textContent=tl(sumBy(arr))}
+  $('#lCount').textContent=arr.length+' fiş';$('#lSum').textContent=tl(sumBy(arr));$('#tCount').textContent=arr.length+' fiş';$('#tSum').textContent=tl(sumBy(arr))}
 $('#sMonth').oninput=$('#sQ').oninput=renderList;
 
 function renderKiyas(){const ys=[...new Set(recs.map(r=>+r.date.slice(0,4)))].sort((a,b)=>b-a);const cy=new Date().getFullYear();if(!ys.includes(cy))ys.unshift(cy);
