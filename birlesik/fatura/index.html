@@ -345,7 +345,7 @@ function load(){try{const SD=window.DG_SEED,FK="dg_seed1_"+pid;if(SD&&pid==="p1"
 try{const s=JSON.parse(localStorage.getItem(KEY));if(Array.isArray(s)&&(s.length||pid!=="p1")){recs=fixSaved(s);save();return}}catch(e){}recs=pid==="p1"?JSON.parse(JSON.stringify(DEFAULT_37_RECORDS)):[];save()}
 let ref=null,sync="…",tmr=null;
 function setSync(s){sync=s;render()}
-function save(){try{localStorage.setItem(KEY,JSON.stringify(recs))}catch(e){}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(recs))}catch(e){}setTimeout(()=>{try{nativeSync()}catch(e){}},0);
 if(ref){clearTimeout(tmr);tmr=setTimeout(()=>{ref.set({recs,meter:getMeter(),ts:Date.now()}).then(()=>setSync("Kaydedildi")).catch(()=>setSync("Buluta yazılamadı"))},400)}}
 const active=()=>{const i=$("inc").checked;$("incl").textContent=i?"Eski kayıtlar: Açık":"Eski kayıtlar: Kapalı";const a=i?recs:recs.filter(r=>!r.isDefault);return ty==="all"?a:a.filter(r=>RT(r)===ty)};
 function show(v){$("gv").style.display="none";$("ah").style.display="none";if(v==="cmp")setTimeout(cmp,0);if(v==="add")setTimeout(updHint,0);if(v!=="add")camOff();if(v!=="add"&&editId!==null){delete $("nt").dataset.lock;editId=null;$("save").textContent="Kaydı Ekle";$("n3").value="";$("nt").value="";$("nd").value="";$("nso").value=""}document.querySelectorAll(".view").forEach(e=>e.classList.toggle("on",e.id==="v-"+v));document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("on",b.dataset.v===v));scrollTo(0,0)}
@@ -407,14 +407,29 @@ if(editId!==null){const r=recs.find(x=>x.id===editId);if(r){r.type=t;if(kd)r.kes
 editId=null;delete $("nt").dataset.lock;$("save").textContent="Kaydı Ekle";save();$("n3").value="";$("nt").value="";$("nd").value="";$("nso").value="";if(ty!=="all"&&ty!==t)setTy(t);else render();show("list")};
 $("reset").onclick=()=>{const b=$("reset"),L="Eski kayıtları geri yükle";if(b.dataset.arm){delete b.dataset.arm;b.textContent=L;recs=reid([...JSON.parse(JSON.stringify(DEFAULT_37_RECORDS)),...recs.filter(r=>RT(r)!=="gaz")]);save();$("inc").checked=true;render();toast("Kayıtlar geri yüklendi");return}
 b.dataset.arm=1;b.textContent="Doğalgaz kayıtları sıfırlanır, tekrar dokun";setTimeout(()=>{if(b.dataset.arm){delete b.dataset.arm;b.textContent=L}},3500)};
-function kdOpts(){let o={};try{o=JSON.parse(localStorage.getItem("dg_kdr_opts"))||{}}catch(e){}return{m:o.m!==false,b:o.b!==false,d:o.d!==false}}
+function kdOpts(){let o={};try{o=JSON.parse(localStorage.getItem("dg_kdr_opts"))||{}}catch(e){}return{m:o.m!==false,b:o.b!==false,d:o.d!==false,o:o.o!==false}}
 $("kdo").onclick=()=>{let o=$("kdoP");if(o){o.remove();return}const K=kdOpts();o=document.createElement("div");o.id="kdoP";
  o.style.cssText="position:fixed;inset:0;z-index:70;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:20px";
- const L=[["m","Bu ayın fatura toplamı"],["b","Her türün son faturası"],["d","Son ödeme tarihi"]];
- o.innerHTML='<div style="background:var(--bg,#fff);color:var(--tx,#111);border-radius:20px;padding:18px 20px;max-width:340px;width:100%;box-shadow:0 20px 50px rgba(0,0,0,.35)"><h3 style="margin:0 0 4px">⌚ Saate gönderilecekler</h3><div style="opacity:.7;font-size:.85rem;margin-bottom:10px">Kapattığın bilgi saate gitmez.</div>'+L.map(x=>'<label style="display:flex;align-items:center;gap:10px;padding:10px 0;font-size:1rem"><input type="checkbox" data-k="'+x[0]+'" '+(K[x[0]]?"checked":"")+' style="width:22px;height:22px"> '+x[1]+'</label>').join("")+'<button id="kdoX" style="margin-top:8px;width:100%;padding:11px;border:0;border-radius:12px;background:#2563eb;color:#fff;font-weight:700;font-size:1rem">Tamam</button></div>';
+ const L=[["m","Bu ayın fatura toplamı"],["b","Her türün son faturası"],["d","Son ödeme tarihi"],["o","Son ödeme günü bildirimi (1 gün önce ve o gün 09:00)"]];
+ o.innerHTML='<div style="background:var(--bg,#fff);color:var(--tx,#111);border-radius:20px;padding:18px 20px;max-width:340px;width:100%;box-shadow:0 20px 50px rgba(0,0,0,.35)"><h3 style="margin:0 0 4px">⌚ Saat ve hatırlatmalar</h3><div style="opacity:.7;font-size:.85rem;margin-bottom:10px">Kapattığın bilgi saate gitmez, kapattığın bildirim gelmez.</div>'+L.map(x=>'<label style="display:flex;align-items:center;gap:10px;padding:10px 0;font-size:1rem"><input type="checkbox" data-k="'+x[0]+'" '+(K[x[0]]?"checked":"")+' style="width:22px;height:22px"> '+x[1]+'</label>').join("")+'<button id="kdoX" style="margin-top:8px;width:100%;padding:11px;border:0;border-radius:12px;background:#2563eb;color:#fff;font-weight:700;font-size:1rem">Tamam</button></div>';
  document.body.appendChild(o);
  const sv=()=>{const n={};o.querySelectorAll("input").forEach(i=>n[i.dataset.k]=i.checked);try{localStorage.setItem("dg_kdr_opts",JSON.stringify(n))}catch(e){}};
  o.querySelectorAll("input").forEach(i=>i.onchange=sv);$("kdoX").onclick=()=>{sv();o.remove()};o.onclick=e=>{if(e.target===o){sv();o.remove()}}};
+// iPhone uygulaması için: son ödeme bildirimleri + Siri özeti
+function nativeSync(){const h=window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers.fis;if(!h)return;
+ const KO=kdOpts(),bills=Object.keys(TY).map(t=>recs.filter(r=>RT(r)===t&&!r.est).sort((a,b)=>ORD(b)-ORD(a))[0]).filter(Boolean);
+ const tl=v=>Math.round(+v||0).toLocaleString("tr-TR")+" lira",AYN=["Ocak","Şubat","Mart","Nisan","Mayıs","Haziran","Temmuz","Ağustos","Eylül","Ekim","Kasım","Aralık"];
+ const dd=x=>{const q=String(x||"").split("-");return q.length===3?new Date(+q[0],+q[1]-1,+q[2]):null};
+ const rem=[],now=Date.now(),parts=[];
+ bills.forEach(r=>{const ad=TY[RT(r)].ad,d=dd(r.son);let t=ad+" "+tl(r.tl);
+  if(d){t+=", son ödeme "+d.getDate()+" "+AYN[d.getMonth()];
+   if(KO.o){const g=new Date(d.getFullYear(),d.getMonth(),d.getDate(),9,0).getTime(),b=g-864e5;
+    if(b>now)rem.push({t:b,title:"💳 Fatura son ödeme yarın",body:ad+" · "+tl(r.tl)});
+    if(g>now)rem.push({t:g,title:"💳 Fatura son ödeme bugün",body:ad+" · "+tl(r.tl)})}}
+  parts.push(t)});
+ h.postMessage({cmd:"odeme",data:JSON.stringify(rem)});
+ h.postMessage({cmd:"ozet",data:parts.length?"Son faturalar. "+parts.join(". ")+".":"Henüz kayıtlı fatura yok."})}
+setTimeout(()=>{try{nativeSync()}catch(e){}},1500);
 // Kadran Atölyesi'ne gönder: bu ayın fatura toplamı + her türün son faturası (son ödeme tarihiyle)
 $("kdr").onclick=()=>{const AY=["Ocak","Şubat","Mart","Nisan","Mayıs","Haziran","Temmuz","Ağustos","Eylül","Ekim","Kasım","Aralık"],d=new Date(),y=String(d.getFullYear()),mo=AY[d.getMonth()],ym=y+"-"+String(d.getMonth()+1).padStart(2,"0");
  const KO=kdOpts();const mt=KO.m?recs.filter(r=>!r.est&&r.season===y&&r.month===mo).reduce((s,r)=>s+(+r.tl||0),0):0;

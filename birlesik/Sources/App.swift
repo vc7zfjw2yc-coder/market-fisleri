@@ -2,6 +2,9 @@ import UIKit
 import WebKit
 import UserNotifications
 import SwiftUI
+#if canImport(AppIntents)
+import AppIntents
+#endif
 #if canImport(AlarmKit)
 import AlarmKit
 #endif
@@ -148,6 +151,55 @@ enum Alarm {
     }
 }
 
+extension Alarm {
+    /// Fatura son ödeme hatırlatmaları (od- önekli bildirimler)
+    static func odemeHatirlat(_ json: String) {
+        let l = liste(json)
+        let m = UNUserNotificationCenter.current()
+        m.getPendingNotificationRequests { bekleyen in
+            m.removePendingNotificationRequests(withIdentifiers: bekleyen.map { $0.identifier }.filter { $0.hasPrefix("od-") })
+            guard !l.isEmpty else { return }
+            m.requestAuthorization(options: [.alert, .sound, .badge]) { ok, _ in
+                guard ok else { return }
+                for (zaman, baslik, metin) in l.prefix(30) {
+                    let c = UNMutableNotificationContent()
+                    c.title = baslik
+                    c.body = metin
+                    c.sound = .default
+                    let comps = Calendar.current.dateComponents([.year, .month, .day, .hour, .minute], from: zaman)
+                    m.add(UNNotificationRequest(identifier: "od-\(Int(zaman.timeIntervalSince1970))-\(abs(metin.hashValue % 100000))", content: c,
+                                                trigger: UNCalendarNotificationTrigger(dateMatching: comps, repeats: false)))
+                }
+            }
+        }
+    }
+}
+
+#if canImport(AppIntents)
+/// Siri / Kestirmeler: "Araçlarım faturalarım" der demez son faturaları okur
+@available(iOS 16.0, *)
+struct FaturaOzetIntent: AppIntent {
+    static var title: LocalizedStringResource = "Faturalarım"
+    static var description = IntentDescription("Son faturaları ve son ödeme tarihlerini sesli okur")
+    static var openAppWhenRun: Bool = false
+
+    func perform() async throws -> some IntentResult & ProvidesDialog {
+        let s = UserDefaults.standard.string(forKey: "fatura_ozet") ?? "Henüz fatura özeti yok. Araçlarım içinde Fatura Takip'i bir kez aç."
+        return .result(dialog: IntentDialog(LocalizedStringResource(stringLiteral: s)))
+    }
+}
+
+@available(iOS 16.0, *)
+struct AraclarimKisayollari: AppShortcutsProvider {
+    static var appShortcuts: [AppShortcut] {
+        AppShortcut(intent: FaturaOzetIntent(),
+                    phrases: ["\(.applicationName) faturalarım", "\(.applicationName) fatura özeti", "\(.applicationName) faturalar"],
+                    shortTitle: "Faturalarım", systemImageName: "doc.text")
+    }
+}
+#endif
+
+
 @main
 class AppDelegate: UIResponder, UIApplicationDelegate, UNUserNotificationCenterDelegate {
     func application(_ application: UIApplication,
@@ -222,6 +274,8 @@ class AnaViewController: UIViewController, WKUIDelegate, WKScriptMessageHandler 
         if cmd == "alarms", let s = b["data"] as? String { Alarm.kur(s) }
         if cmd == "test" { Alarm.deneme() }
         if cmd == "hatirlat", let s = b["data"] as? String { Alarm.hatirlat(s) }
+        if cmd == "odeme", let s = b["data"] as? String { Alarm.odemeHatirlat(s) }
+        if cmd == "ozet", let s = b["data"] as? String { UserDefaults.standard.set(s, forKey: "fatura_ozet") }
         // Kadran Atölyesi'ne gönder: market / fatura özeti URL ile öbür uygulamaya geçer
         if cmd == "kadran", let s = b["data"] as? String, let d = s.data(using: .utf8) {
             let b64 = d.base64EncodedString()
