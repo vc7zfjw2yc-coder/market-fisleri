@@ -191,6 +191,7 @@ body{padding-bottom:calc(96px + env(safe-area-inset-bottom,0px) + var(--clip,0px
 <nav><button data-v="home" class="on" data-e="🏠"><svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/></svg>Özet</button><button data-v="meter" data-e="⏱️"><svg viewBox="0 0 24 24"><path d="M4.2 17a8.5 8.5 0 1 1 15.6 0"/><path d="M12 14l3.6-5"/><circle cx="12" cy="14.5" r="1.3" fill="currentColor" stroke="none"/></svg>Sayaç</button><button data-v="add" data-e="➕"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 8v8M8 12h8"/></svg>Ekle</button><button data-v="list" data-e="📋"><svg viewBox="0 0 24 24"><path d="M9.5 7h10.5M9.5 12h10.5M9.5 17h10.5"/><circle cx="5" cy="7" r="1" fill="currentColor" stroke="none"/><circle cx="5" cy="12" r="1" fill="currentColor" stroke="none"/><circle cx="5" cy="17" r="1" fill="currentColor" stroke="none"/></svg>Kayıtlar</button><button data-v="cmp" data-e="⚖️"><svg viewBox="0 0 24 24"><path d="M6 20v-8M12 20V5M18 20v-5" stroke-width="2.6"/></svg>Kıyasla</button></nav>
 
 <section class="view on" id="v-home">
+ <div id="pb" style="display:none;margin:0 0 12px;padding:12px 16px;border-radius:18px;font-weight:700;font-size:.95rem;line-height:1.35"></div>
  <div class="grid">
   <div class="card"><span class="bd b1" data-e="🧾"><svg viewBox="0 0 24 24"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/></svg></span><div class="k">En yüksek fatura</div><div class="v" id="kb" style="color:var(--or)"></div><div class="s" id="kbs"></div></div>
   <div class="card"><span class="bd b2" data-e="🔥"><svg viewBox="0 0 24 24"><path d="M12 3c.6 3.2 4.6 5.2 4.6 9.6a4.6 4.6 0 0 1-9.2 0c0-2.1 1-3.2 2.1-4.2.1 2 1 2.6 1.6 2.6C11.2 9.4 10.6 6.2 12 3z"/></svg></span><div class="k" id="k2">En yüksek tüketim</div><div class="v" id="km" style="color:var(--ac)"></div><div class="s" id="kms"></div></div>
@@ -374,8 +375,8 @@ if(a.length){const b=[...a].sort(BY("tl"))[0],tt=a.reduce((s,r)=>s+r.tl,0);$("kb
   $("kt").textContent=f(t3,1)+" "+u;$("kc").innerHTML=a.length+" kayıt<br>Ort. "+f(t3/a.length,1)+" "+u+"/ay";$("ku").textContent=opt||!t3?"Ort. "+f(tt/a.length)+" ₺/ay":"Ort. "+f(tt/t3)+" ₺/"+u}}
 else{["kb","kp"].forEach(i=>$(i).textContent="0,00 ₺");["km","kt"].forEach(i=>$(i).textContent=all?"0,00 ₺":"0 "+u);["kbs","kms","kc","ku"].forEach(i=>$(i).textContent="—")}
 const so=$("so").value;L.sort((x,y)=>so==="id"?ORD(y)-ORD(x):so==="ida"?ORD(x)-ORD(y):y[so]-x[so]);
-$("list").innerHTML=L.length?L.map(r=>{const T=TY[RT(r)],d=[all?T.e+" "+T.ad:"",r.m3?f(r.m3)+" "+T.u:"",r.m3&&!T.opt?f(r.tl/r.m3)+" ₺/"+T.u:"",r.kesim?"Kesim "+trd(r.kesim):"",r.son?"Son ödeme "+trd(r.son):"",r.pd?"✔ Ödendi "+trd(r.pd):"",r.est?"tahmini":""].filter(Boolean).join(" • ")||T.ad;
- return `<div class="li"><div><b>${r.season} • ${r.month}</b><span>${d}</span></div><div class="r"><b>${f(r.tl)} ₺</b></div><div style="display:flex;gap:6px"><button class="edt pay" data-id="${r.id}" style="${r.pd?"background:rgba(34,197,94,.18);color:#16a34a":""}">${r.pd?"Ödendi ✔":"Ödendi"}</button><button class="edt" data-id="${r.id}">Düzenle</button><button class="del" data-id="${r.id}">Sil</button></div></div>`}).join(""):'<div class="empty">Kayıt yok.'+(ty!=="all"&&!recs.some(r=>RT(r)===ty)?" “Ekle” sekmesinden ilk "+TY[ty].ad+" faturanı gir.":"")+'</div>';
+$("list").innerHTML=L.length?L.map(r=>{const T=TY[RT(r)],d=[all?T.e+" "+T.ad:"",r.m3?f(r.m3)+" "+T.u:"",r.m3&&!T.opt?f(r.tl/r.m3)+" ₺/"+T.u:"",r.kesim?"Kesim "+trd(r.kesim):"",r.son?"Son ödeme "+trd(r.son):"",PAID(r)?"✔ Ödendi"+(r.pd?" "+trd(r.pd):""):"",r.est?"tahmini":""].filter(Boolean).join(" • ")||T.ad;
+ return `<div class="li"><div><b>${r.season} • ${r.month}</b><span>${d}</span></div><div class="r"><b>${f(r.tl)} ₺</b></div><div style="display:flex;gap:6px"><button class="edt pay" data-id="${r.id}" style="${PAID(r)?"background:rgba(34,197,94,.18);color:#16a34a":""}">${PAID(r)?"Ödendi ✔":"Ödendi"}</button><button class="edt" data-id="${r.id}">Düzenle</button><button class="del" data-id="${r.id}">Sil</button></div></div>`}).join(""):'<div class="empty">Kayıt yok.'+(ty!=="all"&&!recs.some(r=>RT(r)===ty)?" “Ekle” sekmesinden ilk "+TY[ty].ad+" faturanı gir.":"")+'</div>';
 if($("v-cmp").classList.contains("on"))cmp();ranks(a);unpUpd()}
 $("nm").innerHTML=MONTHS.map(m=>`<option${m==="Aralık"?" selected":""}>${m}</option>`).join("");
 $("fm").innerHTML='<option value="ALL">Tüm aylar</option>'+MONTHS.map(m=>`<option>${m}</option>`).join("");
@@ -404,7 +405,7 @@ $("nty").onchange=()=>{delete $("nt").dataset.lock;$("nt").value="";tyForm();cal
 $("n3").oninput=calcAmt;$("ns").onchange=calcAmt;$("nm").onchange=calcAmt;
 $("save").onclick=()=>{const t=fty(),T=TY[t],kd=$("nd").value,so=$("nso").value,pdv=$("npd").value;let m3=parseFloat($("n3").value);const tl=parseFloat($("nt").value);if(T.opt&&isNaN(m3))m3=0;
 if(isNaN(m3)||m3<0||(!T.opt&&m3<=0)||isNaN(tl)||tl<0||(T.opt&&!tl)){toast(T.opt?"Geçerli bir tutar girin.":"Geçerli tüketim ve tutar girin.");return}
-if(editId!==null){const r=recs.find(x=>x.id===editId);if(r){r.type=t;if(kd)r.kesim=kd;else delete r.kesim;if(so)r.son=so;else delete r.son;if(pdv)r.pd=pdv;else delete r.pd;r.season=$("ns").value;r.month=$("nm").value;r.m3=m3;r.tl=tl;delete r.est}toast("Kayıt güncellendi")}else recs.push({id:Math.max(0,...recs.map(r=>r.id))+1,type:t,...(kd?{kesim:kd}:{}),...(so?{son:so}:{}),...(pdv?{pd:pdv}:{}),season:$("ns").value,month:$("nm").value,m3,tl,isDefault:false});
+if(editId!==null){const r=recs.find(x=>x.id===editId);if(r){r.type=t;if(kd)r.kesim=kd;else delete r.kesim;if(so)r.son=so;else delete r.son;if(pdv){r.pd=pdv;delete r.ode}else{delete r.pd}r.season=$("ns").value;r.month=$("nm").value;r.m3=m3;r.tl=tl;delete r.est}toast("Kayıt güncellendi")}else recs.push({id:Math.max(0,...recs.map(r=>r.id))+1,type:t,...(kd?{kesim:kd}:{}),...(so?{son:so}:{}),...(pdv?{pd:pdv}:{}),season:$("ns").value,month:$("nm").value,m3,tl,isDefault:false});
 editId=null;delete $("nt").dataset.lock;$("save").textContent="Kaydı Ekle";save();$("n3").value="";$("nt").value="";$("nd").value="";$("nso").value="";$("npd").value="";if(ty!=="all"&&ty!==t)setTy(t);else render();show("list")};
 $("reset").onclick=()=>{const b=$("reset"),L="Eski kayıtları geri yükle";if(b.dataset.arm){delete b.dataset.arm;b.textContent=L;recs=reid([...JSON.parse(JSON.stringify(DEFAULT_37_RECORDS)),...recs.filter(r=>RT(r)!=="gaz")]);save();$("inc").checked=true;render();toast("Kayıtlar geri yüklendi");return}
 b.dataset.arm=1;b.textContent="Doğalgaz kayıtları sıfırlanır, tekrar dokun";setTimeout(()=>{if(b.dataset.arm){delete b.dataset.arm;b.textContent=L}},3500)};
@@ -417,9 +418,21 @@ $("kdo").onclick=()=>{let o=$("kdoP");if(o){o.remove();return}const K=kdOpts();o
  const sv=()=>{const n={};o.querySelectorAll("input").forEach(i=>n[i.dataset.k]=i.checked);try{localStorage.setItem("dg_kdr_opts",JSON.stringify(n))}catch(e){}};
  o.querySelectorAll("input").forEach(i=>i.onchange=sv);$("kdoX").onclick=()=>{sv();o.remove()};o.onclick=e=>{if(e.target===o){sv();o.remove()}}};
 function dstr(d){const f=n=>String(n).padStart(2,"0");return d.getFullYear()+"-"+f(d.getMonth()+1)+"-"+f(d.getDate())}
-function unpUpd(){const e=$("unp");if(!e)return;const u=recs.filter(r=>r.son&&!r.pd&&!r.est&&(ty==="all"||RT(r)===ty));const t=u.reduce((a,r)=>a+(+r.tl||0),0);e.textContent=u.length?"Ödenmemiş: "+Math.round(t).toLocaleString("tr-TR")+" ₺ ("+u.length+" fatura)":""}
+const PAID=r=>!!(r&&(r.pd||r.ode));
+function unpList(){return recs.filter(r=>!r.est&&!PAID(r)&&(ty==="all"||RT(r)===ty))}
+function unpUpd(){const e=$("unp"),pb=$("pb");const u=unpList(),t=u.reduce((a,r)=>a+(+r.tl||0),0);
+ if(e)e.textContent=u.length?"Ödenmemiş: "+Math.round(t).toLocaleString("tr-TR")+" ₺ ("+u.length+" fatura)":"";
+ if(!pb)return;pb.style.display="block";
+ if(u.length){const ds=u.map(r=>r.son).filter(Boolean).sort()[0];pb.style.background="rgba(245,158,11,.16)";pb.style.color="#b45309";
+  pb.textContent="⚠️ Ödenmemiş fatura var: "+u.length+" adet, "+Math.round(t).toLocaleString("tr-TR")+" ₺"+(ds?" · en yakın son ödeme "+trd(ds):"")}
+ else{pb.style.background="rgba(34,197,94,.16)";pb.style.color="#15803d";pb.textContent="🙏 Ödenmemiş faturanız yok. Ödemeleriniz için teşekkür ederiz."}}
+function migPaid(){const K="dg_paid_mig1_"+pid;try{if(localStorage.getItem(K))return}catch(e){return}
+ if(!recs.length)return;const tod=dstr(new Date()),cm=(new Date().getFullYear())*12+new Date().getMonth();let n=0;
+ recs.forEach(r=>{if(r.est||PAID(r))return;const past=r.son?r.son<tod:ORD(r)<cm;if(past){r.ode=1;n++}});
+ try{localStorage.setItem(K,"1")}catch(e){}if(n){save();render()}}
+setTimeout(migPaid,900);
 $("list").addEventListener("click",ev=>{const b=ev.target.closest&&ev.target.closest(".pay");if(!b)return;ev.stopPropagation();const r=recs.find(x=>x.id===+b.dataset.id);if(!r)return;
- if(r.pd){delete r.pd;toast("Ödendi işareti kaldırıldı")}else{r.pd=dstr(new Date());toast("Ödendi: "+trd(r.pd))}save();render()},true);
+ if(PAID(r)){delete r.pd;delete r.ode;toast("Ödendi işareti kaldırıldı")}else{r.pd=dstr(new Date());toast("Ödendi: "+trd(r.pd))}save();render()},true);
 // iPhone uygulaması için: son ödeme bildirimleri + Siri özeti
 function nativeSync(){const h=window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers.fis;if(!h)return;
  const KO=kdOpts(),bills=Object.keys(TY).map(t=>recs.filter(r=>RT(r)===t&&!r.est).sort((a,b)=>ORD(b)-ORD(a))[0]).filter(Boolean);
@@ -427,7 +440,7 @@ function nativeSync(){const h=window.webkit&&window.webkit.messageHandlers&&wind
  const dd=x=>{const q=String(x||"").split("-");return q.length===3?new Date(+q[0],+q[1]-1,+q[2]):null};
  const rem=[],now=Date.now(),parts=[];
  bills.forEach(r=>{const ad=TY[RT(r)].ad,d=dd(r.son);let t=ad+" "+tl(r.tl);
-  if(r.pd){const q=dd(r.pd);t+=", ödendi "+q.getDate()+" "+AYN[q.getMonth()]}
+  if(PAID(r)){const q=r.pd?dd(r.pd):null;t+=", ödendi"+(q?" "+q.getDate()+" "+AYN[q.getMonth()]:"")}
   else if(d){t+=", son ödeme "+d.getDate()+" "+AYN[d.getMonth()];
    if(KO.o){const g=new Date(d.getFullYear(),d.getMonth(),d.getDate(),9,0).getTime(),b=g-864e5;
     if(b>now)rem.push({t:b,title:"💳 Fatura son ödeme yarın",body:ad+" · "+tl(r.tl)});
@@ -509,7 +522,7 @@ const hp=(p,id)=>{let x=5381;for(const c of p+"|"+id)x=((x*33)^c.charCodeAt(0))>
 const MD={pi:"827.000",ci:"872.500",dp:"15",up:"16.24"},MD2={pi:"0",ci:"0",dp:"30",up:"16.24"},LOCAL="Yalnızca bu cihaz";
 const cur=()=>PS.find(p=>p.id===pid)||PS[0];
 const needLock=()=>PS.length>1||PS.some(p=>p.pin);
-function cleanRecs(a){if(!Array.isArray(a))return null;const o=[];a.forEach((r,i)=>{if(r&&typeof r.m3==="number"&&typeof r.tl==="number"&&r.m3>=0&&r.tl>=0&&r.season&&CAL.includes(String(r.month)))o.push({id:typeof r.id==="number"?r.id:i+1,season:String(r.season),month:String(r.month),m3:r.m3,tl:r.tl,isDefault:!!r.isDefault,...(r.est?{est:true}:{}),...(TY[r.type]?{type:r.type}:{}),...(/^\d{4}-\d{2}-\d{2}$/.test(r.kesim||"")?{kesim:r.kesim}:{}),...(/^\d{4}-\d{2}-\d{2}$/.test(r.son||"")?{son:r.son}:{}),...(/^\d{4}-\d{2}-\d{2}$/.test(r.pd||"")?{pd:r.pd}:{})})});
+function cleanRecs(a){if(!Array.isArray(a))return null;const o=[];a.forEach((r,i)=>{if(r&&typeof r.m3==="number"&&typeof r.tl==="number"&&r.m3>=0&&r.tl>=0&&r.season&&CAL.includes(String(r.month)))o.push({id:typeof r.id==="number"?r.id:i+1,season:String(r.season),month:String(r.month),m3:r.m3,tl:r.tl,isDefault:!!r.isDefault,...(r.est?{est:true}:{}),...(TY[r.type]?{type:r.type}:{}),...(/^\d{4}-\d{2}-\d{2}$/.test(r.kesim||"")?{kesim:r.kesim}:{}),...(/^\d{4}-\d{2}-\d{2}$/.test(r.son||"")?{son:r.son}:{}),...(/^\d{4}-\d{2}-\d{2}$/.test(r.pd||"")?{pd:r.pd}:{}),...(r.ode?{ode:1}:{})})});
  const seen=new Set();let mx=Math.max(0,...o.map(r=>r.id));o.forEach(r=>{if(seen.has(r.id))r.id=++mx;seen.add(r.id)});return o}
 function lps(){try{localStorage.setItem("dg_prof",JSON.stringify({list:PS}))}catch(e){}}
 function savePS(){lps();if(dbc)dbc.doc("profiles").set({list:PS,ts:Date.now()}).catch(()=>{})}
