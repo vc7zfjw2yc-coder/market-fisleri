@@ -287,6 +287,7 @@ class AnaViewController: UIViewController, WKUIDelegate, WKScriptMessageHandler 
         if cmd == "test" { Alarm.deneme() }
         if cmd == "hatirlat", let s = b["data"] as? String { Alarm.hatirlat(s) }
         if cmd == "pdfpick" { pdfSec() }
+        if cmd == "share", let s = b["data"] as? String { dosyaPaylas(s) }
         if cmd == "odeme", let s = b["data"] as? String { Alarm.odemeHatirlat(s) }
         if cmd == "ozet", let s = b["data"] as? String { UserDefaults.standard.set(s, forKey: "fatura_ozet") }
         // Kadran Atölyesi'ne gönder: market / fatura özeti URL ile öbür uygulamaya geçer
@@ -317,6 +318,18 @@ class AnaViewController: UIViewController, WKUIDelegate, WKScriptMessageHandler 
     }
 
     // E-posta faturası (PDF): dosya seç, yazıyı çıkar, sayfaya gönder
+    // Excel vb. dosyayı geçici klasöre yazıp paylaşma menüsünü açar (Dosyalar'a kaydet, Excel, AirDrop...)
+    func dosyaPaylas(_ json: String) {
+        guard let d = json.data(using: .utf8), let o = try? JSONSerialization.jsonObject(with: d) as? [String: Any],
+              let ad = o["name"] as? String, let b64 = o["b64"] as? String, let veri = Data(base64Encoded: b64) else { return }
+        let temiz = ad.replacingOccurrences(of: "/", with: "_")
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent(temiz)
+        do { try veri.write(to: url, options: .atomic) } catch { return }
+        let vc = UIActivityViewController(activityItems: [url], applicationActivities: nil)
+        if let pop = vc.popoverPresentationController { pop.sourceView = view; pop.sourceRect = CGRect(x: view.bounds.midX, y: view.bounds.midY, width: 1, height: 1) }
+        present(vc, animated: true)
+    }
+
     func pdfSec() {
         let p = UIDocumentPickerViewController(forOpeningContentTypes: [UTType.pdf], asCopy: true)
         p.delegate = self
