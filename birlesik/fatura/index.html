@@ -235,7 +235,7 @@ body{padding-bottom:calc(96px + env(safe-area-inset-bottom,0px) + var(--clip,0px
 <section class="view" id="v-list">
  <h2>Kayıtlar</h2>
  <div class="sel2"><select id="fs"></select><select id="fm"></select><select id="so"><option value="id">Yeni → Eski</option><option value="ida">Eski → Yeni</option><option value="tl">En yüksek ₺</option><option value="m3">En yüksek m³</option></select></div>
- <button class="btn p" id="xlb" style="margin:0 0 10px">📊 Excel olarak indir (.xlsx)</button><button class="btn o" id="cp" style="margin:0 0 12px">Kayıtları Kopyala (CSV)</button><textarea id="ta" readonly style="display:none;width:100%;height:140px;margin-bottom:12px;background:var(--bg);color:var(--tx);border:1px solid var(--bd);border-radius:12px;padding:10px;font-size:.8rem"></textarea><div id="list"></div>
+ <button class="btn p" id="xlb" style="margin:0 0 10px">📊 Excel olarak indir (.xlsx)</button><button class="btn p" id="pdb" style="margin:0 0 10px">📄 PDF olarak indir</button><button class="btn o" id="cp" style="margin:0 0 12px">Kayıtları Kopyala (CSV)</button><textarea id="ta" readonly style="display:none;width:100%;height:140px;margin-bottom:12px;background:var(--bg);color:var(--tx);border:1px solid var(--bd);border-radius:12px;padding:10px;font-size:.8rem"></textarea><div id="list"></div>
 </section>
 
 <section class="view" id="v-cmp">
@@ -512,6 +512,18 @@ window.pdfGot=function(tx){const o=parsePdf(tx);if(!tx||tx.trim().length<20){toa
   if(h){h.postMessage({cmd:"share",data:JSON.stringify({name:n,b64:b64(u)})});return}
   const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([u],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"}));a.download=n;document.body.appendChild(a);a.click();a.remove();toast("Excel indirildi")};
 })();
+
+// PDF dışa aktarma: iPhone'da yerel PDF çizer, tarayıcıda yazdırma penceresini açar
+(function(){const dmy=d=>{const m=String(d||"").match(/^(\d{4})-(\d{2})-(\d{2})/);return m?m[3]+"."+m[2]+"."+m[1]:""},fm=v=>(+v||0).toLocaleString("tr-TR",{minimumFractionDigits:2,maximumFractionDigits:2});
+ $("pdb").onclick=()=>{const a=($("inc").checked?recs:recs.filter(r=>!r.isDefault)).slice().sort((x,y)=>ORD(y)-ORD(x)||y.id-x.id),tot=a.reduce((s,r)=>s+(+r.tl||0),0);
+  const head=["Tür","Dönem","Tüketim","Tutar (₺)","Tarih","Son ödeme","Durum"],
+   rows=a.map(r=>{const T=TY[RT(r)];return[T.ad,r.month+" "+r.season,r.m3?fm(r.m3)+" "+T.u:"",fm(r.tl),dmy(r.kesim),dmy(r.son),T.fuel?"Peşin":PAID(r)?"Ödendi"+(r.pd?" "+dmy(r.pd):""):"Ödenmedi"]});
+  const by={};a.forEach(r=>{const k=TY[RT(r)].ad;by[k]=(by[k]||0)+(+r.tl||0)});
+  const sum=Object.keys(by).map(k=>k+": "+fm(by[k])+" ₺").join("   ·   ");
+  const n="Faturalar_"+new Date().toISOString().slice(0,10)+".pdf",h=window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers.fis;
+  if(h){h.postMessage({cmd:"pdf",data:JSON.stringify({name:n,title:"Fatura Kayıtları",sub:new Date().toLocaleDateString("tr-TR")+" · "+a.length+" kayıt · Toplam "+fm(tot)+" ₺",head,rows,sum})});return}
+  const w=window.open("","_blank");if(!w){toast("Açılır pencere engellendi");return}
+  w.document.write('<meta charset="utf-8"><title>'+n+'</title><style>body{font:12px Arial;margin:20px}table{border-collapse:collapse;width:100%}th{background:#0284c7;color:#fff;text-align:left}td,th{padding:5px 8px;border-bottom:1px solid #ddd}tr:nth-child(even) td{background:#f4f7fa}</style><h2>Fatura Kayıtları</h2><p>'+esc(sum)+'</p><table><tr>'+head.map(x=>"<th>"+x+"</th>").join("")+"</tr>"+rows.map(r=>"<tr>"+r.map(x=>"<td>"+esc(x)+"</td>").join("")+"</tr>").join("")+"</table>");w.document.close();w.focus();setTimeout(()=>w.print(),300)}})();
 // iPhone uygulaması için: son ödeme bildirimleri + Siri özeti
 function nativeSync(){const h=window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers.fis;if(!h)return;
  const KO=kdOpts(),bills=Object.keys(TY).filter(k=>!TY[k].fuel).map(t=>recs.filter(r=>RT(r)===t&&!r.est).sort((a,b)=>ORD(b)-ORD(a))[0]).filter(Boolean);

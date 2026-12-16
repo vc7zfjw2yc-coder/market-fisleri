@@ -288,6 +288,7 @@ class AnaViewController: UIViewController, WKUIDelegate, WKScriptMessageHandler 
         if cmd == "hatirlat", let s = b["data"] as? String { Alarm.hatirlat(s) }
         if cmd == "pdfpick" { pdfSec() }
         if cmd == "share", let s = b["data"] as? String { dosyaPaylas(s) }
+        if cmd == "pdf", let s = b["data"] as? String { pdfYap(s) }
         if cmd == "odeme", let s = b["data"] as? String { Alarm.odemeHatirlat(s) }
         if cmd == "ozet", let s = b["data"] as? String { UserDefaults.standard.set(s, forKey: "fatura_ozet") }
         // Kadran Atölyesi'ne gönder: market / fatura özeti URL ile öbür uygulamaya geçer
@@ -324,6 +325,65 @@ class AnaViewController: UIViewController, WKUIDelegate, WKScriptMessageHandler 
               let ad = o["name"] as? String, let b64 = o["b64"] as? String, let veri = Data(base64Encoded: b64) else { return }
         let temiz = ad.replacingOccurrences(of: "/", with: "_")
         let url = FileManager.default.temporaryDirectory.appendingPathComponent(temiz)
+        do { try veri.write(to: url, options: .atomic) } catch { return }
+        let vc = UIActivityViewController(activityItems: [url], applicationActivities: nil)
+        if let pop = vc.popoverPresentationController { pop.sourceView = view; pop.sourceRect = CGRect(x: view.bounds.midX, y: view.bounds.midY, width: 1, height: 1) }
+        present(vc, animated: true)
+    }
+
+    // Fatura listesini A4 yatay PDF olarak çizip paylaşma menüsünü açar
+    func pdfYap(_ json: String) {
+        guard let d = json.data(using: .utf8), let o = try? JSONSerialization.jsonObject(with: d) as? [String: Any],
+              let ad = o["name"] as? String, let baslik = o["head"] as? [String], let satirlar = o["rows"] as? [[String]] else { return }
+        let ust = (o["title"] as? String) ?? "Fatura Kayıtları"
+        let alt = (o["sub"] as? String) ?? ""
+        let ozet = (o["sum"] as? String) ?? ""
+        let W: CGFloat = 842, H: CGFloat = 595, kenar: CGFloat = 36
+        let oran: [CGFloat] = [0.13, 0.17, 0.15, 0.13, 0.13, 0.13, 0.16]
+        let genislik = W - 2 * kenar
+        let r = UIGraphicsPDFRenderer(bounds: CGRect(x: 0, y: 0, width: W, height: H))
+        let govde = UIFont.systemFont(ofSize: 10)
+        let kalin = UIFont.boldSystemFont(ofSize: 10)
+        func yaz(_ t: String, _ x: CGFloat, _ y: CGFloat, _ w: CGFloat, _ f: UIFont, _ c: UIColor) {
+            (t as NSString).draw(in: CGRect(x: x, y: y, width: w, height: 14), withAttributes: [.font: f, .foregroundColor: c])
+        }
+        var sayfa = 0
+        let veri = r.pdfData { ctx in
+            var y: CGFloat = 0
+            func yeniSayfa() {
+                ctx.beginPage(); sayfa += 1
+                y = kenar
+                if sayfa == 1 {
+                    yaz(ust, kenar, y, genislik, UIFont.boldSystemFont(ofSize: 20), .black); y += 28
+                    yaz(alt, kenar, y, genislik, govde, .darkGray); y += 16
+                    if !ozet.isEmpty { yaz(ozet, kenar, y, genislik, govde, .darkGray); y += 20 }
+                }
+                UIColor(red: 0.01, green: 0.52, blue: 0.78, alpha: 1).setFill()
+                UIRectFill(CGRect(x: kenar, y: y, width: genislik, height: 20))
+                var x = kenar
+                for (i, b) in baslik.enumerated() {
+                    let gw = genislik * (i < oran.count ? oran[i] : 0.1)
+                    yaz(b, x + 4, y + 4, gw - 8, kalin, .white); x += gw
+                }
+                y += 22
+            }
+            yeniSayfa()
+            for (n, s) in satirlar.enumerated() {
+                if y > H - kenar - 20 { yeniSayfa() }
+                if n % 2 == 1 {
+                    UIColor(white: 0.95, alpha: 1).setFill()
+                    UIRectFill(CGRect(x: kenar, y: y - 1, width: genislik, height: 18))
+                }
+                var x = kenar
+                for (i, h) in s.enumerated() {
+                    let gw = genislik * (i < oran.count ? oran[i] : 0.1)
+                    yaz(h, x + 4, y + 2, gw - 8, govde, .black); x += gw
+                }
+                y += 18
+            }
+            yaz("Sayfa \(sayfa)", W - kenar - 60, H - 24, 60, govde, .gray)
+        }
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent(ad.replacingOccurrences(of: "/", with: "_"))
         do { try veri.write(to: url, options: .atomic) } catch { return }
         let vc = UIActivityViewController(activityItems: [url], applicationActivities: nil)
         if let pop = vc.popoverPresentationController { pop.sourceView = view; pop.sourceRect = CGRect(x: view.bounds.midX, y: view.bounds.midY, width: 1, height: 1) }
