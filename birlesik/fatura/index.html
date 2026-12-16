@@ -452,11 +452,16 @@ function parsePdf(tx){const t=String(tx||"").replace(/ /g," "),l=t.toLowerCase(
  add("gsm",/gsm|turkcell|vodafone|mobil hat|dakika/g);
  o.type=Object.keys(sc).sort((a,b)=>sc[b]-sc[a])[0];if(!sc[o.type])o.type=null;
  const after=(re,span)=>{const m=t.match(re);if(!m)return null;return t.slice(m.index+m[0].length,m.index+m[0].length+(span||60))};
- for(const re of [/ödenecek\s*tutar/i,/toplam\s*ödenecek/i,/genel\s*toplam/i,/fatura\s*tutar[ıi]/i,/toplam\s*tutar/i,/ödenecek/i]){const a=after(re,50);const m=a&&a.match(/\d[\d.,]*\d/);if(m){const n=pnum(m[0]);if(n){o.tl=n;break}}}
- if(o.tl==null){const all=[...t.matchAll(/(\d[\d.,]*\d)\s*(?:TL|₺)/gi)].map(m=>pnum(m[1])).filter(Boolean);if(all.length)o.tl=Math.max(...all)}
- o.son=pdate(after(/son\s*ödeme\s*(?:tarihi)?/i,40));o.kesim=pdate(after(/(?:fatura|düzenleme|dönem\s*bitiş|okuma)\s*tarihi/i,40));
+ const tn=t.replace(/\d{1,2}[./-]\d{1,2}[./-]\d{4}/g," ");const after2=(re,span)=>{const m=tn.match(re);if(!m)return null;return tn.slice(m.index+m[0].length,m.index+m[0].length+(span||60))};
+ for(const re of [/ödenecek\s*tutar/i,/toplam\s*ödenecek/i,/genel\s*toplam/i,/fatura\s*tutar[ıi]/i,/toplam\s*tutar/i,/ödenecek/i]){const a=after2(re,50);const m=a&&a.match(/\d[\d.,]*\d/);if(m){const n=pnum(m[0]);if(n){o.tl=n;break}}}
+ if(o.tl==null){const all=[...tn.matchAll(/(\d[\d.,]*\d)\s*(?:TL|₺)/gi)].map(m=>pnum(m[1])).filter(Boolean);if(all.length)o.tl=Math.max(...all)}
+ o.son=pdate(after(/son\s*ödeme\s*(?:tarihi)?/i,90));o.kesim=pdate(after(/(?:fatura|düzenleme|düzenlenme|dönem\s*bitiş|okuma)\s*tarihi?/i,90));
+ {const ds=[...t.matchAll(/(\d{1,2})[./-](\d{1,2})[./-](\d{4})/g)].map(m=>m[3]+"-"+m[2].padStart(2,"0")+"-"+m[1].padStart(2,"0")).filter(d=>+d.slice(5,7)>=1&&+d.slice(5,7)<=12&&+d.slice(8,10)>=1&&+d.slice(8,10)<=31&&+d.slice(0,4)>=2000&&+d.slice(0,4)<=2100),u=[...new Set(ds)].sort();
+  if(u.length>1)o.son=u[u.length-1];
+  if(!o.kesim&&u.length){const c=u.filter(d=>d!==o.son);o.kesim=c.length?c[c.length-1]:u[0]}}
  const tc=t.replace(/\(\s*(?:m3|m³|sm3|kwh|gb)\s*\)/gi," ");
  for(const re of [/toplam\s*tüketim[^\d]{0,40}(\d[\d.,]*)/i,/tüketim[^\d]{0,40}(\d[\d.,]*)\s*(?:m3|m³|sm3|kwh|gb)/i,/(\d[\d.,]*)\s*(?:m3|m³|sm3|kwh)\b/i]){const m=tc.match(re);if(m){const n=pnum(m[1]);if(n!=null){o.m3=n;break}}}
+ if(o.m3==null){const k=tc.match(/(?:endeks|tüketim|miktar)[^\n]{0,80}?(\d[\d.,]*)/i);if(k){const n=pnum(k[1]);if(n!=null&&n>0&&n<1e5)o.m3=n}}
  return o}
 window.pdfGot=function(tx){const o=parsePdf(tx);if(!tx||tx.trim().length<20){toast("PDF'den yazı okunamadı (taranmış olabilir). Fotoğraftan okumayı dene.");return}
  const got=[];if(o.type){$("nty").value=o.type;tyForm();got.push(TY[o.type].ad)}
@@ -465,7 +470,7 @@ window.pdfGot=function(tx){const o=parsePdf(tx);if(!tx||tx.trim().length<20){toa
  if(o.m3!=null){$("n3").value=o.m3;got.push("Tüketim "+o.m3)}
  if(o.tl!=null){$("nt").value=o.tl.toFixed(2);$("nt").dataset.lock=1;got.push("Tutar "+f(o.tl)+" ₺")}
  if(o.m3!=null&&o.tl==null)calcAmt();else updHint();
- show("add");const q=$("qres");if(q)q.innerHTML=got.length?"PDF'den bulunanlar: "+got.join(" • ")+".<br><b>Kontrol edip Kaydet'e bas.</b>":"PDF'de fatura bilgisi bulunamadı.";
+ show("add");const q=$("qres");if(q)q.innerHTML=(got.length?"Bulunanlar: "+got.join(" • ")+".<br><b>Kontrol edip Kaydet'e bas.</b>":"Fatura bilgisi bulunamadı.")+'<details style="margin-top:8px"><summary>Okunan yazı (eksik varsa bunu gönder)</summary><pre style="white-space:pre-wrap;word-break:break-word;font-size:.72rem;max-height:240px;overflow:auto;margin-top:6px">'+esc(String(tx).slice(0,3500))+"</pre></details>";
  toast(got.length?"PDF okundu, kontrol et":"Bilgi bulunamadı")};
 // iPhone uygulaması için: son ödeme bildirimleri + Siri özeti
 function nativeSync(){const h=window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers.fis;if(!h)return;
@@ -638,9 +643,12 @@ async function qrFromImg(src,fast){const w0=src.videoWidth||src.naturalWidth||sr
  if(!window.jsQR)return null;
  for(const S of fast?[640]:[1000,1600,640]){const k=Math.min(1,S/Math.max(w0,h0)),w=Math.round(w0*k),h=Math.round(h0*k),c=document.createElement("canvas");c.width=w;c.height=h;const x=c.getContext("2d",{willReadFrequently:true});x.drawImage(src,0,0,w,h);const d=x.getImageData(0,0,w,h),r=jsQR(d.data,w,h,{inversionAttempts:"attemptBoth"});if(r&&r.data)return r.data}
  return null}
+const ocrOK=()=>!!(window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers.fis);
+window.ocrSonuc=t=>{if(!t||String(t).trim().length<15){qmsg('<b style="color:var(--or)">Yazı okunamadı.</b> Faturayı düz, aydınlık ve tamamı görünecek şekilde çek.');return}pdfGot(t)};
+window.ocrHata=t=>qmsg('<b style="color:var(--or)">Yazı okunamadı: </b>'+esc(String(t||"")));
 $("qf").onchange=async e=>{const fl=e.target.files[0];e.target.value="";if(!fl)return;qmsg("Okunuyor…");
  try{let src;try{src=await createImageBitmap(fl)}catch(_){src=await new Promise((ok,no)=>{const im=new Image();im.onload=()=>ok(im);im.onerror=no;im.src=URL.createObjectURL(fl)})}
-  const t=await qrFromImg(src);if(t)handleQR(t);else qmsg('<b style="color:var(--or)">Karekod bulunamadı.</b> Karekodu ortalayıp daha yakından ve net çekmeyi deneyin.')}catch(err){qmsg("Görüntü okunamadı.")}};
+  const t=await qrFromImg(src);if(t)handleQR(t);else if(ocrOK()){qmsg("Karekod yok; faturadaki yazılar okunuyor…");const k=Math.min(1,2200/Math.max(src.width||src.naturalWidth,src.height||src.naturalHeight)),cv=document.createElement("canvas");cv.width=Math.round((src.width||src.naturalWidth)*k);cv.height=Math.round((src.height||src.naturalHeight)*k);cv.getContext("2d").drawImage(src,0,0,cv.width,cv.height);window.webkit.messageHandlers.fis.postMessage({cmd:"ocr",data:cv.toDataURL("image/jpeg",.88).split(",")[1]})}else qmsg('<b style="color:var(--or)">Karekod bulunamadı.</b> Karekodu ortalayıp daha yakından ve net çekmeyi deneyin.')}catch(err){qmsg("Görüntü okunamadı.")}};
 function camOff(){cancelAnimationFrame(qRaf);if(qStream){qStream.getTracks().forEach(t=>t.stop());qStream=null}$("qv").style.display="none";$("qc").textContent="Canlı tara"}
 $("qc").onclick=async()=>{if(qStream){camOff();return}
  try{qStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:"environment"}})}catch(e){qmsg('<b style="color:var(--or)">Kamera açılamadı.</b> Bu sayfada kamera izni kapalı olabilir; "Fotoğraf çek / seç" ile deneyin.');return}
