@@ -782,7 +782,10 @@ $("ah").onclick=async e=>{const b=e.target.closest("button");if(!b)return;
  if(b.id==="ahcp"){let ok=false;try{await navigator.clipboard.writeText(ART);ok=true}catch(_){}
   if(ok){$("ahm").textContent="Bağlantı kopyalandı."}else{const i=$("ahu");i.focus();i.select();try{i.setSelectionRange(0,999)}catch(_){}$("ahm").textContent="Kopyalanamadı. Kutudaki metin seçildi, Kopyala'ya dokunup yapıştırabilirsin."}}};
 function setTy(t){ty=t;try{localStorage.setItem(TK2,t)}catch(e){}const all=t==="all",T=TY[t],u=U();
- $("tyb").innerHTML=[["all","🧾 Tümü"],...Object.keys(TY).map(k=>[k,TY[k].e+" "+TY[k].ad])].map(x=>`<button class="chip${x[0]===t?" on":""}" data-ty="${x[0]}">${x[1]}</button>`).join("");
+ const isF=!all&&T.fuel;if(isF)try{localStorage.setItem("dg_fuel",t)}catch(e){}
+ $("tyb").innerHTML=[["all","🧾 Tümü"],...Object.keys(TY).filter(k=>!TY[k].fuel).map(k=>[k,TY[k].e+" "+TY[k].ad]),["arac","🚗 Araç"]].map(x=>`<button class="chip${(x[0]===t||(x[0]==="arac"&&isF))?" on":""}" data-ty="${x[0]}">${x[1]}</button>`).join("");
+ let b2=$("tyb2");if(!b2){b2=document.createElement("div");b2.id="tyb2";b2.className="chips tyb";$("tyb").insertAdjacentElement("afterend",b2);b2.onclick=e=>{const b=e.target.closest("[data-ty]");if(b&&b.dataset.ty!==ty)setTy(b.dataset.ty)}}
+ b2.style.display=isF?"":"none";b2.innerHTML=isF?Object.keys(TY).filter(k=>TY[k].fuel).map(k=>`<button class="chip${k===t?" on":""}" data-ty="${k}">${TY[k].e} ${TY[k].ad}</button>`).join(""):"";
  $("ttx").textContent=all?"Faturalar":T.ad+" Takip";$("tti").innerHTML=all?'<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/>':T.ic;
  $("tm3").textContent="Tüketim ("+u+")";$("tm3").style.display=all?"none":"";if(all&&tab==="m3"){tab="bill";document.querySelectorAll(".chip[data-t]").forEach(x=>x.classList.toggle("on",x.dataset.t==="bill"))}
  document.querySelectorAll("#cm .chip").forEach(b=>{if(b.dataset.m==="m3")b.textContent="Tüketim ("+u+")";if(b.dataset.m==="u")b.textContent="Birim (₺/"+u+")"});
@@ -791,7 +794,7 @@ function setTy(t){ty=t;try{localStorage.setItem(TK2,t)}catch(e){}const all=t==="
  if(editId===null){const n=all?"gaz":t;if($("nty").value!==n){$("nty").value=n;delete $("nt").dataset.lock;$("nt").value="";tyForm();if($("v-add").classList.contains("on"))calcAmt()}}
  $("reset").style.display=pid==="p1"&&(t==="gaz"||all)?"":"none";
  $("fs").value="ALL";cmY=null;render()}
-$("tyb").onclick=e=>{const b=e.target.closest("[data-ty]");if(b&&b.dataset.ty!==ty)setTy(b.dataset.ty)};
+$("tyb").onclick=e=>{const b=e.target.closest("[data-ty]");if(!b)return;let k=b.dataset.ty;if(k==="arac"){if(TY[ty]&&TY[ty].fuel)return;let f="benzin";try{const q=localStorage.getItem("dg_fuel");if(TY[q]&&TY[q].fuel)f=q}catch(e){}k=f}if(k!==ty)setTy(k)};
 $("nty").innerHTML=Object.keys(TY).map(k=>`<option value="${k}">${TY[k].e} ${TY[k].ad}</option>`).join("");$("nty").value=ty==="all"?"gaz":ty;tyForm();
 setTy(ty);
 dbInit();
