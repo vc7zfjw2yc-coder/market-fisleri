@@ -199,6 +199,7 @@ body{padding-bottom:calc(96px + env(safe-area-inset-bottom,0px) + var(--clip,0px
   <div class="card"><span class="bd b4" data-e="💳"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="13" rx="3"/><path d="M3 10h18M16 14h2"/></svg></span><div class="k">Toplam ödeme</div><div class="v" id="kp" style="color:var(--gr)"></div><div class="s" id="ku"></div><div class="s" id="unp" style="color:#f59e0b;font-weight:700"></div></div>
  </div>
  <div class="chips"><button class="chip on" data-t="bill">Fatura (₺)</button><button class="chip" data-t="m3" id="tm3">Tüketim (m³)</button><button class="chip" data-t="season">Yıllar</button></div>
+ <div id="fsum"></div>
  <div id="ranks"></div>
 </section>
 
@@ -354,7 +355,7 @@ let ref=null,sync="…",tmr=null;
 function setSync(s){sync=s;render()}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(recs))}catch(e){}setTimeout(()=>{try{nativeSync()}catch(e){}},0);
 if(ref){clearTimeout(tmr);tmr=setTimeout(()=>{ref.set({recs,meter:getMeter(),ts:Date.now()}).then(()=>setSync("Kaydedildi")).catch(()=>setSync("Buluta yazılamadı"))},400)}}
-const active=()=>{const i=$("inc").checked;$("incl").textContent=i?"Eski kayıtlar: Açık":"Eski kayıtlar: Kapalı";const a=i?recs:recs.filter(r=>!r.isDefault);return ty==="all"?a:a.filter(r=>RT(r)===ty)};
+const active=()=>{const i=$("inc").checked;$("incl").textContent=i?"Eski kayıtlar: Açık":"Eski kayıtlar: Kapalı";const a=i?recs:recs.filter(r=>!r.isDefault);return ty==="all"?a.filter(r=>!TY[RT(r)].fuel):a.filter(r=>RT(r)===ty)};
 function show(v){$("gv").style.display="none";$("ah").style.display="none";if(v==="cmp")setTimeout(cmp,0);if(v==="add")setTimeout(updHint,0);if(v!=="add")camOff();if(v!=="add"&&editId!==null){delete $("nt").dataset.lock;editId=null;$("save").textContent="Kaydı Ekle";$("n3").value="";$("nt").value="";$("nd").value="";$("nso").value=""}document.querySelectorAll(".view").forEach(e=>e.classList.toggle("on",e.id==="v-"+v));document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("on",b.dataset.v===v));scrollTo(0,0)}
 function meter(){const p=+$("pi").value||0,c=+$("ci").value||0,d=Math.max(1,+$("dp").value||1),u=+$("up").value||0,x=Math.max(0,c-p),dl=x/d;
 const un=UN(mty());$("r1").textContent=f(x)+" "+un;$("r2").textContent=f(dl)+" "+un+"/gün";$("r3").textContent=f(x*u)+" ₺";$("r4").textContent=f(dl*30*u)+" ₺ ("+f(dl*30,1)+" "+un+")"}
@@ -367,7 +368,13 @@ L.forEach(s=>c.insertAdjacentHTML("beforeend",`<div class="rank ${s.tl===mx?"t1"
 const k=tab==="bill"||all?"tl":"m3",L=[...a].sort(BY(k)).slice(0,10),mx=L[0][k]||1;
 L.forEach((r,i)=>{const t=RT(r),T=TY[t],sub=[k==="tl"?(r.m3?f(r.m3,1)+" "+T.u:""):f(r.tl)+" ₺",r.m3&&(!T.opt||T.fuel)?"Birim "+f(r.tl/r.m3)+" ₺":""].filter(Boolean).join(" • ")||"—";
 c.insertAdjacentHTML("beforeend",`<div class="rank ${i?"":"t1"}"><div class="rh"><span>#${i+1}</span><span>${all?T.e+" "+T.ad:r.season}</span></div><div class="rt">${r.season} • ${r.month}</div><div class="rm">${k==="tl"?f(r.tl)+" ₺":f(r.m3,1)+" "+T.u}</div><div class="s">${sub}</div><div class="bar"><i style="width:${Math.min(100,r[k]/mx*100)}%"></i></div></div>`)})}
-function render(){const a=active(),fs=$("fs"),cur=fs.value,ss=[...new Set(a.map(r=>r.season))].sort();
+
+function fuelSum(){const el=$("fsum");if(!el)return;if(ty!=="all"){el.innerHTML="";return}
+ const i=$("inc").checked,A=(i?recs:recs.filter(r=>!r.isDefault)).filter(r=>TY[RT(r)].fuel);if(!A.length){el.innerHTML="";return}
+ const yr=String(new Date().getFullYear()),sum=(L,k)=>L.reduce((s,r)=>s+(+r[k]||0),0),Y=A.filter(r=>String(r.season)===yr);
+ const rows=Object.keys(TY).filter(k=>TY[k].fuel).map(k=>{const L=A.filter(r=>RT(r)===k);if(!L.length)return"";const m3=sum(L,"m3");return`<div style="display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-top:1px solid var(--bd)"><span>${TY[k].e} ${TY[k].ad} <small style="opacity:.7">· ${L.length} alım${m3?" · "+f(m3,1)+" "+TY[k].u:""}</small></span><b>${f(sum(L,"tl"))} ₺</b></div>`}).join("");
+ el.innerHTML=`<div class="lb">Araç yakıt (faturalara dahil değil)</div><div class="rank" style="margin-bottom:14px"><div class="rh"><span>${A.length} alım</span><span>${yr}: ${f(sum(Y,"tl"))} ₺</span></div><div class="rt">🚗 Araç</div><div class="rm">${f(sum(A,"tl"))} ₺</div><div class="s">Toplam yakıt / şarj harcaması</div>${rows}</div>`}
+function render(){fuelSum();const a=active(),fs=$("fs"),cur=fs.value,ss=[...new Set(a.map(r=>r.season))].sort();
 fs.innerHTML='<option value="ALL">Tüm yıllar</option>'+ss.map(s=>`<option>${s}</option>`).join("");if(ss.includes(cur))fs.value=cur;
 let L=fs.value==="ALL"?[...a]:a.filter(r=>r.season===fs.value);if($("fm").value!=="ALL")L=L.filter(r=>r.month===$("fm").value);
 $("sub").textContent=L.length+" kayıt • "+sync;
@@ -696,11 +703,19 @@ async function qrFromImg(src,fast){const w0=src.videoWidth||src.naturalWidth||sr
  for(const S of fast?[640]:[1000,1600,640]){const k=Math.min(1,S/Math.max(w0,h0)),w=Math.round(w0*k),h=Math.round(h0*k),c=document.createElement("canvas");c.width=w;c.height=h;const x=c.getContext("2d",{willReadFrequently:true});x.drawImage(src,0,0,w,h);const d=x.getImageData(0,0,w,h),r=jsQR(d.data,w,h,{inversionAttempts:"attemptBoth"});if(r&&r.data)return r.data}
  return null}
 const ocrOK=()=>!!(window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers.fis);
-window.ocrSonuc=t=>{if(!t||String(t).trim().length<15){qmsg('<b style="color:var(--or)">Yazı okunamadı.</b> Faturayı düz, aydınlık ve tamamı görünecek şekilde çek.');return}pdfGot(t)};
+function fuelOcr(t){const x=String(t),nz=v=>{const n=parseFloat(String(v).replace(/\./g,"").replace(",","."));return isNaN(n)?null:n},got=[];
+ const lt=x.match(/(\d{1,4}[.,]\d{1,3})\s*(?:lt|litre|l\b|kwh)/i)||x.match(/(?:litre|miktar|lt)\D{0,12}(\d{1,4}[.,]\d{1,3})/i);
+ const tn=x.replace(/\d{1,2}[./-]\d{1,2}[./-]\d{4}/g," "),am=[...tn.matchAll(/(?:toplam|tutar|t[oö]pl|genel)\D{0,25}?(\d{1,3}(?:\.\d{3})*,\d{2})/gi)].map(m=>nz(m[1])).filter(v=>v>0);
+ const dm=x.match(/(\d{1,2})[./-](\d{1,2})[./-](\d{4})/);
+ if(lt&&!$("n3").value){const v=nz(lt[1].replace(/\.(?=\d{3}\b)/g,""));if(v>0&&v<2000){$("n3").value=v;got.push("Miktar: "+f(v,2)+" "+UN(fty()))}}
+ if(am.length&&!$("nt").value){const v=Math.max(...am);$("nt").value=v.toFixed(2);$("nt").dataset.lock=1;got.push("Tutar: "+f(v)+" ₺")}
+ if(dm&&!$("nd").value){const d=dm[3]+"-"+dm[2].padStart(2,"0")+"-"+dm[1].padStart(2,"0");$("nd").value=d;if([...$("ns").options].some(o=>o.value===dm[3])){$("ns").value=dm[3];$("nm").value=CAL[+dm[2]-1]}got.push("Tarih: "+trd(d))}
+ updHint();qmsg((got.length?'<b style="color:var(--gr)">Fişteki yazıdan eklendi:</b> '+got.join(" • "):'<b style="color:var(--or)">Fişteki yazıdan ek bilgi bulunamadı.</b>')+'<details style="margin-top:6px"><summary>Okunan yazı</summary><pre style="white-space:pre-wrap;word-break:break-word;margin-top:6px;font-size:.72rem">'+esc(x.slice(0,2500))+"</pre></details>")}
+window.ocrSonuc=t=>{if(TY[fty()]&&TY[fty()].fuel&&t&&String(t).trim().length>=10){fuelOcr(t);return}if(!t||String(t).trim().length<15){qmsg('<b style="color:var(--or)">Yazı okunamadı.</b> Faturayı düz, aydınlık ve tamamı görünecek şekilde çek.');return}pdfGot(t)};
 window.ocrHata=t=>qmsg('<b style="color:var(--or)">Yazı okunamadı: </b>'+esc(String(t||"")));
 $("qf").onchange=async e=>{const fl=e.target.files[0];e.target.value="";if(!fl)return;qmsg("Okunuyor…");
  try{let src;try{src=await createImageBitmap(fl)}catch(_){src=await new Promise((ok,no)=>{const im=new Image();im.onload=()=>ok(im);im.onerror=no;im.src=URL.createObjectURL(fl)})}
-  const t=await qrFromImg(src);if(t)handleQR(t);else if(ocrOK()){qmsg("Karekod yok; faturadaki yazılar okunuyor…");const k=Math.min(1,2200/Math.max(src.width||src.naturalWidth,src.height||src.naturalHeight)),cv=document.createElement("canvas");cv.width=Math.round((src.width||src.naturalWidth)*k);cv.height=Math.round((src.height||src.naturalHeight)*k);cv.getContext("2d").drawImage(src,0,0,cv.width,cv.height);window.webkit.messageHandlers.fis.postMessage({cmd:"ocr",data:cv.toDataURL("image/jpeg",.88).split(",")[1]})}else qmsg('<b style="color:var(--or)">Karekod bulunamadı.</b> Karekodu ortalayıp daha yakından ve net çekmeyi deneyin.')}catch(err){qmsg("Görüntü okunamadı.")}};
+  const t=await qrFromImg(src),F=TY[fty()]&&TY[fty()].fuel;if(t)handleQR(t);if(!t||F&&ocrOK()){if(!ocrOK()){qmsg('<b style="color:var(--or)">Karekod bulunamadı.</b> Karekodu ortalayıp daha yakından ve net çekmeyi deneyin.');return}if(!t)qmsg("Karekod yok; fişteki yazılar okunuyor…");const k=Math.min(1,2200/Math.max(src.width||src.naturalWidth,src.height||src.naturalHeight)),cv=document.createElement("canvas");cv.width=Math.round((src.width||src.naturalWidth)*k);cv.height=Math.round((src.height||src.naturalHeight)*k);cv.getContext("2d").drawImage(src,0,0,cv.width,cv.height);window.webkit.messageHandlers.fis.postMessage({cmd:"ocr",data:cv.toDataURL("image/jpeg",.88).split(",")[1]})}}catch(err){qmsg("Görüntü okunamadı.")}};
 function camOff(){cancelAnimationFrame(qRaf);if(qStream){qStream.getTracks().forEach(t=>t.stop());qStream=null}$("qv").style.display="none";$("qc").textContent="Canlı tara"}
 $("qc").onclick=async()=>{if(qStream){camOff();return}
  try{qStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:"environment"}})}catch(e){qmsg('<b style="color:var(--or)">Kamera açılamadı.</b> Bu sayfada kamera izni kapalı olabilir; "Fotoğraf çek / seç" ile deneyin.');return}
