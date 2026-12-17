@@ -197,8 +197,8 @@ body{padding-bottom:calc(96px + env(safe-area-inset-bottom,0px) + var(--clip,0px
   <div class="card"><span class="bd b2" data-e="🔥"><svg viewBox="0 0 24 24"><path d="M12 3c.6 3.2 4.6 5.2 4.6 9.6a4.6 4.6 0 0 1-9.2 0c0-2.1 1-3.2 2.1-4.2.1 2 1 2.6 1.6 2.6C11.2 9.4 10.6 6.2 12 3z"/></svg></span><div class="k" id="k2">En yüksek tüketim</div><div class="v" id="km" style="color:var(--ac)"></div><div class="s" id="kms"></div></div>
   <div class="card"><span class="bd b3" data-e="📊"><svg viewBox="0 0 24 24"><path d="M4.2 17a8.5 8.5 0 1 1 15.6 0"/><path d="M12 14l3.6-5"/></svg></span><div class="k" id="k3">Toplam tüketim</div><div class="v" id="kt"></div><div class="s" id="kc"></div></div>
   <div class="card"><span class="bd b4" data-e="💳"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="13" rx="3"/><path d="M3 10h18M16 14h2"/></svg></span><div class="k">Toplam ödeme</div><div class="v" id="kp" style="color:var(--gr)"></div><div class="s" id="ku"></div><div class="s" id="unp" style="color:#f59e0b;font-weight:700"></div></div>
+  <div id="fsum" style="display:contents"></div>
  </div>
- <div id="fsum" style="margin:0 0 14px"></div>
  <div class="chips"><button class="chip on" data-t="bill">Fatura (₺)</button><button class="chip" data-t="m3" id="tm3">Tüketim (m³)</button><button class="chip" data-t="season">Yıllar</button></div>
  <div id="ranks"></div>
 </section>
@@ -373,8 +373,8 @@ function fuelSum(){const el=$("fsum");if(!el)return;if(ty!=="all"){el.innerHTML=
  const i=$("inc").checked,A=(i?recs:recs.filter(r=>!r.isDefault)).filter(r=>TY[RT(r)].fuel);if(!A.length){el.innerHTML="";return}
  const yr=String(new Date().getFullYear()),sum=(L,k)=>L.reduce((s,r)=>s+(+r[k]||0),0),Y=A.filter(r=>String(r.season)===yr);
  const rows=Object.keys(TY).filter(k=>TY[k].fuel).map(k=>{const L=A.filter(r=>RT(r)===k);if(!L.length)return"";const m3=sum(L,"m3");return`<div style="display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-top:1px solid var(--bd)"><span>${TY[k].e} ${TY[k].ad} <small style="opacity:.7">· ${L.length} alım${m3?" · "+f(m3,1)+" "+TY[k].u:""}</small></span><b>${f(sum(L,"tl"))} ₺</b></div>`}).join("");
- const ln=Object.keys(TY).filter(k=>TY[k].fuel).map(k=>{const L=A.filter(r=>RT(r)===k);return L.length?`<span style="white-space:nowrap">${TY[k].e} ${TY[k].ad} <b>${f(sum(L,"tl"))} ₺</b></span>`:""}).filter(Boolean).join(' <span style="opacity:.4">·</span> ');
- el.innerHTML=`<div class="card" style="min-height:0"><span class="bd b3" data-e="🚗"><svg viewBox="0 0 24 24"><path d="M5 16V11l1.7-4.2A2 2 0 0 1 8.5 5.5h7a2 2 0 0 1 1.8 1.3L19 11v5M5 16h14M5 16v2.5M19 16v2.5"/><circle cx="8" cy="13.5" r=".8"/><circle cx="16" cy="13.5" r=".8"/></svg></span><div class="k">Araç yakıt · faturalara dahil değil</div><div class="v" style="color:var(--ac)">${f(sum(A,"tl"))} ₺</div><div class="s">${A.length} alım${sum(Y,"tl")?" · "+yr+": "+f(sum(Y,"tl"))+" ₺":""}</div><div class="s" style="margin-top:6px;line-height:1.6">${ln}</div></div>`}
+ const ln=Object.keys(TY).filter(k=>TY[k].fuel).map(k=>{const L=A.filter(r=>RT(r)===k);return L.length?`<div style="display:flex;justify-content:space-between;gap:6px;font-size:.78rem"><span>${TY[k].e} ${TY[k].ad}</span><b>${f(sum(L,"tl"))} ₺</b></div>`:""}).join("");
+ el.innerHTML=`<div class="card"><span class="bd b3" data-e="🚗"><svg viewBox="0 0 24 24"><path d="M5 16V11l1.7-4.2A2 2 0 0 1 8.5 5.5h7a2 2 0 0 1 1.8 1.3L19 11v5M5 16h14M5 16v2.5M19 16v2.5"/><circle cx="8" cy="13.5" r=".8"/><circle cx="16" cy="13.5" r=".8"/></svg></span><div class="k">Araç yakıt</div><div class="v" style="color:var(--ac)">${f(sum(A,"tl"))} ₺</div><div class="s">${A.length} alım</div><div style="margin-top:6px;display:grid;gap:2px">${ln}</div></div>`}
 function render(){fuelSum();const a=active(),fs=$("fs"),cur=fs.value,ss=[...new Set(a.map(r=>r.season))].sort();
 fs.innerHTML='<option value="ALL">Tüm yıllar</option>'+ss.map(s=>`<option>${s}</option>`).join("");if(ss.includes(cur))fs.value=cur;
 let L=fs.value==="ALL"?[...a]:a.filter(r=>r.season===fs.value);if($("fm").value!=="ALL")L=L.filter(r=>r.month===$("fm").value);
