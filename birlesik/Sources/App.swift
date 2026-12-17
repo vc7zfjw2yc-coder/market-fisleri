@@ -283,6 +283,7 @@ class AnaViewController: UIViewController, WKUIDelegate, WKScriptMessageHandler 
         guard m.name == "vardiya" || m.name == "fis", let b = m.body as? [String: Any], let cmd = b["cmd"] as? String else { return }
         if cmd == "copy", let s = b["data"] as? String { UIPasteboard.general.string = s }
         if cmd == "ocr", let s = b["data"] as? String { FisOCR.oku(s) { [weak self] js in self?.web.evaluateJavaScript(js, completionHandler: nil) } }
+        if cmd == "qr", let s = b["data"] as? String { FisOCR.karekod(s) { [weak self] js in self?.web.evaluateJavaScript(js, completionHandler: nil) } }
         if cmd == "alarms", let s = b["data"] as? String { Alarm.kur(s) }
         if cmd == "test" { Alarm.deneme() }
         if cmd == "hatirlat", let s = b["data"] as? String { Alarm.hatirlat(s) }

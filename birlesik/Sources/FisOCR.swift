@@ -25,6 +25,22 @@ enum FisOCR {
         }
     }
 
+    // Fotoğraftaki karekodu telefonda okur (jsQR'ın okuyamadığı buruşuk fişler için)
+    static func karekod(_ b64: String, bitti: @escaping (String) -> Void) {
+        guard let d = Data(base64Encoded: b64), let img = UIImage(data: d), let cg = img.cgImage else {
+            bitti(cagri("qrSonuc", "")); return
+        }
+        let istek = VNDetectBarcodesRequest { req, _ in
+            let sonuclar = (req.results as? [VNBarcodeObservation]) ?? []
+            let metin = sonuclar.compactMap { $0.payloadStringValue }.first ?? ""
+            DispatchQueue.main.async { bitti(cagri("qrSonuc", metin)) }
+        }
+        DispatchQueue.global(qos: .userInitiated).async {
+            do { try VNImageRequestHandler(cgImage: cg, options: [:]).perform([istek]) }
+            catch { DispatchQueue.main.async { bitti(cagri("qrSonuc", "")) } }
+        }
+    }
+
     // Aynı hizadaki yazıları (ürün adı ve fiyatı) tek satırda birleştirir
     private static func satirla(_ g: [VNRecognizedTextObservation]) -> String {
         struct S { let yazi: String; let y: CGFloat; let h: CGFloat; let x: CGFloat }

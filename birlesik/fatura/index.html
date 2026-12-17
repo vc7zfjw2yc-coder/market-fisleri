@@ -688,7 +688,7 @@ function parseQR(t){const o={raw:t,tl:null,m3:null,y:null,mo:null};let j=null;tr
  if(o.mo&&(o.mo<1||o.mo>12))o.mo=null;
  {let q=dt.match(/(\d{4})[-./](\d{1,2})[-./](\d{1,2})/),d=null;if(q)d=[q[1],q[2],q[3]];else if(q=dt.match(/(\d{1,2})[-./](\d{1,2})[-./](\d{4})/))d=[q[3],q[2],q[1]];else if(q=dt.match(/^(\d{4})(\d{2})(\d{2})/))d=[q[1],q[2],q[3]];if(d&&+d[1]>=1&&+d[1]<=12&&+d[2]>=1&&+d[2]<=31)o.d=d[0]+"-"+d[1].padStart(2,"0")+"-"+d[2].padStart(2,"0")}
  return o}
-function handleQR(t){const o=parseQR(t),got=[];
+function handleQR(t){const fq=fuelQR(t),o=fq||parseQR(t),got=[];if(fq){const k=fuelType(fq.prod);if(k&&TY[fty()]&&TY[fty()].fuel&&fty()!==k){setTy(k);got.push("Tür: "+TY[k].ad)}}
  if(o.y&&o.mo&&[...$("ns").options].some(x=>x.value==String(o.y))){$("ns").value=String(o.y);$("nm").value=CAL[o.mo-1];got.push("Tarih: "+CAL[o.mo-1]+" "+o.y)}
  if(o.d){$("nd").value=o.d;got.push("Kesim: "+trd(o.d))}
  if(o.m3!==null){$("n3").value=o.m3;got.push("Tüketim: "+f(o.m3,1)+" "+UN(fty()))}
@@ -708,14 +708,24 @@ function fuelOcr(t){const x=String(t),nz=v=>{const n=parseFloat(String(v).replac
  const tn=x.replace(/\d{1,2}[./-]\d{1,2}[./-]\d{4}/g," "),am=[...tn.matchAll(/(?:toplam|tutar|t[oö]pl|genel)\D{0,25}?(\d{1,3}(?:\.\d{3})*,\d{2})/gi)].map(m=>nz(m[1])).filter(v=>v>0);
  const dm=x.match(/(\d{1,2})[./-](\d{1,2})[./-](\d{4})/);
  if(lt&&!$("n3").value){const v=nz(lt[1].replace(/\.(?=\d{3}\b)/g,""));if(v>0&&v<2000){$("n3").value=v;got.push("Miktar: "+f(v,2)+" "+UN(fty()))}}
- if(am.length&&!$("nt").value){const v=Math.max(...am);$("nt").value=v.toFixed(2);$("nt").dataset.lock=1;got.push("Tutar: "+f(v)+" ₺")}
+ if(am.length&&(!$("nt").value||!$("nt").dataset.lock)){const v=Math.max(...am);$("nt").value=v.toFixed(2);$("nt").dataset.lock=1;got.push("Tutar: "+f(v)+" ₺")}
  if(dm&&!$("nd").value){const d=dm[3]+"-"+dm[2].padStart(2,"0")+"-"+dm[1].padStart(2,"0");$("nd").value=d;if([...$("ns").options].some(o=>o.value===dm[3])){$("ns").value=dm[3];$("nm").value=CAL[+dm[2]-1]}got.push("Tarih: "+trd(d))}
+ {const k=fuelType(x);if(k&&fty()!==k&&TY[fty()]&&TY[fty()].fuel){setTy(k);got.push("Tür: "+TY[k].ad)}}
  updHint();qmsg((got.length?'<b style="color:var(--gr)">Fişteki yazıdan eklendi:</b> '+got.join(" • "):'<b style="color:var(--or)">Fişteki yazıdan ek bilgi bulunamadı.</b>')+'<details style="margin-top:6px"><summary>Okunan yazı</summary><pre style="white-space:pre-wrap;word-break:break-word;margin-top:6px;font-size:.72rem">'+esc(x.slice(0,2500))+"</pre></details>")}
 window.ocrSonuc=t=>{if(TY[fty()]&&TY[fty()].fuel&&t&&String(t).trim().length>=10){fuelOcr(t);return}if(!t||String(t).trim().length<15){qmsg('<b style="color:var(--or)">Yazı okunamadı.</b> Faturayı düz, aydınlık ve tamamı görünecek şekilde çek.');return}pdfGot(t)};
+window.qrSonuc=t=>{const h=window.webkit.messageHandlers.fis,F=!!(TY[fty()]&&TY[fty()].fuel);if(t){handleQR(t);if(F)h.postMessage({cmd:"ocr",data:window.__b64})}else{qmsg("Karekod okunamadı; fişteki yazılar okunuyor…");h.postMessage({cmd:"ocr",data:window.__b64})}};
+const FUELT=[[/lpg|otogaz/i,"lpg"],[/motorin|dizel|diesel|eurodiesel/i,"dizel"],[/kur[sş]unsuz|benzin|\b9[5-8]\b|unleaded/i,"benzin"]];
+function fuelType(x){for(const[r,k]of FUELT)if(r.test(x))return k;return null}
+function fuelQR(t){const m=String(t).trim().match(/^(\d{10,11})\s+(\d{1,2})[-./](\d{1,2})[-./](\d{4})\s+(\S+)\s+(.+?)\s+(\d{1,4}[.,]\d{1,3})$/);if(!m)return null;
+ const n=parseFloat(m[7].replace(",","."));return{y:+m[4],mo:+m[3],d:m[4]+"-"+m[3].padStart(2,"0")+"-"+m[2].padStart(2,"0"),m3:isNaN(n)?null:n,tl:null,prod:m[6],fis:m[5]}}
 window.ocrHata=t=>qmsg('<b style="color:var(--or)">Yazı okunamadı: </b>'+esc(String(t||"")));
 $("qf").onchange=async e=>{const fl=e.target.files[0];e.target.value="";if(!fl)return;qmsg("Okunuyor…");
  try{let src;try{src=await createImageBitmap(fl)}catch(_){src=await new Promise((ok,no)=>{const im=new Image();im.onload=()=>ok(im);im.onerror=no;im.src=URL.createObjectURL(fl)})}
-  const t=await qrFromImg(src),F=TY[fty()]&&TY[fty()].fuel;if(t)handleQR(t);if(!t||F&&ocrOK()){if(!ocrOK()){qmsg('<b style="color:var(--or)">Karekod bulunamadı.</b> Karekodu ortalayıp daha yakından ve net çekmeyi deneyin.');return}if(!t)qmsg("Karekod yok; fişteki yazılar okunuyor…");const k=Math.min(1,2200/Math.max(src.width||src.naturalWidth,src.height||src.naturalHeight)),cv=document.createElement("canvas");cv.width=Math.round((src.width||src.naturalWidth)*k);cv.height=Math.round((src.height||src.naturalHeight)*k);cv.getContext("2d").drawImage(src,0,0,cv.width,cv.height);window.webkit.messageHandlers.fis.postMessage({cmd:"ocr",data:cv.toDataURL("image/jpeg",.88).split(",")[1]})}}catch(err){qmsg("Görüntü okunamadı.")}};
+  const t=await qrFromImg(src),F=!!(TY[fty()]&&TY[fty()].fuel);if(t)handleQR(t);
+  if(!ocrOK()){if(!t)qmsg('<b style="color:var(--or)">Karekod bulunamadı.</b> Karekodu ortalayıp daha yakından ve net çekmeyi deneyin.');return}
+  const W=src.width||src.naturalWidth,H=src.height||src.naturalHeight,k=Math.min(1,2200/Math.max(W,H)),cv=document.createElement("canvas");cv.width=Math.round(W*k);cv.height=Math.round(H*k);cv.getContext("2d").drawImage(src,0,0,cv.width,cv.height);
+  window.__b64=cv.toDataURL("image/jpeg",.88).split(",")[1];const h=window.webkit.messageHandlers.fis;
+  if(!t){qmsg("Karekod aranıyor…");h.postMessage({cmd:"qr",data:window.__b64})}else if(F)h.postMessage({cmd:"ocr",data:window.__b64})}catch(err){qmsg("Görüntü okunamadı.")}};
 function camOff(){cancelAnimationFrame(qRaf);if(qStream){qStream.getTracks().forEach(t=>t.stop());qStream=null}$("qv").style.display="none";$("qc").textContent="Canlı tara"}
 $("qc").onclick=async()=>{if(qStream){camOff();return}
  try{qStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:"environment"}})}catch(e){qmsg('<b style="color:var(--or)">Kamera açılamadı.</b> Bu sayfada kamera izni kapalı olabilir; "Fotoğraf çek / seç" ile deneyin.');return}
