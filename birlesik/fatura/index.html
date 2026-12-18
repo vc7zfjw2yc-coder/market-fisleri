@@ -417,7 +417,7 @@ function updHint(){const t=fty(),T=TY[t];if(T.fuel){const r=recs.filter(x=>RT(x)
 function calcAmt(){updHint();if($("nt").dataset.lock)return;const t=fty();if(TY[t].fuel){const v=parseFloat($("n3").value),r=recs.filter(x=>RT(x)===t&&x.m3>0&&x.tl>0).sort((a,b)=>ORD(b)-ORD(a))[0];if(!isNaN(v)&&r&&!$("nt").value)$("nt").value=(v*r.tl/r.m3).toFixed(2);return}if(TY[t].opt){const r=lastOf(t);if(r)$("nt").value=r.tl.toFixed(2);return}const v=parseFloat($("n3").value),u=unitFor().u;if(!isNaN(v)&&u)$("nt").value=(v*u).toFixed(2)}
 function fkey(r){return r.kesim||(r.season+"-"+String(CAL.indexOf(r.month)+1).padStart(2,"0")+"-15")}
 function kmInfo(r){if(!(r.km>0))return"";const P=recs.filter(x=>x!==r&&TY[RT(x)]&&TY[RT(x)].fuel&&x.km>0&&x.km<r.km&&(fkey(x)<fkey(r)||(fkey(x)===fkey(r)&&x.id<r.id))).sort((a,b)=>b.km-a.km)[0];
- let o="Km "+r.km.toLocaleString("tr-TR");if(P){const d=r.km-P.km;o+=" · +"+d.toLocaleString("tr-TR")+" km";if(r.m3>0&&d>0&&RT(P)===RT(r)){o+=" · "+(r.m3/d*100).toLocaleString("tr-TR",{maximumFractionDigits:1})+" L/100 km"}}return o}
+ let o="Km "+r.km.toLocaleString("tr-TR");if(P){const d=r.km-P.km;o+=" · +"+d.toLocaleString("tr-TR")+" km";if(r.m3>0&&d>0&&RT(P)===RT(r)){o+=" · "+(d/r.m3).toLocaleString("tr-TR",{maximumFractionDigits:1})+" km/L"}}return o}
 function tyForm(){const t=fty(),T=TY[t];$("kmrow").style.display=T.fuel?"":"none";$("l3").textContent="Tüketim ("+T.u+")"+(T.opt?" – isteğe bağlı":"");$("n3").placeholder=T.fuel?"Örn: 35":T.opt?"Örn: 50":t==="elektrik"?"Örn: 250":t==="su"?"Örn: 12":"Örn: 110"}
 $("nty").onchange=()=>{delete $("nt").dataset.lock;$("nt").value="";tyForm();calcAmt()};
 $("n3").oninput=calcAmt;$("ns").onchange=calcAmt;$("nm").onchange=calcAmt;
