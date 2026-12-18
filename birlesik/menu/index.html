@@ -36,6 +36,15 @@ footer{margin-top:auto;text-align:center;color:var(--mut);font-size:13px;padding
   <svg class="i" viewBox="0 0 64 64" aria-hidden="true"><path d="M32 6c2 10 15 16 15 30a15 15 0 0 1-30 0c0-7 3-10 7-13 .3 6 3 8 5 8C29 25 27 15 32 6z" fill="#fff"/><path d="M32 30c1 5 7 8 7 14a7 7 0 0 1-14 0c0-3 1.5-5 3-6 .2 3 1.5 4 2.5 4C30 39 30 34 32 30z" fill="#f2b705"/></svg>
   <div><b>Fatura Takip</b><span>Doğalgaz, elektrik, su, internet; kayıtlar bu telefonda</span></div>
 </a>
+<div id="imza" style="display:none;margin:4px 4px 0;padding:12px 14px;border-radius:16px;font-size:15px;background:rgba(127,127,127,.14)"></div>
 <footer>Design: Ali Kıyak</footer>
+<script>
+window.imzaSonuc=function(ms){var e=document.getElementById("imza");if(!ms){e.style.display="none";return}
+ var d=new Date(ms),g=Math.ceil((ms-Date.now())/864e5),A=["Oca","Şub","Mar","Nis","May","Haz","Tem","Ağu","Eyl","Eki","Kas","Ara"],
+ s=d.getDate()+" "+A[d.getMonth()]+" "+String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0");
+ e.style.display="block";e.style.color=g<=2?"#d6382b":g<=4?"#e8590c":"inherit";
+ e.innerHTML="🔑 <b>Uygulama süresi:</b> "+(ms<Date.now()?"doldu":s+" · "+g+" gün kaldı")+"<br><small style=\"opacity:.8\">Bilgisayarda Sideloadly ile yenile; kayıtların silinmez.</small>"};
+try{window.webkit.messageHandlers.fis.postMessage({cmd:"imza"})}catch(x){}
+</script>
 </body>
 </html>

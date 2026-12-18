@@ -932,6 +932,10 @@ function tripPanel(){let o=$("trP");if(o){o.remove();return}tripPost("durum");
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)tripPost("durum")});
 setInterval(()=>{if($("trP")||TR.aktif)tripPost("durum")},5000);
 tripPost("durum");
+window.imzaSonuc=function(ms){if(!ms)return;const g=Math.ceil((ms-Date.now())/864e5);let b=$("imzaB");if(g>3){if(b)b.remove();return}
+ if(!b){b=document.createElement("div");b.id="imzaB";b.style.cssText="margin:0 0 10px;padding:10px 14px;border-radius:14px;background:color-mix(in srgb,var(--rd) 18%,transparent);font-size:.85rem;font-weight:700";$("v-home").prepend(b)}
+ b.textContent="🔑 Uygulama süresi "+(ms<Date.now()?"doldu":g+" gün sonra doluyor")+". Bilgisayarda Sideloadly ile yenile."};
+try{const h0=window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers.fis;if(h0)h0.postMessage({cmd:"imza"})}catch(e){}
 // ===== Araç Takip =====
 const CATS={bakim:["🔧","Bakım / servis","#22c55e"],lastik:["🛞","Lastik","#f59e0b"],sigorta:["🛡️","Sigorta","#8b5cf6"],kasko:["🚘","Kasko","#ec4899"],muayene:["✅","Muayene","#14b8a6"],otopark:["🅿️","Otopark / yol","#64748b"],ceza:["🚨","Ceza","#ef4444"],diger:["📦","Diğer","#94a3b8"]};
 const CARSVG='<svg class="ci" viewBox="0 0 24 24"><path d="M5 16V11l1.7-4.2A2 2 0 0 1 8.5 5.5h7a2 2 0 0 1 1.8 1.3L19 11v5M5 16h14M5 16v2.5M19 16v2.5"/><circle cx="8" cy="13.5" r=".8"/><circle cx="16" cy="13.5" r=".8"/></svg>';

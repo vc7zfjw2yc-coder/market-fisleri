@@ -308,6 +308,10 @@ class AnaViewController: UIViewController, WKUIDelegate, WKScriptMessageHandler 
         if cmd == "hatirlat", let s = b["data"] as? String { Alarm.hatirlat(s) }
         if cmd == "pdfpick" { pdfSec() }
         if cmd == "park" { parkIste() }
+        if cmd == "imza" {
+            let ms = Imza.kur()
+            web.evaluateJavaScript("window.imzaSonuc&&window.imzaSonuc(\(ms))", completionHandler: nil)
+        }
         if cmd == "url", let s = b["data"] as? String, let u = URL(string: s), ["maps", "http", "https"].contains(u.scheme ?? "") {
             UIApplication.shared.open(u, options: [:], completionHandler: nil)
         }
