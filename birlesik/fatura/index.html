@@ -200,7 +200,7 @@ body{padding-bottom:calc(96px + env(safe-area-inset-bottom,0px) + var(--clip,0px
   <div class="card"><span class="bd b4" data-e="💳"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="13" rx="3"/><path d="M3 10h18M16 14h2"/></svg></span><div class="k">Toplam ödeme</div><div class="v" id="kp" style="color:var(--gr)"></div><div class="s" id="ku"></div><div class="s" id="unp" style="color:#f59e0b;font-weight:700"></div></div>
   <div id="fsum" style="display:contents"></div>
  </div>
- <div class="chips"><button class="chip on" data-t="bill">Fatura (₺)</button><button class="chip" data-t="m3" id="tm3">Tüketim (m³)</button><button class="chip" data-t="season">Yıllar</button></div>
+ <div class="chips"><button class="chip on" data-t="bill">Fatura (₺)</button><button class="chip" data-t="m3" id="tm3">Tüketim (m³)</button><button class="chip" data-t="season">Yıllar</button><button class="chip" data-t="month">Aylık</button></div>
  <div id="ranks"></div>
 </section>
 
@@ -361,7 +361,24 @@ const active=()=>{const i=$("inc").checked;$("incl").textContent="Eski";const a=
 function show(v){$("gv").style.display="none";$("ah").style.display="none";if(v==="cmp")setTimeout(cmp,0);if(v==="add")setTimeout(updHint,0);if(v!=="add")camOff();if(v!=="add"&&editId!==null){delete $("nt").dataset.lock;editId=null;$("save").textContent="Kaydı Ekle";$("n3").value="";$("nt").value="";$("nd").value="";$("nso").value=""}document.querySelectorAll(".view").forEach(e=>e.classList.toggle("on",e.id==="v-"+v));document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("on",b.dataset.v===v));scrollTo(0,0)}
 function meter(){const p=+$("pi").value||0,c=+$("ci").value||0,d=Math.max(1,+$("dp").value||1),u=+$("up").value||0,x=Math.max(0,c-p),dl=x/d;
 const un=UN(mty());$("r1").textContent=f(x)+" "+un;$("r2").textContent=f(dl)+" "+un+"/gün";$("r3").textContent=f(x*u)+" ₺";$("r4").textContent=f(dl*30*u)+" ₺ ("+f(dl*30,1)+" "+un+")"}
-function ranks(a){const c=$("ranks");c.innerHTML="";if(!a.length){c.innerHTML='<div class="empty">Aktif kayıt yok.</div>';return}
+
+let mmI=null;
+function monthly(c){const inc=$("inc").checked,A=inc?recs:recs.filter(r=>!r.isDefault),mi=r=>(+r.season)*12+CAL.indexOf(r.month);
+ const ids=[...new Set(A.map(mi).filter(x=>x>0))].sort((x,y)=>x-y);if(!ids.length){c.innerHTML='<div class="empty">Kayıt yok.</div>';return}
+ const now=new Date(),cur=now.getFullYear()*12+now.getMonth();if(mmI===null||mmI<ids[0]-0||mmI>ids[ids.length-1]+0){mmI=ids.includes(cur)?cur:ids[ids.length-1]}
+ const idx=Math.max(0,ids.indexOf(mmI)),m=ids[idx>=0?idx:ids.length-1];mmI=m;
+ const L=A.filter(r=>mi(r)===m),pv=idx>0?A.filter(r=>mi(r)===ids[idx-1]):[],sm=(l,k)=>l.reduce((q,r)=>q+(+r[k]||0),0);
+ const bills=L.filter(r=>!TY[RT(r)].fuel),fuel=L.filter(r=>TY[RT(r)].fuel),tot=sm(L,"tl"),paid=sm(L.filter(r=>PAID(r)||TY[RT(r)].fuel),"tl"),unp=tot-paid;
+ const ptot=sm(pv,"tl"),ch=ptot>0?(tot-ptot)/ptot*100:null,ad=CAL[m%12]+" "+Math.floor(m/12);
+ const by={};L.forEach(r=>{const t=RT(r),g=by[t]||(by[t]={t,tl:0,n:0,unp:0,m3:0});g.tl+=+r.tl||0;g.n++;g.m3+=+r.m3||0;if(!(PAID(r)||TY[t].fuel))g.unp+=+r.tl||0});
+ const rows=Object.values(by).sort((x,y)=>y.tl-x.tl).map(g=>{const T=TY[g.t];return`<div class="rank" style="margin-bottom:10px"><div class="rh"><span>${g.n} kayıt</span><span style="color:${T.fuel?"var(--mu)":g.unp>0?"#d97706":"#16a34a"}">${T.fuel?"Peşin":g.unp>0?"Ödenmedi "+f(g.unp)+" ₺":"Ödendi ✔"}</span></div><div class="rt">${T.e} ${T.ad}</div><div class="rm">${f(g.tl)} ₺</div>${g.m3?`<div class="s">${f(g.m3,1)} ${T.u}</div>`:""}</div>`}).join("");
+ const nb=(d,dis)=>`<button class="chip" data-mm="${d}" style="min-width:46px;justify-content:center;${dis?"opacity:.35;pointer-events:none":""}">${d<0?"‹":"›"}</button>`;
+ c.innerHTML=`<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin:4px 0 12px">${nb(-1,idx<=0)}<b style="font-size:1.15rem">${ad}</b>${nb(1,idx>=ids.length-1)}</div>
+ <div class="card" style="min-height:0;margin-bottom:12px"><div class="k">Aylık toplam ödeme</div><div class="v" style="color:var(--ac)">${f(tot)} ₺</div><div class="s">${L.length} kayıt${ch!==null?" · geçen aya göre "+(ch>=0?"+":"")+f(ch,0)+"%":""}</div>
+ <div style="margin-top:8px;display:grid;gap:3px;font-size:.85rem"><div style="display:flex;justify-content:space-between"><span>🧾 Faturalar</span><b>${f(sm(bills,"tl"))} ₺</b></div><div style="display:flex;justify-content:space-between"><span>🚗 Araç yakıt</span><b>${f(sm(fuel,"tl"))} ₺</b></div><div style="display:flex;justify-content:space-between;border-top:1px solid var(--bd);padding-top:3px"><span style="color:#16a34a">✔ Ödenen</span><b style="color:#16a34a">${f(paid)} ₺</b></div><div style="display:flex;justify-content:space-between"><span style="color:${unp>0?"#d97706":"var(--mu)"}">⏳ Ödenmemiş</span><b style="color:${unp>0?"#d97706":"var(--mu)"}">${f(unp)} ₺</b></div></div></div>
+ <div class="lb">Türlere göre</div>${rows}`;
+ c.querySelectorAll("[data-mm]").forEach(b=>b.onclick=()=>{const j=idx+(+b.dataset.mm);if(j>=0&&j<ids.length){mmI=ids[j];monthly(c)}})}
+function ranks(a){const c=$("ranks");c.innerHTML="";if(tab==="month"){monthly(c);return}if(!a.length){c.innerHTML='<div class="empty">Aktif kayıt yok.</div>';return}
 const all=ty==="all",opt=!all&&TY[ty].opt,u=U();
 if(all){const g={};a.forEach(r=>{const t=RT(r),s=g[t]||(g[t]={t,tl:0,n:0});s.tl+=r.tl;s.n++});const G=Object.values(g).sort((x,y)=>y.tl-x.tl),mx=Math.max(...G.map(s=>s.tl),1),tt=G.reduce((q,s)=>q+s.tl,0)||1;
  c.insertAdjacentHTML("beforeend",'<div class="lb">Fatura türlerine göre</div>'+G.map(s=>`<div class="rank"><div class="rh"><span>${s.n} fatura</span><span>%${f(s.tl/tt*100,0)}</span></div><div class="rt">${TY[s.t].e} ${TY[s.t].ad}</div><div class="rm">${f(s.tl)} ₺</div><div class="s">Ort. ${f(s.tl/s.n)} ₺/fatura</div><div class="bar"><i style="width:${s.tl/mx*100}%"></i></div></div>`).join("")+`<div class="lb" style="margin-top:14px">${tab==="season"?"Yıllara göre":"En yüksek faturalar"}</div>`)}
