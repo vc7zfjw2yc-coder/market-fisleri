@@ -228,7 +228,7 @@ body{padding-bottom:calc(96px + env(safe-area-inset-bottom,0px) + var(--clip,0px
  <div><label>Ay</label><select id="nm"></select></div></div>
  <div class="row"><div><label>Fatura kesim tarihi</label><input type="date" id="nd"></div><div><label>Son ödeme tarihi</label><input type="date" id="nso"></div></div>
  <div class="row"><div><label>Ödeme tarihi (ödendiyse)</label><input type="date" id="npd"></div></div>
- <div class="row" id="kmrow" style="display:none"><div><label>Kilometre (araç göstergesi) – isteğe bağlı</label><input type="number" inputmode="numeric" id="nkm" placeholder="Örn: 85400"></div></div>
+ <div class="row" id="kmrow" style="display:none"><div><label>Kilometre (araç göstergesi) – isteğe bağlı</label><input type="number" inputmode="numeric" id="nkm" placeholder="Örn: 85400"><div id="kmest" style="display:none;margin-top:6px;font-size:.85rem"></div></div></div>
  <div class="row"><div><label id="l3">Tüketim (m³)</label><input type="number" inputmode="decimal" id="n3" step="0.01" placeholder="Örn: 110"></div><div><label>Tutar (₺)</label><input type="number" inputmode="decimal" id="nt" step="0.01" placeholder="Otomatik"></div></div>
  <div class="s" id="uh" style="margin:-4px 2px 12px"></div>
  <button class="btn g" id="save">Kaydı Ekle</button>
@@ -393,7 +393,7 @@ function fuelSum(){const el=$("fsum");if(!el)return;if(ty!=="all"){el.innerHTML=
  const yr=String(new Date().getFullYear()),sum=(L,k)=>L.reduce((s,r)=>s+(+r[k]||0),0),Y=A.filter(r=>String(r.season)===yr);
  const rows=Object.keys(TY).filter(k=>TY[k].fuel).map(k=>{const L=A.filter(r=>RT(r)===k);if(!L.length)return"";const m3=sum(L,"m3");return`<div style="display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-top:1px solid var(--bd)"><span>${TY[k].e} ${TY[k].ad} <small style="opacity:.7">· ${L.length} alım${m3?" · "+f(m3,1)+" "+TY[k].u:""}</small></span><b>${f(sum(L,"tl"))} ₺</b></div>`}).join("");
  const ln=Object.keys(TY).filter(k=>TY[k].fuel).map(k=>{const L=A.filter(r=>RT(r)===k);return L.length?`<div style="display:flex;justify-content:space-between;gap:6px;font-size:.78rem"><span>${TY[k].e} ${TY[k].ad}</span><b>${f(sum(L,"tl"))} ₺</b></div>`:""}).join("");
- el.innerHTML=`<div class="card"><span class="bd b3" data-e="🚗"><svg viewBox="0 0 24 24"><path d="M5 16V11l1.7-4.2A2 2 0 0 1 8.5 5.5h7a2 2 0 0 1 1.8 1.3L19 11v5M5 16h14M5 16v2.5M19 16v2.5"/><circle cx="8" cy="13.5" r=".8"/><circle cx="16" cy="13.5" r=".8"/></svg></span><div class="k">Araç yakıt</div><div class="v" style="color:var(--ac)">${f(sum(A,"tl"))} ₺</div><div class="s">${A.length} alım${(()=>{const k=A.filter(r=>r.km>0).sort((x,y)=>y.km-x.km)[0];return k?" · "+k.km.toLocaleString("tr-TR")+" km":""})()}</div><div style="margin-top:6px;display:grid;gap:2px">${ln}</div></div>`}
+ el.innerHTML=`<div class="card"><span class="bd b3" data-e="🚗"><svg viewBox="0 0 24 24"><path d="M5 16V11l1.7-4.2A2 2 0 0 1 8.5 5.5h7a2 2 0 0 1 1.8 1.3L19 11v5M5 16h14M5 16v2.5M19 16v2.5"/><circle cx="8" cy="13.5" r=".8"/><circle cx="16" cy="13.5" r=".8"/></svg></span><div class="k">Araç yakıt</div><div class="v" style="color:var(--ac)">${f(sum(A,"tl"))} ₺</div><div class="s">${A.length} alım${(()=>{const k=A.filter(r=>r.km>0).sort((x,y)=>y.km-x.km)[0];return k?" · "+k.km.toLocaleString("tr-TR")+" km":""})()}</div><div style="margin-top:6px;display:grid;gap:2px">${ln}</div>${tripLine()}</div>`}
 function render(){fuelSum();const a=active(),fs=$("fs"),cur=fs.value,ss=[...new Set(a.map(r=>r.season))].sort();
 fs.innerHTML='<option value="ALL">Tüm yıllar</option>'+ss.map(s=>`<option>${s}</option>`).join("");if(ss.includes(cur))fs.value=cur;
 let L=fs.value==="ALL"?[...a]:a.filter(r=>r.season===fs.value);if($("fm").value!=="ALL")L=L.filter(r=>r.month===$("fm").value);
@@ -435,13 +435,13 @@ function calcAmt(){updHint();if($("nt").dataset.lock)return;const t=fty();if(TY[
 function fkey(r){return r.kesim||(r.season+"-"+String(CAL.indexOf(r.month)+1).padStart(2,"0")+"-15")}
 function kmInfo(r){if(!(r.km>0))return"";const P=recs.filter(x=>x!==r&&TY[RT(x)]&&TY[RT(x)].fuel&&x.km>0&&x.km<r.km&&(fkey(x)<fkey(r)||(fkey(x)===fkey(r)&&x.id<r.id))).sort((a,b)=>b.km-a.km)[0];
  let o="Km "+r.km.toLocaleString("tr-TR");if(P){const d=r.km-P.km;o+=" · +"+d.toLocaleString("tr-TR")+" km";if(r.m3>0&&d>0&&RT(P)===RT(r)){o+=" · "+(d/r.m3).toLocaleString("tr-TR",{maximumFractionDigits:1})+" km/L · "+(r.m3/d*100).toLocaleString("tr-TR",{maximumFractionDigits:1})+" L/100 km"}}return o}
-function tyForm(){const t=fty(),T=TY[t];$("kmrow").style.display=T.fuel?"":"none";$("l3").textContent="Tüketim ("+T.u+")"+(T.opt?" – isteğe bağlı":"");$("n3").placeholder=T.fuel?"Örn: 35":T.opt?"Örn: 50":t==="elektrik"?"Örn: 250":t==="su"?"Örn: 12":"Örn: 110"}
+function tyForm(){const t=fty(),T=TY[t];setTimeout(tripUi,0);$("kmrow").style.display=T.fuel?"":"none";$("l3").textContent="Tüketim ("+T.u+")"+(T.opt?" – isteğe bağlı":"");$("n3").placeholder=T.fuel?"Örn: 35":T.opt?"Örn: 50":t==="elektrik"?"Örn: 250":t==="su"?"Örn: 12":"Örn: 110"}
 $("nty").onchange=()=>{delete $("nt").dataset.lock;$("nt").value="";tyForm();calcAmt()};
 $("n3").oninput=calcAmt;$("ns").onchange=calcAmt;$("nm").onchange=calcAmt;
 $("save").onclick=()=>{const t=fty(),T=TY[t],kd=$("nd").value,so=$("nso").value,pdv=$("npd").value,kmv=Math.round(parseFloat($("nkm").value))||0;let m3=parseFloat($("n3").value);const tl=parseFloat($("nt").value);if(T.opt&&isNaN(m3))m3=0;
 if(isNaN(m3)||m3<0||(!T.opt&&m3<=0)||isNaN(tl)||tl<0||(T.opt&&!tl)){toast(T.opt?"Geçerli bir tutar girin.":"Geçerli tüketim ve tutar girin.");return}
 if(editId!==null){const r=recs.find(x=>x.id===editId);if(r){r.type=t;if(kd)r.kesim=kd;else delete r.kesim;if(so)r.son=so;else delete r.son;if(pdv){r.pd=pdv;delete r.ode}else{delete r.pd}r.season=$("ns").value;r.month=$("nm").value;r.m3=m3;r.tl=tl;delete r.est;if(T.fuel){r.ode=1;if(kmv>0)r.km=kmv;else delete r.km}}toast("Kayıt güncellendi")}else recs.push({id:Math.max(0,...recs.map(r=>r.id))+1,type:t,...(kd?{kesim:kd}:{}),...(so?{son:so}:{}),...(pdv?{pd:pdv}:{}),season:$("ns").value,month:$("nm").value,m3,tl,...(T.fuel?{ode:1}:{}),...(T.fuel&&kmv>0?{km:kmv}:{}),isDefault:false});
-editId=null;delete $("nt").dataset.lock;$("save").textContent="Kaydı Ekle";save();$("n3").value="";$("nt").value="";$("nd").value="";$("nso").value="";$("npd").value="";$("nkm").value="";if(ty!=="all"&&ty!==t)setTy(t);else render();show("list")};
+if(T.fuel&&kmv>0)tripRebase(kmv);editId=null;delete $("nt").dataset.lock;$("save").textContent="Kaydı Ekle";save();$("n3").value="";$("nt").value="";$("nd").value="";$("nso").value="";$("npd").value="";$("nkm").value="";if(ty!=="all"&&ty!==t)setTy(t);else render();show("list")};
 $("reset").onclick=()=>{const b=$("reset"),L="Eski kayıtları geri yükle";if(b.dataset.arm){delete b.dataset.arm;b.textContent=L;recs=reid([...JSON.parse(JSON.stringify(DEFAULT_37_RECORDS)),...recs.filter(r=>RT(r)!=="gaz")]);save();$("inc").checked=true;render();toast("Kayıtlar geri yüklendi");return}
 b.dataset.arm=1;b.textContent="Doğalgaz kayıtları sıfırlanır, tekrar dokun";setTimeout(()=>{if(b.dataset.arm){delete b.dataset.arm;b.textContent=L}},3500)};
 function kdOpts(){let o={};try{o=JSON.parse(localStorage.getItem("dg_kdr_opts"))||{}}catch(e){}return{m:o.m!==false,b:o.b!==false,d:o.d!==false,o:o.o!==false}}
@@ -845,5 +845,44 @@ function setTy(t){ty=t;try{localStorage.setItem(TK2,t)}catch(e){}const all=t==="
 $("tyb").onclick=e=>{const b=e.target.closest("[data-ty]");if(!b)return;let k=b.dataset.ty;if(k==="arac"){if(TY[ty]&&TY[ty].fuel)return;let f="benzin";try{const q=localStorage.getItem("dg_fuel");if(TY[q]&&TY[q].fuel)f=q}catch(e){}k=f}if(k!==ty)setTy(k)};
 $("nty").innerHTML=Object.keys(TY).map(k=>`<option value="${k}">${TY[k].e} ${TY[k].ad}</option>`).join("");$("nty").value=ty==="all"?"gaz":ty;tyForm();
 setTy(ty);
+
+// ===== Yolculuk (GPS ile tahmini km) =====
+let TR={ok:false,aktif:false,toplam:0,yolc:0,basla:0};
+function trBase(){try{return JSON.parse(localStorage.getItem("dg_tripbase")||"null")}catch(e){return null}}
+function trSave(b){try{localStorage.setItem("dg_tripbase",JSON.stringify(b))}catch(e){}}
+function lastKm(){let m=0;recs.forEach(r=>{if(TY[RT(r)]&&TY[RT(r)].fuel&&r.km>m)m=r.km});return m}
+function tripRebase(km){if(!TR.ok)return;trSave({km:km,tot:TR.toplam})}
+function tripEst(){if(!TR.ok)return 0;let b=trBase();if(!b){const k=lastKm();if(!k||!(TR.toplam>=0))return 0;b={km:k,tot:TR.toplam};trSave(b)}
+ if(TR.toplam<b.tot){b.tot=TR.toplam;trSave(b)}return Math.round(b.km+(TR.toplam-b.tot)/1000)}
+function tripLine(){const e=tripEst(),n=TR.aktif?" ● yolculukta":"";return`<div onclick="tripPanel()" style="margin-top:6px;font-size:.74rem;opacity:.85;cursor:pointer">📍 ${e>0?"~"+e.toLocaleString("tr-TR")+" km":"Yolculuk takibi"}${n}</div>`}
+function tripPost(d){const h=window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers.fis;if(h)h.postMessage({cmd:"trip",data:d})}
+window.tripDurum=function(o){if(o&&typeof o==="object")TR=Object.assign(TR,o,{ok:true});tripUi()};
+function tripUi(){const e=tripEst(),k=$("kmest");
+ if(k){if(e>0&&fty&&TY[fty()]&&TY[fty()].fuel){k.style.display="";k.innerHTML=`<span onclick="tripPanel()">📍 ~<b>${e.toLocaleString("tr-TR")}</b></span> <button type="button" class="btn o" id="kmuse" style="padding:3px 10px;margin-left:4px;width:auto">Kullan</button>`;$("kmuse").onclick=()=>{$("nkm").value=e}}
+  else{k.style.display=TY[fty()]&&TY[fty()].fuel?"":"none";if(k.style.display==="")k.innerHTML='<button type="button" class="btn o" style="padding:3px 10px;width:auto" onclick="tripPanel()">📍 Yolculuk takibi</button>'}}
+ const fs=$("fsum");if(fs){const d=fs.querySelector('[onclick="tripPanel()"]');if(d)d.outerHTML=tripLine()}
+ const o=$("trP");if(o){const b=o.querySelector("#trS");if(b)b.innerHTML=tripSt()}}
+function tripSt(){const e=tripEst(),f1=(m)=>(m/1000).toLocaleString("tr-TR",{maximumFractionDigits:1});
+ return`<div style="font-size:1.05rem;margin:4px 0 8px">${TR.aktif?"🟢 <b>Yolculukta</b>":"⚪ Beklemede"}</div>
+ <div style="display:grid;gap:4px;font-size:.9rem"><div style="display:flex;justify-content:space-between"><span>Bu yolculuk</span><b>${f1(TR.yolc)} km</b></div><div style="display:flex;justify-content:space-between"><span>GPS ile toplam</span><b>${f1(TR.toplam)} km</b></div><div style="display:flex;justify-content:space-between"><span>Tahmini km (gösterge)</span><b>${e>0?e.toLocaleString("tr-TR")+" km":"–"}</b></div></div>`}
+function tripPanel(){let o=$("trP");if(o){o.remove();return}tripPost("durum");
+ o=document.createElement("div");o.id="trP";o.style.cssText="position:fixed;inset:0;z-index:70;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:16px";
+ const U=[["basla","Yolculuğu başlat","araclarim://basla"],["bitir","Yolculuğu bitir","araclarim://bitir"]];
+ o.innerHTML=`<div style="background:var(--bg,#fff);color:var(--tx,#111);border-radius:20px;padding:18px 20px;max-width:360px;width:100%;max-height:88vh;overflow:auto;box-shadow:0 20px 50px rgba(0,0,0,.35)"><div style="display:flex;justify-content:space-between;align-items:center"><h3 style="margin:0;font-size:1.1rem">📍 Yolculuk takibi</h3><button class="btn o" id="trX" style="padding:4px 12px;width:auto;flex:none">Kapat</button></div><div id="trS">${tripSt()}</div>
+ <div style="display:flex;gap:8px;margin:12px 0"><button class="btn" id="trB" style="flex:1">▶ Başlat</button><button class="btn o" id="trE" style="flex:1">■ Bitir</button></div>
+ <label style="font-size:.8rem;opacity:.8">Gösterge km'sini düzelt</label><div style="display:flex;gap:8px;margin:4px 0 12px"><input type="number" inputmode="numeric" id="trK" placeholder="Örn: 85400" style="flex:1;min-width:0;width:auto"><button class="btn o" id="trKb" style="width:auto;flex:none;padding:6px 16px">Ayarla</button></div>
+ <details><summary style="cursor:pointer;font-weight:600">Otomatik başlatma nasıl kurulur?</summary><div style="font-size:.85rem;line-height:1.5;margin-top:8px">
+ <b>1) CarPlay bağlanınca otomatik</b><br>Kısayollar → Otomasyon → + → <i>CarPlay</i> → <i>Bağlanıyor</i> → <i>Hemen Çalıştır</i> → Eylem ekle: <i>URL'yi Aç</i> → <code>araclarim://basla</code><br>Sonra aynısını <i>Bağlantı kesiliyor</i> için yap, adres: <code>araclarim://bitir</code><br><br>
+ <b>2) Siri ile</b><br>Kısayollar → + → Eylem: <i>URL'yi Aç</i> → <code>araclarim://basla</code> → adı: <i>Yolculuğu başlat</i>. Bir tane daha: <code>araclarim://bitir</code> → adı: <i>Yolculuğu bitir</i>. "Hey Siri, yolculuğu başlat" demen yeter.<br><br>
+ İlk başlatmada konum izni sorulur: <b>"Uygulamayı kullanırken"</b> ya da <b>"Her zaman"</b> seç. Mesafe GPS ile hesaplandığı için göstergeden %1-3 sapabilir; yakıt alırken gerçek km'yi yazınca düzelir.</div>
+ <div style="display:grid;gap:6px;margin-top:8px">${U.map(u=>`<div style="display:flex;gap:6px;align-items:center"><code style="flex:1;font-size:.8rem">${u[2]}</code><button class="btn o" data-cp="${u[2]}" style="padding:3px 10px;width:auto;flex:none">Kopyala</button></div>`).join("")}</div></details></div>`;
+ document.body.appendChild(o);
+ $("trX").onclick=()=>o.remove();o.onclick=e=>{if(e.target===o)o.remove()};
+ $("trB").onclick=()=>tripPost("basla");$("trE").onclick=()=>tripPost("bitir");
+ $("trKb").onclick=()=>{const v=Math.round(parseFloat($("trK").value));if(v>0){tripRebase(v);$("trK").value="";tripUi();toast("Km ayarlandı")}};
+ o.querySelectorAll("[data-cp]").forEach(b=>b.onclick=()=>{const t=b.dataset.cp,h=window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers.fis;if(h)h.postMessage({cmd:"copy",data:t});else try{navigator.clipboard.writeText(t)}catch(e){}b.textContent="✔"})}
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)tripPost("durum")});
+setInterval(()=>{if($("trP")||TR.aktif)tripPost("durum")},5000);
+tripPost("durum");
 dbInit();
 </script></body></html>

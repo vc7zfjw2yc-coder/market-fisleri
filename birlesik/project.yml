@@ -41,6 +41,12 @@ targets:
         UISupportedInterfaceOrientations~ipad: [UIInterfaceOrientationPortrait, UIInterfaceOrientationPortraitUpsideDown, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
         UIRequiresFullScreen: true
         ITSAppUsesNonExemptEncryption: false
+        UIBackgroundModes: [location]
+        CFBundleURLTypes:
+          - CFBundleURLName: com.alikiyak.araclarim
+            CFBundleURLSchemes: [araclarim]
+        NSLocationWhenInUseUsageDescription: Yolculukta gidilen kilometreyi hesaplamak için konum kullanılır
+        NSLocationAlwaysAndWhenInUseUsageDescription: Araba bağlanınca arka planda gidilen kilometreyi hesaplamak için konum kullanılır
         NSAlarmKitUsageDescription: Mesai başlamadan önce alarm çalmak için
         NSCameraUsageDescription: Fişteki karekodu okumak için kamera kullanılır
         NSPhotoLibraryUsageDescription: Fiş fotoğrafını galeriden seçmek için

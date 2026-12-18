@@ -242,6 +242,10 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         w.rootViewController = AnaViewController()
         w.makeKeyAndVisible()
         window = w
+        for c in options.urlContexts { Yolculuk.ortak.url(c.url) }
+    }
+    func scene(_ scene: UIScene, openURLContexts ctxs: Set<UIOpenURLContext>) {
+        for c in ctxs { Yolculuk.ortak.url(c.url) }
     }
 }
 
@@ -272,8 +276,15 @@ class AnaViewController: UIViewController, WKUIDelegate, WKScriptMessageHandler 
         view = web
     }
 
+    func tripGonder() {
+        let y = Yolculuk.ortak
+        let js = "window.tripDurum&&window.tripDurum({aktif:\(y.aktif),toplam:\(y.toplam),yolc:\(y.yolc),basla:\(y.basla)})"
+        web.evaluateJavaScript(js, completionHandler: nil)
+    }
+
     override func viewDidLoad() {
         super.viewDidLoad()
+        Yolculuk.ortak.bildir = { [weak self] in self?.tripGonder() }
         if let url = Bundle.main.url(forResource: "index", withExtension: "html", subdirectory: "www") {
             web.loadFileURL(url, allowingReadAccessTo: url.deletingLastPathComponent())
         }
@@ -288,6 +299,9 @@ class AnaViewController: UIViewController, WKUIDelegate, WKScriptMessageHandler 
         if cmd == "test" { Alarm.deneme() }
         if cmd == "hatirlat", let s = b["data"] as? String { Alarm.hatirlat(s) }
         if cmd == "pdfpick" { pdfSec() }
+        if cmd == "trip", let s = b["data"] as? String {
+            if s == "basla" { Yolculuk.ortak.baslat() } else if s == "bitir" { Yolculuk.ortak.bitir() } else { tripGonder() }
+        }
         if cmd == "share", let s = b["data"] as? String { dosyaPaylas(s) }
         if cmd == "pdf", let s = b["data"] as? String { pdfYap(s) }
         if cmd == "odeme", let s = b["data"] as? String { Alarm.odemeHatirlat(s) }
