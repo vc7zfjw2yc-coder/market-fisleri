@@ -340,7 +340,7 @@ class AnaViewController: UIViewController, WKUIDelegate, WKScriptMessageHandler 
         let alt = (o["sub"] as? String) ?? ""
         let ozet = (o["sum"] as? String) ?? ""
         let W: CGFloat = 842, H: CGFloat = 595, kenar: CGFloat = 36
-        let oran: [CGFloat] = [0.13, 0.17, 0.15, 0.13, 0.13, 0.13, 0.16]
+        let oran: [CGFloat] = [0.12, 0.15, 0.13, 0.12, 0.12, 0.12, 0.14, 0.10]
         let genislik = W - 2 * kenar
         let r = UIGraphicsPDFRenderer(bounds: CGRect(x: 0, y: 0, width: W, height: H))
         let govde = UIFont.systemFont(ofSize: 10)
