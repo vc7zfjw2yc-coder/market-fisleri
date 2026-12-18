@@ -182,6 +182,52 @@ a.btn{display:block;text-decoration:none;text-align:center}
 /* Alt menü: ekranın en altına sabit */
 nav{left:0!important;right:0!important;top:auto!important;bottom:var(--clip,0px)!important;width:auto!important;margin:0!important;border-radius:22px 22px 0 0!important;border-left-width:0!important;border-right-width:0!important;border-bottom-width:0!important;padding:6px 10px calc(8px + env(safe-area-inset-bottom,0px))!important;box-shadow:0 -8px 26px rgba(2,6,23,.16)!important;-webkit-backdrop-filter:blur(22px) saturate(1.4);backdrop-filter:blur(22px) saturate(1.4)}
 body{padding-bottom:calc(96px + env(safe-area-inset-bottom,0px) + var(--clip,0px))!important}
+
+/* Araç Takip */
+body.incar #tyb,body.incar #tyb2,body.incar #pb{display:none!important}
+#v-car .cc{background:var(--card);border:1px solid var(--bd);border-radius:22px;padding:14px;margin-bottom:12px}
+#v-car .hero{position:relative;border-radius:24px;overflow:hidden;margin-bottom:12px;min-height:250px;color:#fff;background:linear-gradient(135deg,#0ea5e9,#6366f1 60%,#a855f7);background-size:cover;background-position:center;display:flex;flex-direction:column;justify-content:space-between;padding:14px}
+#v-car .hero::before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.35),rgba(0,0,0,0) 35%,rgba(0,0,0,.72));pointer-events:none}
+#v-car .hero>*{position:relative}
+#v-car .hero h2{margin:0;font-size:1.35rem;font-weight:700;text-shadow:0 1px 6px rgba(0,0,0,.5)}
+#v-car .hero .pl{font-size:.8rem;opacity:.85}
+#v-car .hero .ci{position:absolute;right:14px;top:50px;width:150px;height:90px;opacity:.28;stroke:#fff;fill:none;stroke-width:.9}
+#v-car .hero .edb{position:absolute;right:12px;top:12px;background:rgba(0,0,0,.35);border:0;color:#fff;border-radius:14px;padding:5px 11px;font-size:.8rem;width:auto}
+#v-car .odo{display:flex;align-items:flex-end;gap:3px;cursor:pointer}
+#v-car .odo b{background:rgba(0,0,0,.55);border:1px solid rgba(255,255,255,.18);border-radius:6px;padding:3px 7px;font-size:1.25rem;font-variant-numeric:tabular-nums}
+#v-car .odo .dot{font-style:normal;opacity:.8;margin:0 -1px}
+#v-car .odo small{margin-left:5px;font-size:.7rem;opacity:.85;padding-bottom:5px}
+#v-car .hb{display:flex;justify-content:space-between;align-items:flex-end;gap:10px;flex-wrap:wrap}
+#v-car .hs{display:flex;gap:12px;text-align:left}
+#v-car .hs div{font-size:.66rem;letter-spacing:.06em;opacity:.95;border-left:1px solid rgba(255,255,255,.3);padding-left:10px}
+#v-car .hs b{display:block;font-size:1.2rem;letter-spacing:0}
+#v-car .hs small{font-size:.62rem;opacity:.8}
+#v-car .dt{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:4px}
+#v-car .bl{display:grid;grid-template-columns:repeat(3,1fr);gap:0;padding:10px 6px}
+#v-car .bl>div{text-align:center;cursor:pointer;padding:2px 4px;border-left:1px solid var(--bd)}
+#v-car .bl>div:first-child{border-left:0}
+#v-car .bl .bk{font-size:.78rem;font-weight:700}
+#v-car .bl .bv{font-size:1.25rem;font-weight:800;line-height:1.2}
+#v-car .bl .bv small{font-size:.7rem;font-weight:600;opacity:.7}
+#v-car .bl .bq{font-size:.72rem;color:var(--mu)}
+#v-car .row2{display:flex;align-items:center;gap:12px}
+#v-car .pb{width:42px;height:42px;border-radius:14px;background:color-mix(in srgb,var(--ac) 18%,transparent);color:var(--ac);display:flex;align-items:center;justify-content:center;font-weight:800;flex:none}
+#v-car .cbtn{background:none;border:0;color:var(--ac);font-weight:700;font-size:.9rem;padding:4px 6px;width:auto;box-shadow:none}
+#v-car h3{margin:0 0 8px;font-size:1.02rem;display:flex;align-items:center;justify-content:space-between;gap:8px}
+#v-car .chs{display:flex;gap:6px;margin-bottom:8px}
+#v-car .chs button{width:auto;padding:4px 12px;border-radius:14px;border:1px solid var(--bd);background:none;color:var(--mu);font-size:.78rem;font-weight:700;box-shadow:none}
+#v-car .chs button.on{background:color-mix(in srgb,var(--ac) 18%,transparent);color:var(--tx);border-color:var(--ac)}
+#v-car .lg{display:grid;gap:4px;font-size:.84rem;margin-top:8px}
+#v-car .lg div{display:flex;justify-content:space-between;gap:8px;white-space:nowrap}
+#v-car .hr{display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px solid var(--bd);cursor:pointer}
+#v-car .hr.f{border-top:0}
+#v-car .hr .ic{width:34px;height:34px;border-radius:11px;background:var(--alt);display:flex;align-items:center;justify-content:center;flex:none}
+#v-car .hr .tx{flex:1;min-width:0}
+#v-car .hr .tx small{display:block;color:var(--mu);font-size:.74rem}
+.crov{position:fixed;inset:0;z-index:70;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center}
+.crsh{background:var(--bg);color:var(--tx);border-radius:22px 22px 0 0;padding:18px;width:100%;max-width:520px;max-height:88vh;overflow:auto;padding-bottom:calc(18px + env(safe-area-inset-bottom,0px))}
+.crsh h3{margin:0 0 10px}.crsh label{display:block;font-size:.8rem;color:var(--mu);margin:10px 0 3px}
+.crbt{display:flex;gap:8px;margin-top:14px}.crbt .btn{flex:1;width:auto}
 </style><script src="jsQR.js"></script>
 </head><body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="ig" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#38bdf8"/><stop offset="1" stop-color="#c084fc"/></linearGradient></defs></svg>
@@ -190,7 +236,7 @@ body{padding-bottom:calc(96px + env(safe-area-inset-bottom,0px) + var(--clip,0px
 <div id="pb" style="display:none;margin:8px 0 6px;padding:8px 12px;border-radius:14px;font-weight:700;font-size:.82rem;line-height:1.3"></div>
 <div class="chips tyb" id="tyb"></div>
 
-<nav><button data-v="home" class="on" data-e="🏠"><svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/></svg>Özet</button><button data-v="meter" data-e="⏱️"><svg viewBox="0 0 24 24"><path d="M4.2 17a8.5 8.5 0 1 1 15.6 0"/><path d="M12 14l3.6-5"/><circle cx="12" cy="14.5" r="1.3" fill="currentColor" stroke="none"/></svg>Sayaç</button><button data-v="add" data-e="➕"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 8v8M8 12h8"/></svg>Ekle</button><button data-v="list" data-e="📋"><svg viewBox="0 0 24 24"><path d="M9.5 7h10.5M9.5 12h10.5M9.5 17h10.5"/><circle cx="5" cy="7" r="1" fill="currentColor" stroke="none"/><circle cx="5" cy="12" r="1" fill="currentColor" stroke="none"/><circle cx="5" cy="17" r="1" fill="currentColor" stroke="none"/></svg>Kayıtlar</button><button data-v="cmp" data-e="⚖️"><svg viewBox="0 0 24 24"><path d="M6 20v-8M12 20V5M18 20v-5" stroke-width="2.6"/></svg>Kıyasla</button></nav>
+<nav><button data-v="home" class="on" data-e="🏠"><svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/></svg>Özet</button><button data-v="meter" data-e="⏱️"><svg viewBox="0 0 24 24"><path d="M4.2 17a8.5 8.5 0 1 1 15.6 0"/><path d="M12 14l3.6-5"/><circle cx="12" cy="14.5" r="1.3" fill="currentColor" stroke="none"/></svg>Sayaç</button><button data-v="add" data-e="➕"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 8v8M8 12h8"/></svg>Ekle</button><button data-v="list" data-e="📋"><svg viewBox="0 0 24 24"><path d="M9.5 7h10.5M9.5 12h10.5M9.5 17h10.5"/><circle cx="5" cy="7" r="1" fill="currentColor" stroke="none"/><circle cx="5" cy="12" r="1" fill="currentColor" stroke="none"/><circle cx="5" cy="17" r="1" fill="currentColor" stroke="none"/></svg>Kayıtlar</button><button data-v="cmp" data-e="⚖️"><svg viewBox="0 0 24 24"><path d="M6 20v-8M12 20V5M18 20v-5" stroke-width="2.6"/></svg>Kıyasla</button><button data-v="car" data-e="🚗"><svg viewBox="0 0 24 24"><path d="M5 16V11l1.7-4.2A2 2 0 0 1 8.5 5.5h7a2 2 0 0 1 1.8 1.3L19 11v5M5 16h14M5 16v2.5M19 16v2.5"/><circle cx="8" cy="13.5" r=".8"/><circle cx="16" cy="13.5" r=".8"/></svg>Araç</button></nav>
 
 <section class="view on" id="v-home">
  <div class="grid">
@@ -241,6 +287,7 @@ body{padding-bottom:calc(96px + env(safe-area-inset-bottom,0px) + var(--clip,0px
  <button class="btn p" id="xlb" style="margin:0 0 10px">📊 Excel olarak indir (.xlsx)</button><button class="btn p" id="pdb" style="margin:0 0 10px">📄 PDF olarak indir</button><button class="btn o" id="cp" style="margin:0 0 12px">Kayıtları Kopyala (CSV)</button><textarea id="ta" readonly style="display:none;width:100%;height:140px;margin-bottom:12px;background:var(--bg);color:var(--tx);border:1px solid var(--bd);border-radius:12px;padding:10px;font-size:.8rem"></textarea><div id="list"></div>
 </section>
 
+<section class="view" id="v-car"></section>
 <section class="view" id="v-cmp">
  <h2>Kıyaslama</h2>
  <div class="lb">Gösterge</div>
@@ -313,7 +360,7 @@ const DEFAULT_37_RECORDS = [
   { id: 37, season: "2026-2027", month: "Kasım", m3: 78, tl: 1267, isDefault: true }
 ];
 const KEY0="dogalgaz_v9_records_2026";let KEY=KEY0;const MONTHS=["Ekim","Kasım","Aralık","Ocak","Şubat","Mart","Nisan","Mayıs","Haziran","Temmuz","Ağustos","Eylül"];
-let recs=[],tab="bill",editId=null,pid="p1",PS=[{id:"p1",name:"Ev",pin:""}],authed=false,entered=false,dbc=null;const $=id=>document.getElementById(id);
+let carBack=false,CAR=null,cDon="y";let recs=[],tab="bill",editId=null,pid="p1",PS=[{id:"p1",name:"Ev",pin:""}],authed=false,entered=false,dbc=null;const $=id=>document.getElementById(id);
 const TY={gaz:{ad:"Doğalgaz",p:"doğalgaz",u:"m³",e:"🔥",ic:'<path d="M12 3c.6 3.2 4.6 5.2 4.6 9.6a4.6 4.6 0 0 1-9.2 0c0-2.1 1-3.2 2.1-4.2.1 2 1 2.6 1.6 2.6C11.2 9.4 10.6 6.2 12 3z"/>'},
  elektrik:{ad:"Elektrik",p:"elektrik",u:"kWh",e:"⚡",ic:'<path d="M13 2 4.5 13.5H12L11 22l8.5-11.5H12z"/>'},
  su:{ad:"Su",p:"su",u:"m³",e:"💧",ic:'<path d="M12 3.5s6 6.6 6 11a6 6 0 0 1-12 0c0-4.4 6-11 6-11z"/>'},
@@ -358,7 +405,7 @@ function setSync(s){sync=s;render()}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(recs))}catch(e){}setTimeout(()=>{try{nativeSync()}catch(e){}},0);
 if(ref){clearTimeout(tmr);tmr=setTimeout(()=>{ref.set({recs,meter:getMeter(),ts:Date.now()}).then(()=>setSync("Kaydedildi")).catch(()=>setSync("Buluta yazılamadı"))},400)}}
 const active=()=>{const i=$("inc").checked;$("incl").textContent="Eski";const a=i?recs:recs.filter(r=>!r.isDefault);return ty==="all"?a.filter(r=>!TY[RT(r)].fuel):a.filter(r=>RT(r)===ty)};
-function show(v){$("gv").style.display="none";$("ah").style.display="none";if(v==="cmp")setTimeout(cmp,0);if(v==="add")setTimeout(updHint,0);if(v!=="add")camOff();if(v!=="add"&&editId!==null){delete $("nt").dataset.lock;editId=null;$("save").textContent="Kaydı Ekle";$("n3").value="";$("nt").value="";$("nd").value="";$("nso").value=""}document.querySelectorAll(".view").forEach(e=>e.classList.toggle("on",e.id==="v-"+v));document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("on",b.dataset.v===v));scrollTo(0,0)}
+function show(v){document.body.classList.toggle("incar",v==="car");try{const T0=TY[ty];$("ttx").textContent=v==="car"?"Araç Takip":(ty==="all"||!T0?"Faturalar":T0.ad+" Takip")}catch(e){};if(v!=="add")carBack=false;if(v==="car")setTimeout(carRender,0);$("gv").style.display="none";$("ah").style.display="none";if(v==="cmp")setTimeout(cmp,0);if(v==="add")setTimeout(updHint,0);if(v!=="add")camOff();if(v!=="add"&&editId!==null){delete $("nt").dataset.lock;editId=null;$("save").textContent="Kaydı Ekle";$("n3").value="";$("nt").value="";$("nd").value="";$("nso").value=""}document.querySelectorAll(".view").forEach(e=>e.classList.toggle("on",e.id==="v-"+v));document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("on",b.dataset.v===v));scrollTo(0,0)}
 function meter(){const p=+$("pi").value||0,c=+$("ci").value||0,d=Math.max(1,+$("dp").value||1),u=+$("up").value||0,x=Math.max(0,c-p),dl=x/d;
 const un=UN(mty());$("r1").textContent=f(x)+" "+un;$("r2").textContent=f(dl)+" "+un+"/gün";$("r3").textContent=f(x*u)+" ₺";$("r4").textContent=f(dl*30*u)+" ₺ ("+f(dl*30,1)+" "+un+")"}
 
@@ -441,7 +488,7 @@ $("n3").oninput=calcAmt;$("ns").onchange=calcAmt;$("nm").onchange=calcAmt;
 $("save").onclick=()=>{const t=fty(),T=TY[t],kd=$("nd").value,so=$("nso").value,pdv=$("npd").value,kmv=Math.round(parseFloat($("nkm").value))||0;let m3=parseFloat($("n3").value);const tl=parseFloat($("nt").value);if(T.opt&&isNaN(m3))m3=0;
 if(isNaN(m3)||m3<0||(!T.opt&&m3<=0)||isNaN(tl)||tl<0||(T.opt&&!tl)){toast(T.opt?"Geçerli bir tutar girin.":"Geçerli tüketim ve tutar girin.");return}
 if(editId!==null){const r=recs.find(x=>x.id===editId);if(r){r.type=t;if(kd)r.kesim=kd;else delete r.kesim;if(so)r.son=so;else delete r.son;if(pdv){r.pd=pdv;delete r.ode}else{delete r.pd}r.season=$("ns").value;r.month=$("nm").value;r.m3=m3;r.tl=tl;delete r.est;if(T.fuel){r.ode=1;if(kmv>0)r.km=kmv;else delete r.km}}toast("Kayıt güncellendi")}else recs.push({id:Math.max(0,...recs.map(r=>r.id))+1,type:t,...(kd?{kesim:kd}:{}),...(so?{son:so}:{}),...(pdv?{pd:pdv}:{}),season:$("ns").value,month:$("nm").value,m3,tl,...(T.fuel?{ode:1}:{}),...(T.fuel&&kmv>0?{km:kmv}:{}),isDefault:false});
-if(T.fuel&&kmv>0)tripRebase(kmv);editId=null;delete $("nt").dataset.lock;$("save").textContent="Kaydı Ekle";save();$("n3").value="";$("nt").value="";$("nd").value="";$("nso").value="";$("npd").value="";$("nkm").value="";if(ty!=="all"&&ty!==t)setTy(t);else render();show("list")};
+if(T.fuel&&kmv>0)tripRebase(kmv);editId=null;delete $("nt").dataset.lock;$("save").textContent="Kaydı Ekle";save();$("n3").value="";$("nt").value="";$("nd").value="";$("nso").value="";$("npd").value="";$("nkm").value="";if(ty!=="all"&&ty!==t)setTy(t);else render();show(carBack?"car":"list");carBack=false};
 $("reset").onclick=()=>{const b=$("reset"),L="Eski kayıtları geri yükle";if(b.dataset.arm){delete b.dataset.arm;b.textContent=L;recs=reid([...JSON.parse(JSON.stringify(DEFAULT_37_RECORDS)),...recs.filter(r=>RT(r)!=="gaz")]);save();$("inc").checked=true;render();toast("Kayıtlar geri yüklendi");return}
 b.dataset.arm=1;b.textContent="Doğalgaz kayıtları sıfırlanır, tekrar dokun";setTimeout(()=>{if(b.dataset.arm){delete b.dataset.arm;b.textContent=L}},3500)};
 function kdOpts(){let o={};try{o=JSON.parse(localStorage.getItem("dg_kdr_opts"))||{}}catch(e){}return{m:o.m!==false,b:o.b!==false,d:o.d!==false,o:o.o!==false}}
@@ -567,6 +614,7 @@ function nativeSync(){const h=window.webkit&&window.webkit.messageHandlers&&wind
     if(b>now)rem.push({t:b,title:"💳 Fatura son ödeme yarın",body:ad+" · "+tl(r.tl)});
     if(g>now)rem.push({t:g,title:"💳 Fatura son ödeme bugün",body:ad+" · "+tl(r.tl)})}}
   parts.push(t)});
+ try{carRems().forEach(x=>rem.push(x))}catch(e){}
  h.postMessage({cmd:"odeme",data:JSON.stringify(rem)});
  h.postMessage({cmd:"ozet",data:parts.length?"Son faturalar. "+parts.join(". ")+".":"Henüz kayıtlı fatura yok."})}
 setTimeout(()=>{try{nativeSync()}catch(e){}},1500);
@@ -861,7 +909,7 @@ function tripUi(){const e=tripEst(),k=$("kmest");
  if(k){if(e>0&&fty&&TY[fty()]&&TY[fty()].fuel){k.style.display="";k.innerHTML=`<span onclick="tripPanel()">📍 ~<b>${e.toLocaleString("tr-TR")}</b></span> <button type="button" class="btn o" id="kmuse" style="padding:3px 10px;margin-left:4px;width:auto">Kullan</button>`;$("kmuse").onclick=()=>{$("nkm").value=e}}
   else{k.style.display=TY[fty()]&&TY[fty()].fuel?"":"none";if(k.style.display==="")k.innerHTML='<button type="button" class="btn o" style="padding:3px 10px;width:auto" onclick="tripPanel()">📍 Yolculuk takibi</button>'}}
  const fs=$("fsum");if(fs){const d=fs.querySelector('[onclick="tripPanel()"]');if(d)d.outerHTML=tripLine()}
- const o=$("trP");if(o){const b=o.querySelector("#trS");if(b)b.innerHTML=tripSt()}}
+ const od=$("carOd");if(od)od.innerHTML=odoHtml();const o=$("trP");if(o){const b=o.querySelector("#trS");if(b)b.innerHTML=tripSt()}}
 function tripSt(){const e=tripEst(),f1=(m)=>(m/1000).toLocaleString("tr-TR",{maximumFractionDigits:1});
  return`<div style="font-size:1.05rem;margin:4px 0 8px">${TR.aktif?"🟢 <b>Yolculukta</b>":"⚪ Beklemede"}</div>
  <div style="display:grid;gap:4px;font-size:.9rem"><div style="display:flex;justify-content:space-between"><span>Bu yolculuk</span><b>${f1(TR.yolc)} km</b></div><div style="display:flex;justify-content:space-between"><span>GPS ile toplam</span><b>${f1(TR.toplam)} km</b></div><div style="display:flex;justify-content:space-between"><span>Tahmini km (gösterge)</span><b>${e>0?e.toLocaleString("tr-TR")+" km":"–"}</b></div></div>`}
@@ -884,5 +932,85 @@ function tripPanel(){let o=$("trP");if(o){o.remove();return}tripPost("durum");
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)tripPost("durum")});
 setInterval(()=>{if($("trP")||TR.aktif)tripPost("durum")},5000);
 tripPost("durum");
+// ===== Araç Takip =====
+const CATS={bakim:["🔧","Bakım / servis","#22c55e"],lastik:["🛞","Lastik","#f59e0b"],sigorta:["🛡️","Sigorta","#8b5cf6"],kasko:["🚘","Kasko","#ec4899"],muayene:["✅","Muayene","#14b8a6"],otopark:["🅿️","Otopark / yol","#64748b"],ceza:["🚨","Ceza","#ef4444"],diger:["📦","Diğer","#94a3b8"]};
+const CARSVG='<svg class="ci" viewBox="0 0 24 24"><path d="M5 16V11l1.7-4.2A2 2 0 0 1 8.5 5.5h7a2 2 0 0 1 1.8 1.3L19 11v5M5 16h14M5 16v2.5M19 16v2.5"/><circle cx="8" cy="13.5" r=".8"/><circle cx="16" cy="13.5" r=".8"/></svg>';
+function carLoad(){if(CAR&&CAR._p===pid)return CAR;let o=null;try{o=JSON.parse(localStorage.getItem("dg_car_"+pid))}catch(e){}
+ if(!o)o=pid==="p1"?{name:"Fiat Fiorino",km:216149,mu:"2027-08-08",si:"2027-08-12"}:{name:"Aracım"};
+ o.exp=Array.isArray(o.exp)?o.exp:[];o._p=pid;CAR=o;return o}
+function carSave(){const c=Object.assign({},CAR);delete c._p;try{localStorage.setItem("dg_car_"+pid,JSON.stringify(c))}catch(e){}setTimeout(()=>{try{nativeSync()}catch(e){}},0)}
+const carPh=()=>{try{return localStorage.getItem("dg_carph_"+pid)||""}catch(e){return ""}};
+const dFmt=s=>s?String(s).split("-").reverse().join("."):"";
+const today=()=>dstr(new Date());
+function dLeft(s){if(!s)return null;const a=new Date(s+"T00:00:00"),b=new Date(new Date().toDateString());return Math.round((a-b)/864e5)}
+function fuelRecs(){return recs.filter(r=>TY[RT(r)]&&TY[RT(r)].fuel)}
+function carKm(){const c=carLoad(),ref=Math.max(c.km||0,lastKm());
+ if(TR.ok&&ref>0){const b=trBase();if(!b||b.km<ref)trSave({km:ref,tot:TR.toplam})}
+ return Math.max(tripEst()||0,ref)}
+function odoHtml(){const k=Math.round(carKm()),s=String(k).padStart(6,"0").replace(/\B(?=(\d{3})+(?!\d))/g,".");
+ return s.split("").map(ch=>ch==="."?'<i class="dot">.</i>':"<b>"+ch+"</b>").join("")+"<small>KM</small>"}
+function consum(k){const L=recs.filter(r=>RT(r)===k&&r.km>0&&r.m3>0).sort((a,b)=>a.km-b.km);let lit=0,km=0;for(let i=1;i<L.length;i++){const d=L[i].km-L[i-1].km;if(d>0){km+=d;lit+=L[i].m3}}return km>0?lit/km*100:null}
+function costKm(){const L=fuelRecs().filter(r=>r.km>0).sort((a,b)=>a.km-b.km);if(L.length<2)return null;const span=L[L.length-1].km-L[0].km;if(span<=0)return null;
+ const d0=fkey(L[0]),d1=fkey(L[L.length-1]);let tl=L.slice(1).reduce((q,r)=>q+(+r.tl||0),0);carLoad().exp.forEach(e=>{if(e.d>=d0&&e.d<=d1)tl+=+e.tl||0});return tl/span}
+function perOf(pref){const m=today().slice(0,7);return pref}
+function carMonthFuel(ym){return fuelRecs().filter(r=>fkey(r).slice(0,7)===ym).reduce((q,r)=>q+(+r.tl||0),0)}
+function gauge(pct,col){const p=Math.max(0,Math.min(100,pct));return`<svg viewBox="0 0 200 110" style="width:100%;max-width:300px;display:block;margin:0 auto"><path d="M20 100A80 80 0 0 1 180 100" fill="none" stroke="var(--bd)" stroke-width="14" stroke-linecap="round" pathLength="100"/><path d="M20 100A80 80 0 0 1 180 100" fill="none" stroke="${col}" stroke-width="14" stroke-linecap="round" pathLength="100" stroke-dasharray="${p} 100"/></svg>`}
+function donut(parts,total){let cum=0;const seg=parts.map(p=>{const v=p.v/total*100,o=25-cum;cum+=v;return`<circle cx="21" cy="21" r="15.9155" fill="none" stroke="${p.c}" stroke-width="5" stroke-dasharray="${v} ${100-v}" stroke-dashoffset="${o}"/>`}).join("");
+ return`<svg viewBox="0 0 42 42" style="width:128px;height:128px;flex:none"><circle cx="21" cy="21" r="15.9155" fill="none" stroke="var(--bd)" stroke-width="5"/>${seg}<text x="21" y="21.5" text-anchor="middle" font-size="5.2" font-weight="800" fill="var(--tx)">${f(total,0)} ₺</text><text x="21" y="26.5" text-anchor="middle" font-size="2.6" fill="var(--mu)">TOPLAM</text></svg>`}
+function carSheet(title,body,onSave,onDel){let o=$("crS");if(o)o.remove();o=document.createElement("div");o.id="crS";o.className="crov";
+ o.innerHTML=`<div class="crsh"><h3>${title}</h3>${body}<div class="crbt"><button class="btn" id="crOk">Kaydet</button>${onDel?'<button class="btn o" id="crDel">Sil</button>':""}<button class="btn o" id="crNo">İptal</button></div></div>`;
+ document.body.appendChild(o);const cl=()=>o.remove();$("crNo").onclick=cl;o.onclick=e=>{if(e.target===o)cl()};
+ $("crOk").onclick=()=>{if(onSave()!==false){cl();carRender()}};if(onDel)$("crDel").onclick=()=>{onDel();cl();carRender()}}
+function carRender(){const el=$("v-car");if(!el)return;const c=carLoad(),ph=carPh();
+ const fu=fuelRecs(),types=["lpg","benzin","dizel","aelk"],have=types.filter(k=>consum(k)!==null);
+ let show2=have.slice(0,2);["lpg","benzin"].forEach(k=>{if(show2.length<2&&!show2.includes(k))show2.push(k)});
+ const cm=show2.map(k=>{const v=consum(k),T=TY[k];return`<div><span class="dt" style="background:${k==="lpg"?"#60a5fa":k==="benzin"?"#fbbf24":k==="dizel"?"#a3a3a3":"#34d399"}"></span>${T.ad.toUpperCase()}<b>${v===null?"—":f(v,1)}</b></div>`}).join("");
+ const ck=costKm();
+ const hero=`<div class="hero" style="${ph?`background-image:url(${ph})`:""}">${ph?"":CARSVG}<button class="edb" id="crEd">✎ Düzenle</button><div><h2>${c.name||"Aracım"}</h2>${c.plate?`<div class="pl">${c.plate}</div>`:""}</div><div class="hb"><div class="odo" id="carOd">${odoHtml()}</div><div class="hs">${cm}<div>₺/KM<b>${ck===null?"—":f(ck,2)}</b></div></div></div></div>`;
+ const B=[["mu","Muayene","✅"],["si","Sigorta","🛡️"],["ka","Kasko","🚘"]].map(([k,n,ic])=>{const d=dLeft(c[k]);let col="var(--gr)",g="";
+  if(d===null){g='<span style="color:var(--ac)">Ekle</span>'}else{col=d<0?"var(--rd)":d<=30?"var(--or)":"var(--gr)";g=`<span style="color:${col}">${d<0?Math.abs(d)+" gün geçti":d+" <small>gün</small>"}</span>`}
+  return`<div data-b="${k}"><div class="bk">${ic} ${n}</div><div class="bv">${g}</div><div class="bq">${c[k]?dFmt(c[k]):"Kayıt yok"}</div></div>`}).join("");
+ const pk=c.park,pd=pk?new Date(pk.t):null;
+ const park=`<div class="cc row2"><div class="pb">P</div><div style="flex:1;min-width:0">${pk?`<b>Park edildi</b> · ${pd.getDate()} ${AYN2[pd.getMonth()]} ${String(pd.getHours()).padStart(2,"0")}:${String(pd.getMinutes()).padStart(2,"0")}<div style="color:var(--mu);font-size:.85rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${pk.adr||pk.lat.toFixed(4)+", "+pk.lon.toFixed(4)}</div>`:`<b>Park yeri kayıtlı değil</b><div style="color:var(--mu);font-size:.85rem">Yolculuk bitince otomatik kaydedilir</div>`}</div><div style="display:grid;gap:2px">${pk?'<button class="cbtn" id="crGo">🧭 Yol tarifi</button>':""}<button class="cbtn" id="crPk">📍 ${pk?"Güncelle":"Park ettim"}</button></div></div>`;
+ const trip=`<div class="cc row2"><div class="pb" style="font-size:1.2rem">🧭</div><div style="flex:1"><b>Yolculuk takibi</b><div style="color:var(--mu);font-size:.85rem" id="crTr">${TR.aktif?"🟢 Yolculukta · "+(TR.yolc/1000).toLocaleString("tr-TR",{maximumFractionDigits:1})+" km":"Beklemede · GPS ile km sayar"}</div></div><button class="cbtn" onclick="tripPanel()">Aç</button></div>`;
+ const ym=today().slice(0,7),dp=new Date();dp.setDate(1);dp.setMonth(dp.getMonth()-1);const ym0=dstr(dp).slice(0,7),sp=carMonthFuel(ym),pv=carMonthFuel(ym0),lim=+c.lim||0;
+ const pc=lim>0?sp/lim*100:0,col=pc>=100?"var(--rd)":pc>=75?"var(--or)":"var(--ac)",ch=pv>0?(sp-pv)/pv*100:null;
+ const fcard=`<div class="cc"><h3><span>⛽ Aylık yakıt</span><button class="cbtn" id="crFa">＋ Yakıt ekle</button></h3>${gauge(pc,col)}<div style="text-align:center;margin-top:-34px;margin-bottom:6px"><div style="font-size:1.6rem;font-weight:800">${f(sp,0)} ₺</div><div style="font-size:.78rem;color:var(--mu)">${ch!==null?`<span style="color:${ch<=0?"var(--gr)":"var(--or)"}">${ch<=0?"▼":"▲"} %${f(Math.abs(ch),1)}</span> geçen aya göre`:"Bu ay"}${lim>0?` · limitin %${f(pc,0)}'i`:""}</div></div><div style="display:flex;justify-content:space-between;font-size:.74rem;color:var(--mu)"><span>0</span><span id="crLm" style="cursor:pointer;color:var(--ac);font-weight:700">${lim>0?"Limit "+f(lim,0)+" ₺ ✎":"Limit belirle"}</span></div></div>`;
+ const P=cDon==="m"?ym:cDon==="y"?ym.slice(0,4):"",inP=d=>!P||String(d).startsWith(P),by={};
+ fu.forEach(r=>{if(inP(fkey(r)))by.yakit=(by.yakit||0)+(+r.tl||0)});c.exp.forEach(e=>{if(inP(e.d))by[e.cat]=(by[e.cat]||0)+(+e.tl||0)});
+ const parts=Object.keys(by).filter(k=>by[k]>0).map(k=>({k,v:by[k],c:k==="yakit"?"#3b82f6":CATS[k]?CATS[k][2]:"#94a3b8",n:k==="yakit"?"⛽ Yakıt":CATS[k]?CATS[k][0]+" "+CATS[k][1].split(" /")[0]:k})).sort((a,b)=>b.v-a.v),tot=parts.reduce((q,p)=>q+p.v,0);
+ const dcard=`<div class="cc"><h3><span>🍩 Gider dağılımı</span><button class="cbtn" id="crEa">＋ Gider ekle</button></h3><div class="chs"><button data-p="m" class="${cDon==="m"?"on":""}">Bu ay</button><button data-p="y" class="${cDon==="y"?"on":""}">Bu yıl</button><button data-p="a" class="${cDon==="a"?"on":""}">Tümü</button></div>${tot>0?`<div style="display:flex;align-items:center;gap:12px">${donut(parts,tot)}<div class="lg" style="flex:1;margin:0">${parts.map(p=>`<div><span><span class="dt" style="background:${p.c}"></span>${p.n}</span><b>${f(p.v,0)} ₺</b></div>`).join("")}</div></div>`:'<div style="color:var(--mu);font-size:.9rem;padding:8px 0">Bu dönemde gider yok.</div>'}</div>`;
+ const H=[];fu.forEach(r=>H.push({d:fkey(r),ic:TY[RT(r)].e,t:TY[RT(r)].ad,s:(r.m3?f(r.m3,1)+" "+TY[RT(r)].u:"")+(r.km?" · "+r.km.toLocaleString("tr-TR")+" km":""),tl:r.tl,a:"f"+r.id}));
+ c.exp.forEach(e=>H.push({d:e.d,ic:CATS[e.cat]?CATS[e.cat][0]:"📦",t:CATS[e.cat]?CATS[e.cat][1]:"Gider",s:e.note||"",tl:e.tl,a:"e"+e.id}));
+ H.sort((a,b)=>a.d<b.d?1:a.d>b.d?-1:0);
+ const hist=`<div class="cc"><h3><span>🕘 Son hareketler</span></h3>${H.slice(0,10).map((h,i)=>`<div class="hr${i?"":" f"}" data-a="${h.a}"><div class="ic">${h.ic}</div><div class="tx"><b>${h.t}</b><small>${dFmt(h.d)}${h.s?" · "+h.s:""}</small></div><b>${f(h.tl,0)} ₺</b></div>`).join("")||'<div style="color:var(--mu);font-size:.9rem">Henüz kayıt yok. Yakıt ya da gider ekle.</div>'}</div>`;
+ const rem=`<label style="display:flex;align-items:center;gap:8px;font-size:.85rem;color:var(--mu);margin:0 4px 14px"><input type="checkbox" id="crRm" ${c.rem!==false?"checked":""} style="width:18px;height:18px;margin:0"> Muayene, sigorta ve kasko bitmeden bildirim gönder</label>`;
+ el.innerHTML=hero+`<div class="cc bl">${B}</div>`+rem+park+trip+fcard+dcard+hist;
+ const on=(i,fn)=>{const x=$(i);if(x)x.onclick=fn};
+ on("crEd",carEditSheet);on("carOd",()=>carSheet("Gösterge km",`<label>Aracın kilometre saati</label><input type="number" inputmode="numeric" id="crKm" value="${Math.round(carKm())}">`,()=>{const v=Math.round(parseFloat($("crKm").value));if(!(v>0))return false;carLoad().km=v;tripRebase(v);carSave()}));
+ on("crFa",carFuelAdd);on("crEa",()=>carExpSheet());on("crPk",parkNow);on("crGo",parkGo);
+ on("crLm",()=>carSheet("Aylık yakıt limiti",`<label>Limit (₺) — boş bırakırsan kaldırılır</label><input type="number" inputmode="numeric" id="crLi" value="${lim||""}">`,()=>{carLoad().lim=Math.max(0,Math.round(parseFloat($("crLi").value))||0);carSave()}));
+ const rm=$("crRm");if(rm)rm.onchange=()=>{carLoad().rem=rm.checked;carSave()};
+ el.querySelectorAll("[data-b]").forEach(b=>b.onclick=()=>carBelge(b.dataset.b));
+ el.querySelectorAll("[data-p]").forEach(b=>b.onclick=()=>{cDon=b.dataset.p;carRender()});
+ el.querySelectorAll("[data-a]").forEach(b=>b.onclick=()=>{const a=b.dataset.a;if(a[0]==="f"){const id=a.slice(1);const r=recs.find(x=>String(x.id)===id);if(r){editRec(r.id);carBack=true}}else{const e=carLoad().exp.find(x=>String(x.id)===a.slice(1));if(e)carExpSheet(e)}})}
+const AYN2=["Oca","Şub","Mar","Nis","May","Haz","Tem","Ağu","Eyl","Eki","Kas","Ara"];
+function carEditSheet(){const c=carLoad();carSheet("Araç bilgileri",`<label>Araç adı</label><input id="crNm" value="${(c.name||"").replace(/"/g,"&quot;")}" placeholder="Örn: Fiat Fiorino"><label>Plaka (isteğe bağlı)</label><input id="crPl" value="${(c.plate||"").replace(/"/g,"&quot;")}" placeholder="06 ABC 123"><label>Fotoğraf</label><div style="display:flex;gap:8px"><input type="file" id="crPh" accept="image/*" style="flex:1"><button class="btn o" id="crPx" style="width:auto;flex:none">Kaldır</button></div>`,()=>{const x=carLoad();x.name=$("crNm").value.trim()||"Aracım";x.plate=$("crPl").value.trim();carSave()});
+ $("crPx").onclick=()=>{try{localStorage.removeItem("dg_carph_"+pid)}catch(e){}carRender();toast("Fotoğraf kaldırıldı")};
+ $("crPh").onchange=e=>{const fl=e.target.files[0];if(!fl)return;const im=new Image(),u=URL.createObjectURL(fl);im.onload=()=>{const k=Math.min(1,900/Math.max(im.width,im.height)),cv=document.createElement("canvas");cv.width=Math.round(im.width*k);cv.height=Math.round(im.height*k);cv.getContext("2d").drawImage(im,0,0,cv.width,cv.height);
+  try{localStorage.setItem("dg_carph_"+pid,cv.toDataURL("image/jpeg",.72));toast("Fotoğraf eklendi")}catch(x){toast("Fotoğraf çok büyük")}URL.revokeObjectURL(u);carRender()};im.src=u}}
+function carBelge(k){const c=carLoad(),N={mu:"Muayene",si:"Sigorta",ka:"Kasko"},CT={mu:"muayene",si:"sigorta",ka:"kasko"};
+ carSheet(N[k]+" bitiş tarihi",`<label>Bitiş tarihi</label><input type="date" id="crD" value="${c[k]||""}"><label>Yenileme tutarı (₺) — girersen gider olarak da eklenir</label><input type="number" inputmode="decimal" id="crT" placeholder="İsteğe bağlı">`,()=>{const d=$("crD").value;if(!d)return false;c[k]=d;const t=parseFloat($("crT").value);if(t>0)c.exp.push({id:Date.now(),d:today(),cat:CT[k],tl:t,note:N[k]+" yenileme"});carSave()},c[k]?()=>{c[k]="";carSave()}:null)}
+function carExpSheet(e){const c=carLoad(),isN=!e;e=e||{d:today(),cat:"bakim",tl:"",note:"",km:""};
+ carSheet(isN?"Gider ekle":"Gideri düzenle",`<label>Tür</label><select id="crC">${Object.keys(CATS).map(k=>`<option value="${k}" ${k===e.cat?"selected":""}>${CATS[k][0]} ${CATS[k][1]}</option>`).join("")}</select><label>Tutar (₺)</label><input type="number" inputmode="decimal" id="crT" value="${e.tl}"><label>Tarih</label><input type="date" id="crD" value="${e.d}"><label>Not (isteğe bağlı)</label><input id="crN" value="${(e.note||"").replace(/"/g,"&quot;")}" placeholder="Örn: yağ değişimi">`,()=>{const t=parseFloat($("crT").value);if(!(t>0)){toast("Tutar gir");return false}const o={id:e.id||Date.now(),d:$("crD").value||today(),cat:$("crC").value,tl:t,note:$("crN").value.trim()};if(isN)c.exp.push(o);else Object.assign(e,o);carSave()},isN?null:()=>{c.exp=c.exp.filter(x=>x!==e);carSave()})}
+function carFuelAdd(){let k="benzin";try{const q=localStorage.getItem("dg_fuel");if(TY[q]&&TY[q].fuel)k=q}catch(e){}
+ show("add");carBack=true;$("nty").value=k;tyForm();const km=Math.round(carKm());if(km>0&&!$("nkm").value)$("nkm").value=km}
+function parkNow(){const h=window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers.fis;if(h){h.postMessage({cmd:"park"});toast("Konum alınıyor…")}
+ else if(navigator.geolocation)navigator.geolocation.getCurrentPosition(p=>window.parkSonuc({lat:p.coords.latitude,lon:p.coords.longitude,adr:""}),()=>toast("Konum alınamadı"));else toast("Konum yok")}
+window.parkSonuc=function(o){if(!o||o.hata||typeof o.lat!=="number"){toast("Konum alınamadı. Konum iznini kontrol et.");return}const c=carLoad();c.park={t:Date.now(),lat:o.lat,lon:o.lon,adr:o.adr||""};carSave();if($("v-car").classList.contains("on"))carRender();toast("📍 Park yeri kaydedildi")};
+function parkGo(){const p=carLoad().park;if(!p)return;const h=window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers.fis,u="maps://?daddr="+p.lat+","+p.lon+"&dirflg=w";if(h)h.postMessage({cmd:"url",data:u});else window.open("https://maps.apple.com/?daddr="+p.lat+","+p.lon+"&dirflg=w")}
+function carRems(){const c=carLoad();if(c.rem===false)return[];const out=[],now=Date.now(),N={mu:"Muayene",si:"Sigorta",ka:"Kasko"};
+ ["mu","si","ka"].forEach(k=>{const s=c[k];if(!s)return;const [y,m,d]=s.split("-").map(Number);if(!y)return;
+  [[30,"30 gün kaldı"],[7,"7 gün kaldı"],[1,"yarın bitiyor"],[0,"bugün bitiyor"]].forEach(([g,t])=>{const T=new Date(y,m-1,d-g,9,0).getTime();if(T>now)out.push({t:T,title:"🚗 "+N[k]+" "+t,body:(c.name||"Araç")+" · "+dFmt(s)})})});return out}
 dbInit();
 </script></body></html>

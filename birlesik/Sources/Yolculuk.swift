@@ -9,6 +9,8 @@ final class Yolculuk: NSObject, CLLocationManagerDelegate {
     private let ud = UserDefaults.standard
     private var son: CLLocation?
     var bildir: (() -> Void)?
+    var bitti: (() -> Void)?
+    private var tek: (([String: Any]) -> Void)?
 
     var aktif: Bool { ud.bool(forKey: "trip_aktif") }
     var toplam: Double { ud.double(forKey: "trip_toplam") }   // metre, hiç sıfırlanmaz
@@ -52,6 +54,7 @@ final class Yolculuk: NSObject, CLLocationManagerDelegate {
         let km = yolc / 1000
         haber("🏁 Yolculuk bitti", String(format: "Bu yolculuk %.1f km", km).replacingOccurrences(of: ".", with: ","))
         bildir?()
+        bitti?()
     }
 
     func url(_ u: URL) {
@@ -61,7 +64,23 @@ final class Yolculuk: NSObject, CLLocationManagerDelegate {
         else if k.contains("bitir") { bitir() }
     }
 
+    /// Tek seferlik konum + adres (park yeri)
+    func konumAl(_ cb: @escaping ([String: Any]) -> Void) {
+        tek = cb
+        yon.requestWhenInUseAuthorization()
+        yon.requestLocation()
+    }
+
+    private func adres(_ l: CLLocation, _ cb: @escaping ([String: Any]) -> Void) {
+        CLGeocoder().reverseGeocodeLocation(l) { pm, _ in
+            let p = pm?.first
+            let parca = [p?.thoroughfare, p?.subThoroughfare, p?.subLocality, p?.locality].compactMap { $0 }
+            cb(["lat": l.coordinate.latitude, "lon": l.coordinate.longitude, "adr": parca.joined(separator: ", ")])
+        }
+    }
+
     func locationManager(_ m: CLLocationManager, didUpdateLocations locs: [CLLocation]) {
+        if let cb = tek, let l = locs.last { tek = nil; adres(l, cb) }
         guard aktif else { return }
         for l in locs where l.horizontalAccuracy >= 0 && l.horizontalAccuracy <= 50 {
             if let s = son {
@@ -77,7 +96,9 @@ final class Yolculuk: NSObject, CLLocationManagerDelegate {
         bildir?()
     }
 
-    func locationManager(_ m: CLLocationManager, didFailWithError error: Error) {}
+    func locationManager(_ m: CLLocationManager, didFailWithError error: Error) {
+        if let cb = tek { tek = nil; cb(["hata": true]) }
+    }
 
     private func haber(_ baslik: String, _ metin: String) {
         let c = UNMutableNotificationContent()

@@ -163,7 +163,7 @@ extension Alarm {
             guard !l.isEmpty else { return }
             m.requestAuthorization(options: [.alert, .sound, .badge]) { ok, _ in
                 guard ok else { return }
-                for (zaman, baslik, metin) in l.prefix(30) {
+                for (zaman, baslik, metin) in l.prefix(45) {
                     let c = UNMutableNotificationContent()
                     c.title = baslik
                     c.body = metin
@@ -276,6 +276,13 @@ class AnaViewController: UIViewController, WKUIDelegate, WKScriptMessageHandler 
         view = web
     }
 
+    func parkIste() {
+        Yolculuk.ortak.konumAl { [weak self] d in
+            guard let j = try? JSONSerialization.data(withJSONObject: d), let t = String(data: j, encoding: .utf8) else { return }
+            self?.web.evaluateJavaScript("window.parkSonuc&&window.parkSonuc(\(t))", completionHandler: nil)
+        }
+    }
+
     func tripGonder() {
         let y = Yolculuk.ortak
         let js = "window.tripDurum&&window.tripDurum({aktif:\(y.aktif),toplam:\(y.toplam),yolc:\(y.yolc),basla:\(y.basla)})"
@@ -285,6 +292,7 @@ class AnaViewController: UIViewController, WKUIDelegate, WKScriptMessageHandler 
     override func viewDidLoad() {
         super.viewDidLoad()
         Yolculuk.ortak.bildir = { [weak self] in self?.tripGonder() }
+        Yolculuk.ortak.bitti = { [weak self] in self?.parkIste() }
         if let url = Bundle.main.url(forResource: "index", withExtension: "html", subdirectory: "www") {
             web.loadFileURL(url, allowingReadAccessTo: url.deletingLastPathComponent())
         }
@@ -299,6 +307,10 @@ class AnaViewController: UIViewController, WKUIDelegate, WKScriptMessageHandler 
         if cmd == "test" { Alarm.deneme() }
         if cmd == "hatirlat", let s = b["data"] as? String { Alarm.hatirlat(s) }
         if cmd == "pdfpick" { pdfSec() }
+        if cmd == "park" { parkIste() }
+        if cmd == "url", let s = b["data"] as? String, let u = URL(string: s), ["maps", "http", "https"].contains(u.scheme ?? "") {
+            UIApplication.shared.open(u, options: [:], completionHandler: nil)
+        }
         if cmd == "trip", let s = b["data"] as? String {
             if s == "basla" { Yolculuk.ortak.baslat() } else if s == "bitir" { Yolculuk.ortak.bitir() } else { tripGonder() }
         }
