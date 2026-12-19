@@ -937,7 +937,7 @@ window.imzaSonuc=function(ms){if(!ms)return;const g=Math.ceil((ms-Date.now())/86
  b.textContent="🔑 Uygulama süresi "+(ms<Date.now()?"doldu":g+" gün sonra doluyor")+". Bilgisayarda Sideloadly ile yenile."};
 try{const h0=window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers.fis;if(h0)h0.postMessage({cmd:"imza"})}catch(e){}
 // ===== Araç Takip =====
-const CATS={bakim:["🔧","Bakım / servis","#22c55e"],lastik:["🛞","Lastik","#f59e0b"],sigorta:["🛡️","Sigorta","#8b5cf6"],kasko:["🚘","Kasko","#ec4899"],muayene:["✅","Muayene","#14b8a6"],otopark:["🅿️","Otopark / yol","#64748b"],ceza:["🚨","Ceza","#ef4444"],diger:["📦","Diğer","#94a3b8"]};
+const CATS={bakim:["🔧","Bakım / servis","#22c55e"],lastik:["🛞","Lastik","#f59e0b"],sigorta:["🛡️","Sigorta","#8b5cf6"],kasko:["🚘","Kasko","#ec4899"],muayene:["✅","Muayene","#14b8a6"],otopark:["🅿️","Otopark / yol","#64748b"],ceza:["🚨","Ceza","#ef4444"],mtv:["🧾","MTV / vergi","#0ea5e9"],diger:["📦","Diğer","#94a3b8"]};
 const CARSVG='<svg class="ci" viewBox="0 0 24 24"><path d="M5 16V11l1.7-4.2A2 2 0 0 1 8.5 5.5h7a2 2 0 0 1 1.8 1.3L19 11v5M5 16h14M5 16v2.5M19 16v2.5"/><circle cx="8" cy="13.5" r=".8"/><circle cx="16" cy="13.5" r=".8"/></svg>';
 function carLoad(){if(CAR&&CAR._p===pid)return CAR;let o=null;try{o=JSON.parse(localStorage.getItem("dg_car_"+pid))}catch(e){}
  if(!o)o=pid==="p1"?{name:"Fiat Fiorino",km:216149,mu:"2027-08-08",si:"2027-08-12"}:{name:"Aracım"};
@@ -989,10 +989,10 @@ function carRender(){const el=$("v-car");if(!el)return;const c=carLoad(),ph=carP
  H.sort((a,b)=>a.d<b.d?1:a.d>b.d?-1:0);
  const hist=`<div class="cc"><h3><span>🕘 Son hareketler</span></h3>${H.slice(0,10).map((h,i)=>`<div class="hr${i?"":" f"}" data-a="${h.a}"><div class="ic">${h.ic}</div><div class="tx"><b>${h.t}</b><small>${dFmt(h.d)}${h.s?" · "+h.s:""}</small></div><b>${f(h.tl,0)} ₺</b></div>`).join("")||'<div style="color:var(--mu);font-size:.9rem">Henüz kayıt yok. Yakıt ya da gider ekle.</div>'}</div>`;
  const rem=`<label style="display:flex;align-items:center;gap:8px;font-size:.85rem;color:var(--mu);margin:0 4px 14px"><input type="checkbox" id="crRm" ${c.rem!==false?"checked":""} style="width:18px;height:18px;margin:0"> Muayene, sigorta ve kasko bitmeden bildirim gönder</label>`;
- el.innerHTML=hero+`<div class="cc bl">${B}</div>`+rem+park+trip+fcard+dcard+hist;
+ el.innerHTML=hero+`<div class="cc bl">${B}</div>`+rem+park+trip+fcard+dcard+hist+`<button class="btn o" id="crIm" style="margin:2px 0 14px">📥 Excel'den içe aktar (OtoTakip)</button>`;
  const on=(i,fn)=>{const x=$(i);if(x)x.onclick=fn};
  on("crEd",carEditSheet);on("carOd",()=>carSheet("Gösterge km",`<label>Aracın kilometre saati</label><input type="number" inputmode="numeric" id="crKm" value="${Math.round(carKm())}">`,()=>{const v=Math.round(parseFloat($("crKm").value));if(!(v>0))return false;carLoad().km=v;tripRebase(v);carSave()}));
- on("crFa",carFuelAdd);on("crEa",()=>carExpSheet());on("crPk",parkNow);on("crGo",parkGo);
+ on("crFa",carFuelAdd);on("crIm",carImportPick);on("crEa",()=>carExpSheet());on("crPk",parkNow);on("crGo",parkGo);
  on("crLm",()=>carSheet("Aylık yakıt limiti",`<label>Limit (₺) — boş bırakırsan kaldırılır</label><input type="number" inputmode="numeric" id="crLi" value="${lim||""}">`,()=>{carLoad().lim=Math.max(0,Math.round(parseFloat($("crLi").value))||0);carSave()}));
  const rm=$("crRm");if(rm)rm.onchange=()=>{carLoad().rem=rm.checked;carSave()};
  el.querySelectorAll("[data-b]").forEach(b=>b.onclick=()=>carBelge(b.dataset.b));
@@ -1016,5 +1016,58 @@ function parkGo(){const p=carLoad().park;if(!p)return;const h=window.webkit&&win
 function carRems(){const c=carLoad();if(c.rem===false)return[];const out=[],now=Date.now(),N={mu:"Muayene",si:"Sigorta",ka:"Kasko"};
  ["mu","si","ka"].forEach(k=>{const s=c[k];if(!s)return;const [y,m,d]=s.split("-").map(Number);if(!y)return;
   [[30,"30 gün kaldı"],[7,"7 gün kaldı"],[1,"yarın bitiyor"],[0,"bugün bitiyor"]].forEach(([g,t])=>{const T=new Date(y,m-1,d-g,9,0).getTime();if(T>now)out.push({t:T,title:"🚗 "+N[k]+" "+t,body:(c.name||"Araç")+" · "+dFmt(s)})})});return out}
+// ===== Excel'den içe aktar (OtoTakip .xlsx) =====
+async function inflateRaw(d){const ds=new DecompressionStream("deflate-raw");return new Uint8Array(await new Response(new Blob([d]).stream().pipeThrough(ds)).arrayBuffer())}
+async function unzipX(buf){const u=new Uint8Array(buf),dv=new DataView(buf);let e=u.length-22;while(e>=0&&dv.getUint32(e,true)!==0x06054b50)e--;if(e<0)throw new Error("zip");
+ const n=dv.getUint16(e+10,true);let p=dv.getUint32(e+16,true);const out={},td=new TextDecoder();
+ for(let i=0;i<n;i++){if(dv.getUint32(p,true)!==0x02014b50)break;const meth=dv.getUint16(p+10,true),csz=dv.getUint32(p+20,true),nl=dv.getUint16(p+28,true),el=dv.getUint16(p+30,true),cl=dv.getUint16(p+32,true),lo=dv.getUint32(p+42,true),name=td.decode(u.subarray(p+46,p+46+nl));p+=46+nl+el+cl;
+  const ds=lo+30+dv.getUint16(lo+26,true)+dv.getUint16(lo+28,true),d=u.subarray(ds,ds+csz);out[name]=meth===0?d:await inflateRaw(d)}return out}
+function xmlOf(z,name){const b=z[name];return b?new DOMParser().parseFromString(new TextDecoder().decode(b),"application/xml"):null}
+async function readXlsx(buf){const z=await unzipX(buf),sst=[],ss=xmlOf(z,"xl/sharedStrings.xml");
+ if(ss)ss.querySelectorAll("si").forEach(si=>sst.push([...si.querySelectorAll("t")].map(t=>t.textContent).join("")));
+ const wb=xmlOf(z,"xl/workbook.xml"),rl=xmlOf(z,"xl/_rels/workbook.xml.rels"),rel={};rl.querySelectorAll("Relationship").forEach(r=>rel[r.getAttribute("Id")]=r.getAttribute("Target"));
+ const out={};
+ for(const sh of wb.querySelectorAll("sheet")){const rid=sh.getAttribute("r:id")||sh.getAttributeNS("http://schemas.openxmlformats.org/officeDocument/2006/relationships","id");let t=rel[rid]||"";t=t.replace(/^\//,"");if(!t.startsWith("xl/"))t="xl/"+t;
+  const x=xmlOf(z,t);if(!x)continue;const rows=[];
+  x.querySelectorAll("row").forEach(r=>{const a=[];r.querySelectorAll("c").forEach(c=>{const ref=c.getAttribute("r")||"",m=ref.match(/^([A-Z]+)/);let ci=0;if(m)for(const ch of m[1])ci=ci*26+ch.charCodeAt(0)-64;ci=Math.max(0,ci-1);
+    const ty=c.getAttribute("t"),v=c.querySelector("v");let val=null;
+    if(ty==="s"&&v)val=sst[+v.textContent];else if(ty==="inlineStr")val=[...c.querySelectorAll("t")].map(t=>t.textContent).join("");else if(ty==="str"&&v)val=v.textContent;else if(v&&v.textContent!==""){val=+v.textContent;if(isNaN(val))val=v.textContent}
+    a[ci]=val});rows.push(a)});
+  out[sh.getAttribute("name")]=rows}
+ return out}
+const trN=s=>String(s||"").toLocaleLowerCase("tr-TR").trim();
+function xDate(v){if(v==null||v==="")return null;if(typeof v==="number")return new Date(Date.UTC(1899,11,30)+Math.round(v)*864e5).toISOString().slice(0,10);
+ const s=String(v).trim();let m=s.match(/^(\d{4})-(\d{2})-(\d{2})/);if(m)return m[1]+"-"+m[2]+"-"+m[3];m=s.match(/^(\d{1,2})[.\/](\d{1,2})[.\/](\d{4})/);return m?m[3]+"-"+m[2].padStart(2,"0")+"-"+m[1].padStart(2,"0"):null}
+function colMap(rows){const h=(rows[0]||[]).map(trN),f=(...k)=>h.findIndex(x=>k.some(q=>x.startsWith(q)));return{h,f}}
+function expCat(t){t=trN(t);if(/kasko/.test(t))return"kasko";if(/sigorta/.test(t))return"sigorta";if(/muayene|tüvtürk/.test(t))return"muayene";if(/mtv|vergi/.test(t))return"mtv";if(/lastik/.test(t))return"lastik";if(/otopark|köprü|otoyol|hgs|ogs/.test(t))return"otopark";if(/ceza/.test(t))return"ceza";
+ if(/bakım|yağ|filtre|antifriz|fren|servis|arıza|tamir|disk|blok|akü|balata|conta/.test(t))return"bakim";return"diger"}
+function planImport(X){const P={fuel:[],exp:[],car:null,belge:{},skip:{fdup:0,edup:0,zero:0}},c=carLoad();
+ const A=X["Araçlar"]||X["Araclar"];if(A&&A[1]){const {f}=colMap(A),r=A[1],g=i=>i>=0?r[i]:null;P.car={name:[g(f("marka")),g(f("model"))].filter(Boolean).join(" "),plate:g(f("plaka"))||"",km:+g(f("km"))||0}}
+ const D=X["Dolumlar"];if(D){const {f}=colMap(D),iD=f("tarih"),iT=f("yakıt"),iL=f("litre"),iA=f("tutar"),iK=f("km");
+  const ex=fuelRecs();D.slice(1).forEach(r=>{const d=xDate(r[iD]);if(!d)return;const tt=trN(r[iT]),type=tt.startsWith("lpg")?"lpg":tt.startsWith("benz")?"benzin":tt.startsWith("diz")?"dizel":tt.startsWith("elek")?"aelk":null,tl=+r[iA]||0,l=+r[iL]||0;if(!type||!(tl>0))return;
+   if(ex.some(x=>fkey(x)===d&&RT(x)===type&&Math.abs((+x.tl||0)-tl)<1)||P.fuel.some(x=>x.kesim===d&&x.type===type&&Math.abs(x.tl-tl)<1)){P.skip.fdup++;return}
+   const o={type,kesim:d,season:d.slice(0,4),month:CAL[+d.slice(5,7)-1],m3:Math.round(l*100)/100,tl:Math.round(tl*100)/100,ode:1,isDefault:false},km=+r[iK];if(km>0)o.km=km;P.fuel.push(o)})}
+ const seen=new Set(),addE=(o)=>{const k=[o.d,o.cat,o.tl,o.note].join("|");if(seen.has(k)||c.exp.some(e=>[e.d,e.cat,e.tl,e.note].join("|")===k)){P.skip.edup++;return}seen.add(k);P.exp.push(o)};
+ const G=X["Giderler"];if(G){const {f}=colMap(G),iD=f("tarih"),iK=f("kategori"),iB=f("başlık"),iT=f("tutar"),iE=f("bitiş"),iF=f("firma"),iN=f("not");
+  G.slice(1).forEach(r=>{const d=xDate(r[iD]),tl=+r[iT];if(!d||!(tl>0))return;const cat=expCat((r[iK]||"")+" "+(r[iB]||"")),fi=r[iF]?String(r[iF]):"",bs=String(r[iB]||r[iK]||"");
+   let note=bs+(fi&&!bs.includes(fi)?" · "+fi:"")+(r[iN]?" · "+r[iN]:"");addE({id:Date.now()+P.exp.length+1,d,cat,tl:Math.round(tl*100)/100,note});
+   const be=xDate(r[iE]);if(be&&(cat==="sigorta"||cat==="muayene"||cat==="kasko")){const k={sigorta:"si",muayene:"mu",kasko:"ka"}[cat];if(!P.belge[k]||be>P.belge[k])P.belge[k]=be}})}
+ const B=X["Bakımlar"];if(B){const {f}=colMap(B),iD=f("tarih"),iT=f("bakım"),iK=f("km"),iA=f("tutar"),iS=f("servis"),iN=f("not"),by={},seenB=new Set();
+  B.slice(1).forEach(r=>{const d=xDate(r[iD]);if(!d)return;const tur=String(r[iT]||"Bakım"),tl=+r[iA]||0,km=+r[iK]||0,sv=r[iS]?String(r[iS]).split(" · ")[0]:"",kk=[d,tur,km,tl,sv].join("|");if(seenB.has(kk)){P.skip.edup++;return}seenB.add(kk);(by[d]=by[d]||[]).push({tur,tl,km,sv,not:r[iN]||""})});
+  Object.keys(by).forEach(d=>{const L=by[d],paid=L.filter(x=>x.tl>0),zero=L.filter(x=>!(x.tl>0));
+   if(!paid.length){P.skip.zero+=zero.length;return}
+   paid.forEach((x,i)=>{const ek=i===0?zero.filter(z=>z.tur!==x.tur).map(z=>z.tur.toLowerCase()):[];const o={id:Date.now()+P.exp.length+1,d,cat:expCat(x.tur+" bakım"),tl:x.tl,note:x.tur+(x.sv?" · "+x.sv:"")+(ek.length?" (+ "+ek.join(", ")+")":"")};if(x.km)o.km=x.km;addE(o)});
+   const rest=zero.filter(z=>paid.some(x=>x.tur===z.tur));P.skip.zero+=rest.length})}
+ return P}
+function carImportPick(){let i=$("crXl");if(!i){i=document.createElement("input");i.type="file";i.id="crXl";i.accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";i.style.display="none";document.body.appendChild(i)}
+ i.value="";i.onchange=async()=>{const fl=i.files[0];if(!fl)return;try{const X=await readXlsx(await fl.arrayBuffer()),P=planImport(X);carImportAsk(P)}catch(e){toast("Dosya okunamadı. Excel (.xlsx) olmalı.")}};i.click()}
+function carImportAsk(P){const nf=P.fuel.length,ne=P.exp.length,sk=P.skip.fdup+P.skip.edup+P.skip.zero;
+ if(!nf&&!ne){toast("Aktarılacak yeni kayıt yok, hepsi zaten var");return}
+ const tf=P.fuel.reduce((q,r)=>q+r.tl,0),te=P.exp.reduce((q,r)=>q+r.tl,0);
+ carSheet("Excel'den içe aktar",`<div style="line-height:1.6;font-size:.95rem">${P.car?`🚗 <b>${P.car.name}</b> ${P.car.plate}${P.car.km?" · "+P.car.km.toLocaleString("tr-TR")+" km":""}<br>`:""}⛽ <b>${nf}</b> yakıt alımı · ${f(tf,0)} ₺<br>🔧 <b>${ne}</b> gider ve bakım · ${f(te,0)} ₺${sk?`<br><small style="color:var(--mu)">${sk} kayıt zaten var ya da tekrar, atlanacak.</small>`:""}</div><div style="font-size:.8rem;color:var(--mu);margin-top:8px">Mevcut kayıtların silinmez, bunlar üstüne eklenir.</div>`,()=>{
+  const c=carLoad();let id=Math.max(0,...recs.map(r=>r.id));P.fuel.forEach(r=>recs.push(Object.assign({id:++id},r)));c.exp.push(...P.exp);
+  if(P.car){if(P.car.name)c.name=P.car.name;if(P.car.plate)c.plate=P.car.plate;if(P.car.km>(c.km||0)){c.km=P.car.km;tripRebase(P.car.km)}}
+  Object.keys(P.belge).forEach(k=>{if(!c[k]||P.belge[k]>c[k])c[k]=P.belge[k]});
+  try{save()}catch(e){}carSave();try{render()}catch(e){}toast("İçe aktarıldı: "+nf+" yakıt, "+ne+" gider")});const ok=$("crOk");if(ok)ok.textContent="İçe aktar"}
 dbInit();
 </script></body></html>
