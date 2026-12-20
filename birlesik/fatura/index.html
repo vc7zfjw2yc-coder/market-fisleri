@@ -925,9 +925,16 @@ let TR={ok:false,aktif:false,toplam:0,yolc:0,basla:0,gecmis:[]};
 function trBase(){try{return JSON.parse(localStorage.getItem("dg_tripbase")||"null")}catch(e){return null}}
 function trSave(b){try{localStorage.setItem("dg_tripbase",JSON.stringify(b))}catch(e){}}
 function lastKm(){let m=0;recs.forEach(r=>{if(TY[RT(r)]&&TY[RT(r)].fuel&&r.km>m)m=r.km});return m}
-function tripRebase(km){if(!TR.ok)return;trSave({km:km,tot:TR.toplam})}
+function calGet(){try{return JSON.parse(localStorage.getItem("dg_tripcal")||"null")}catch(e){return null}}
+function calF(){const c=calGet();if(!c||!(c.g>=15))return 1;return Math.min(1.15,Math.max(.9,c.r/c.g))}
+function calSync(){tripPost("kal:"+calF().toFixed(4))}
+function calReset(){try{localStorage.removeItem("dg_tripcal")}catch(e){}calSync();tripUi();toast("Düzeltme oranı sıfırlandı")}
+function tripRebase(km){if(!TR.ok)return;const b=trBase();
+ if(b&&b.km>0&&TR.toplam>=b.tot){const g=(TR.toplam-b.tot)/1000,r=km-b.km;
+  if(g>=15&&r>0){const q=r/g;if(q>=.9&&q<=1.15){const c=calGet()||{g:0,r:0,n:0};try{localStorage.setItem("dg_tripcal",JSON.stringify({g:c.g*.8+g,r:c.r*.8+r,n:(c.n||0)+1}))}catch(e){}calSync()}}}
+ trSave({km:km,tot:TR.toplam})}
 function tripEst(){if(!TR.ok)return 0;let b=trBase();if(!b){const k=lastKm();if(!k||!(TR.toplam>=0))return 0;b={km:k,tot:TR.toplam};trSave(b)}
- if(TR.toplam<b.tot){b.tot=TR.toplam;trSave(b)}return Math.round(b.km+(TR.toplam-b.tot)/1000)}
+ if(TR.toplam<b.tot){b.tot=TR.toplam;trSave(b)}return Math.round(b.km+(TR.toplam-b.tot)/1000*calF())}
 function tripLine(){const e=tripEst(),n=TR.aktif?" ● yolculukta":"";return`<div onclick="tripPanel()" style="margin-top:6px;font-size:.74rem;opacity:.85;cursor:pointer">📍 ${e>0?"~"+e.toLocaleString("tr-TR")+" km":"Yolculuk takibi"}${n}</div>`}
 function tripPost(d){const h=window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers.fis;if(h)h.postMessage({cmd:"trip",data:d})}
 window.tripDurum=function(o){if(o&&typeof o==="object")TR=Object.assign(TR,o,{ok:true});tripUi()};
@@ -936,9 +943,9 @@ function tripUi(){const e=tripEst(),k=$("kmest");
   else{k.style.display=TY[fty()]&&TY[fty()].fuel?"":"none";if(k.style.display==="")k.innerHTML='<button type="button" class="btn o" style="padding:3px 10px;width:auto" onclick="tripPanel()">📍 Yolculuk takibi</button>'}}
  const fs=$("fsum");if(fs){const d=fs.querySelector('[onclick="tripPanel()"]');if(d)d.outerHTML=tripLine()}
  const od=$("carOd");if(od)od.innerHTML=odoHtml();const tc=$("crTr");if(tc)tc.textContent=tripSub();const o=$("trP");if(o){const b=o.querySelector("#trS");if(b)b.innerHTML=tripSt();const h=o.querySelector("#trH"),sg=JSON.stringify(TR.gecmis||[]);if(h&&h.dataset.sg!==sg){h.dataset.sg=sg;h.innerHTML=tripHist();tripHistBind(o)}}}
-function tripSub(){const g=TR.gecmis||[],n=new Date(),a=n.getFullYear()+"-"+String(n.getMonth()+1).padStart(2,"0"),M=g.filter(x=>{const d=new Date(x.b*1e3);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")===a}),km=M.reduce((q,x)=>q+x.m,0)/1000;
- return(TR.aktif?"🟢 Yolculukta · "+(TR.yolc/1000).toLocaleString("tr-TR",{maximumFractionDigits:1})+" km":"Beklemede")+" · "+(M.length?"Bu ay "+M.length+" yolculuk, "+km.toLocaleString("tr-TR",{maximumFractionDigits:1})+" km":"GPS ile km sayar")}
-function tripHist(){const g=(TR.gecmis||[]).slice().sort((a,b)=>b.b-a.b),hm=t=>{const d=new Date(t*1e3);return String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0")},K=m=>(m/1000).toLocaleString("tr-TR",{maximumFractionDigits:1});
+function tripSub(){const g=TR.gecmis||[],n=new Date(),a=n.getFullYear()+"-"+String(n.getMonth()+1).padStart(2,"0"),M=g.filter(x=>{const d=new Date(x.b*1e3);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")===a}),km=M.reduce((q,x)=>q+x.m,0)*calF()/1000;
+ return(TR.aktif?"🟢 Yolculukta · "+(TR.yolc*calF()/1000).toLocaleString("tr-TR",{maximumFractionDigits:1})+" km":"Beklemede")+" · "+(M.length?"Bu ay "+M.length+" yolculuk, "+km.toLocaleString("tr-TR",{maximumFractionDigits:1})+" km":"GPS ile km sayar")}
+function tripHist(){const g=(TR.gecmis||[]).slice().sort((a,b)=>b.b-a.b),hm=t=>{const d=new Date(t*1e3);return String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0")},K=m=>(m*calF()/1000).toLocaleString("tr-TR",{maximumFractionDigits:1});
  if(!g.length)return'<div style="font-size:.85rem;opacity:.7;margin:8px 0">Henüz kayıtlı yolculuk yok. Biten yolculuklar burada listelenir.</div>';
  const tot=g.reduce((q,x)=>q+x.m,0);
  return`<div style="display:flex;justify-content:space-between;font-size:.85rem;margin:6px 0"><b>Yolculuklarım</b><span style="opacity:.75">${g.length} yolculuk · ${K(tot)} km</span></div>`+g.slice(0,40).map(x=>{const d=new Date(x.b*1e3),mn=Math.max(1,Math.round((x.s-x.b)/60));return`<div style="display:flex;align-items:center;gap:8px;padding:7px 0;border-top:1px solid rgba(128,128,128,.2);font-size:.85rem"><div data-tr="${x.b}" style="flex:1;min-width:0;cursor:pointer"><b>${d.getDate()} ${AYN2[d.getMonth()]}</b> · ${hm(x.b)}–${hm(x.s)}<div style="opacity:.65;font-size:.75rem">${mn>=60?Math.floor(mn/60)+" sa "+mn%60+" dk":mn+" dk"} · <span style="color:var(--ac);font-weight:700">🗺 Rotayı gör</span></div></div><b>${K(x.m)} km</b><button class="btn o" data-td="${x.b}" style="padding:2px 9px;width:auto;flex:none">✕</button></div>`}).join("")}
@@ -946,10 +953,10 @@ function tripMapOpen(k,t){let o=$("trM");if(o)o.remove();o=document.createElemen
  o.innerHTML=`<div style="background:var(--bg,#fff);color:var(--tx,#111);border-radius:20px;padding:14px;max-width:380px;width:100%;box-shadow:0 20px 50px rgba(0,0,0,.4)"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><b>🗺 ${t}</b><button class="btn o" id="trMx" style="padding:4px 12px;width:auto;flex:none">Kapat</button></div><div id="trMb" style="min-height:120px;display:flex;align-items:center;justify-content:center;color:var(--mu)">Harita hazırlanıyor…</div><div style="font-size:.75rem;color:var(--mu);margin-top:8px">🟢 başlangıç · 🔴 bitiş</div></div>`;
  document.body.appendChild(o);o.onclick=e=>{if(e.target===o||e.target.id==="trMx")o.remove()};o.dataset.k=k}
 window.rotaSonuc=function(k,img){const o=$("trM");if(!o||o.dataset.k!==String(k))return;const b=$("trMb");if(!img){b.textContent="Bu yolculuğun rotası kayıtlı değil. Rota, güncellemeden sonra yapılan yolculuklar için kaydedilir."}else b.innerHTML='<img src="'+img+'" style="width:100%;border-radius:14px;display:block">'};
-function tripHistBind(o){o.querySelectorAll("[data-tr]").forEach(b=>b.onclick=()=>{const x=(TR.gecmis||[]).find(z=>String(z.b)===b.dataset.tr);if(!x)return;const d=new Date(x.b*1e3),hm=t=>{const q=new Date(t*1e3);return String(q.getHours()).padStart(2,"0")+":"+String(q.getMinutes()).padStart(2,"0")};tripMapOpen(String(Math.floor(x.b)),d.getDate()+" "+AYN2[d.getMonth()]+" · "+hm(x.b)+"–"+hm(x.s)+" · "+(x.m/1000).toLocaleString("tr-TR",{maximumFractionDigits:1})+" km");tripPost("rota:"+x.b)});o.querySelectorAll("[data-td]").forEach(b=>b.onclick=()=>{if(b.dataset.ask){tripPost("sil:"+b.dataset.td)}else{b.dataset.ask="1";b.textContent="Sil?";setTimeout(()=>{if(b.isConnected){delete b.dataset.ask;b.textContent="✕"}},3000)}})}
+function tripHistBind(o){o.querySelectorAll("[data-tr]").forEach(b=>b.onclick=()=>{const x=(TR.gecmis||[]).find(z=>String(z.b)===b.dataset.tr);if(!x)return;const d=new Date(x.b*1e3),hm=t=>{const q=new Date(t*1e3);return String(q.getHours()).padStart(2,"0")+":"+String(q.getMinutes()).padStart(2,"0")};tripMapOpen(String(Math.floor(x.b)),d.getDate()+" "+AYN2[d.getMonth()]+" · "+hm(x.b)+"–"+hm(x.s)+" · "+(x.m*calF()/1000).toLocaleString("tr-TR",{maximumFractionDigits:1})+" km");tripPost("rota:"+x.b)});o.querySelectorAll("[data-td]").forEach(b=>b.onclick=()=>{if(b.dataset.ask){tripPost("sil:"+b.dataset.td)}else{b.dataset.ask="1";b.textContent="Sil?";setTimeout(()=>{if(b.isConnected){delete b.dataset.ask;b.textContent="✕"}},3000)}})}
 function tripSt(){const e=tripEst(),f1=(m)=>(m/1000).toLocaleString("tr-TR",{maximumFractionDigits:1});
  return`<div style="font-size:1.05rem;margin:4px 0 8px">${TR.aktif?"🟢 <b>Yolculukta</b>":"⚪ Beklemede"}</div>
- <div style="display:grid;gap:4px;font-size:.9rem"><div style="display:flex;justify-content:space-between"><span>Bu yolculuk</span><b>${f1(TR.yolc)} km</b></div><div style="display:flex;justify-content:space-between"><span>GPS ile toplam</span><b>${f1(TR.toplam)} km</b></div><div style="display:flex;justify-content:space-between"><span>Tahmini km (gösterge)</span><b>${e>0?e.toLocaleString("tr-TR")+" km":"–"}</b></div></div>`}
+ <div style="display:grid;gap:4px;font-size:.9rem"><div style="display:flex;justify-content:space-between"><span>Bu yolculuk</span><b>${f1(TR.yolc*calF())} km</b></div><div style="display:flex;justify-content:space-between"><span>GPS ile toplam (ham)</span><b>${f1(TR.toplam)} km</b></div><div style="display:flex;justify-content:space-between"><span>Tahmini km (gösterge)</span><b>${e>0?e.toLocaleString("tr-TR")+" km":"–"}</b></div></div><div style="font-size:.78rem;opacity:.75;margin-top:6px">${calGet()&&calGet().g>=15?"Düzeltme oranı ×"+calF().toLocaleString("tr-TR",{minimumFractionDigits:3,maximumFractionDigits:3})+" (otomatik) · <span style=\"color:var(--ac);font-weight:700;cursor:pointer\" onclick=\"calReset()\">Sıfırla</span>":"Düzeltme oranı: yakıt alırken gerçek km'yi girince otomatik öğrenilir."}</div>`}
 function tripPanel(){let o=$("trP");if(o){o.remove();return}tripPost("durum");
  o=document.createElement("div");o.id="trP";o.style.cssText="position:fixed;inset:0;z-index:70;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:16px";
  const U=[["basla","Yolculuğu başlat","araclarim://basla"],["bitir","Yolculuğu bitir","araclarim://bitir"]];
@@ -969,7 +976,7 @@ function tripPanel(){let o=$("trP");if(o){o.remove();return}tripPost("durum");
  o.querySelectorAll("[data-cp]").forEach(b=>b.onclick=()=>{const t=b.dataset.cp,h=window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers.fis;if(h)h.postMessage({cmd:"copy",data:t});else try{navigator.clipboard.writeText(t)}catch(e){}b.textContent="✔"})}
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)tripPost("durum")});
 setInterval(()=>{if($("trP")||TR.aktif)tripPost("durum")},5000);
-tripPost("durum");
+tripPost("durum");calSync();
 window.imzaSonuc=function(ms){if(!ms)return;const g=Math.ceil((ms-Date.now())/864e5);let b=$("imzaB");if(g>3){if(b)b.remove();return}
  if(!b){b=document.createElement("div");b.id="imzaB";b.style.cssText="margin:0 0 10px;padding:10px 14px;border-radius:14px;background:color-mix(in srgb,var(--rd) 18%,transparent);font-size:.85rem;font-weight:700";$("v-home").prepend(b)}
  b.textContent="🔑 Uygulama süresi "+(ms<Date.now()?"doldu":g+" gün sonra doluyor")+". Bilgisayarda Sideloadly ile yenile."};
@@ -1086,12 +1093,12 @@ function histXlsx(){const A=histRows();if(!A.length){toast("Kayıt yok");return}
  A.forEach(x=>R1.push([dmy(x.d),AYL[+x.d.slice(5,7)-1]+" "+x.d.slice(0,4),x.cat,x.t,x.s,x.lt?x.lt:null,x.km?{i:x.km}:null,+x.tl.toFixed(2)]));
  const cats=Object.keys(CATS).filter(k=>A.some(x=>x.k===k)),M={};A.forEach(x=>{const m=x.d.slice(0,7),o=M[m]=M[m]||{y:0,l:0,t:0,c:{}};o.t+=x.tl;if(x.k==="yakit"){o.y+=x.tl;o.l+=x.lt}else o.c[x.k]=(o.c[x.k]||0)+x.tl});
  const tr=(TR.gecmis||[]),R2=[["Ay","Yakıt (₺)",...cats.map(k=>CATS[k][1]+" (₺)"),"Toplam (₺)","Alınan yakıt (L)","Yolculuk km"]],sum=[0,...cats.map(()=>0),0,0,0];
- Object.keys(M).sort().reverse().forEach(m=>{const o=M[m],km=tr.filter(z=>{const d=new Date(z.b*1e3);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")===m}).reduce((q,z)=>q+z.m,0)/1000;
+ Object.keys(M).sort().reverse().forEach(m=>{const o=M[m],km=tr.filter(z=>{const d=new Date(z.b*1e3);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")===m}).reduce((q,z)=>q+z.m,0)*calF()/1000;
   const row=[AYL[+m.slice(5)-1]+" "+m.slice(0,4),+o.y.toFixed(2),...cats.map(k=>+(o.c[k]||0).toFixed(2)),+o.t.toFixed(2),+o.l.toFixed(1),+km.toFixed(1)];R2.push(row);row.slice(1).forEach((v,i)=>sum[i]+=v)});
  R2.push(["Genel toplam",...sum.map(v=>+v.toFixed(2))]);
  const S=[{n:"Hareketler",rows:R1,w:[12,16,16,14,34,9,11,13]},{n:"Aylık özet",rows:R2,w:[18,13,...cats.map(()=>15),13,15,13]}];
  if(tr.length){const R3=[["Tarih","Başlangıç","Bitiş","Süre (dk)","Km"]],hm=t=>{const d=new Date(t*1e3);return String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0")};
-  tr.slice().sort((a,b)=>b.b-a.b).forEach(z=>{const d=new Date(z.b*1e3);R3.push([dstr(d).split("-").reverse().join("."),hm(z.b),hm(z.s),Math.max(1,Math.round((z.s-z.b)/60)),+(z.m/1000).toFixed(1)])});S.push({n:"Yolculuklar",rows:R3,w:[12,11,11,11,10]})}
+  tr.slice().sort((a,b)=>b.b-a.b).forEach(z=>{const d=new Date(z.b*1e3);R3.push([dstr(d).split("-").reverse().join("."),hm(z.b),hm(z.s),Math.max(1,Math.round((z.s-z.b)/60)),+(z.m*calF()/1000).toFixed(1)])});S.push({n:"Yolculuklar",rows:R3,w:[12,11,11,11,10]})}
  window.xlsxShare(window.xlsxBook(S),histName(".xlsx"))}
 function histPdf(){const A=histRows();if(!A.length){toast("Kayıt yok");return}
  const dmy=d=>d.slice(8,10)+"."+d.slice(5,7)+"."+d.slice(0,4),cut=(t,n)=>t.length>n?t.slice(0,n-1)+"…":t,by={};

@@ -335,7 +335,7 @@ class AnaViewController: UIViewController, WKUIDelegate, WKScriptMessageHandler 
             UIApplication.shared.open(u, options: [:], completionHandler: nil)
         }
         if cmd == "trip", let s = b["data"] as? String {
-            if s == "parkok" { Yolculuk.ortak.parkTemizle() } else if s == "basla" { Yolculuk.ortak.baslat() } else if s == "bitir" { Yolculuk.ortak.bitir() } else if s.hasPrefix("sil:"), let v = Double(s.dropFirst(4)) { Yolculuk.ortak.sil(v) } else if s.hasPrefix("rota:"), let v = Double(s.dropFirst(5)) { rotaGoster(v) } else { tripGonder() }
+            if s.hasPrefix("kal:"), let v = Double(s.dropFirst(4)), v > 0.5, v < 2 { UserDefaults.standard.set(v, forKey: "trip_carpan") } else if s == "parkok" { Yolculuk.ortak.parkTemizle() } else if s == "basla" { Yolculuk.ortak.baslat() } else if s == "bitir" { Yolculuk.ortak.bitir() } else if s.hasPrefix("sil:"), let v = Double(s.dropFirst(4)) { Yolculuk.ortak.sil(v) } else if s.hasPrefix("rota:"), let v = Double(s.dropFirst(5)) { rotaGoster(v) } else { tripGonder() }
         }
         if cmd == "share", let s = b["data"] as? String { dosyaPaylas(s) }
         if cmd == "pdf", let s = b["data"] as? String { pdfYap(s) }

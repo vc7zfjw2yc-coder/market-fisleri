@@ -21,6 +21,7 @@ final class Yolculuk: NSObject, CLLocationManagerDelegate {
     var aktif: Bool { ud.bool(forKey: "trip_aktif") }
     var toplam: Double { ud.double(forKey: "trip_toplam") }   // metre, hiç sıfırlanmaz
     var yolc: Double { ud.double(forKey: "trip_yolc") }       // bu yolculuk, metre
+    var carpan: Double { let v = ud.double(forKey: "trip_carpan"); return v > 0.5 && v < 2 ? v : 1 }   // gösterge düzeltme oranı
     var basla: Double { ud.double(forKey: "trip_basla") }
 
     /// Biten yolculuklar: [{b: başlangıç sn, s: bitiş sn, m: metre}]
@@ -87,7 +88,7 @@ final class Yolculuk: NSObject, CLLocationManagerDelegate {
         ud.set(false, forKey: "trip_aktif")
         son = nil
         kaydet()
-        let km = yolc / 1000
+        let km = yolc * carpan / 1000
         UNUserNotificationCenter.current().removeDeliveredNotifications(withIdentifiers: ["trip-canli"])
         UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: ["trip-canli"])
         haber("🏁 Yolculuk bitti", String(format: "Bu yolculuk %.1f km", km).replacingOccurrences(of: ".", with: ","))
@@ -166,7 +167,7 @@ final class Yolculuk: NSObject, CLLocationManagerDelegate {
     /// Tek bir bildirimi (sabit kimlik) yenileyerek anlık km gösterir; sessiz, ekranı yakmaz.
     private func canli() {
         sonBildirim = yolc
-        let km = String(format: "%.1f", yolc / 1000).replacingOccurrences(of: ".", with: ",")
+        let km = String(format: "%.1f", yolc * carpan / 1000).replacingOccurrences(of: ".", with: ",")
         let c = UNMutableNotificationContent()
         c.title = "🚗 Yolculuk: \(km) km"
         c.body = "GPS ile mesafe sayılıyor."
