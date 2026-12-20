@@ -288,6 +288,14 @@ class AnaViewController: UIViewController, WKUIDelegate, WKScriptMessageHandler 
         web.evaluateJavaScript("window.parkSonuc&&window.parkSonuc(\(t))", completionHandler: nil)
     }
 
+    func rotaGoster(_ b: Double) {
+        let anahtar = String(Int(b))
+        Rota.ciz(Yolculuk.ortak.rotaBul(b) ?? []) { [weak self] img in
+            let js = img != nil ? "window.rotaSonuc&&window.rotaSonuc('\(anahtar)','\(img!)')" : "window.rotaSonuc&&window.rotaSonuc('\(anahtar)',null)"
+            self?.web.evaluateJavaScript(js, completionHandler: nil)
+        }
+    }
+
     func gecmisJSON(_ y: Yolculuk) -> String {
         guard let d = try? JSONSerialization.data(withJSONObject: y.gecmis), let s = String(data: d, encoding: .utf8) else { return "[]" }
         return s
@@ -327,7 +335,7 @@ class AnaViewController: UIViewController, WKUIDelegate, WKScriptMessageHandler 
             UIApplication.shared.open(u, options: [:], completionHandler: nil)
         }
         if cmd == "trip", let s = b["data"] as? String {
-            if s == "parkok" { Yolculuk.ortak.parkTemizle() } else if s == "basla" { Yolculuk.ortak.baslat() } else if s == "bitir" { Yolculuk.ortak.bitir() } else if s.hasPrefix("sil:"), let v = Double(s.dropFirst(4)) { Yolculuk.ortak.sil(v) } else { tripGonder() }
+            if s == "parkok" { Yolculuk.ortak.parkTemizle() } else if s == "basla" { Yolculuk.ortak.baslat() } else if s == "bitir" { Yolculuk.ortak.bitir() } else if s.hasPrefix("sil:"), let v = Double(s.dropFirst(4)) { Yolculuk.ortak.sil(v) } else if s.hasPrefix("rota:"), let v = Double(s.dropFirst(5)) { rotaGoster(v) } else { tripGonder() }
         }
         if cmd == "share", let s = b["data"] as? String { dosyaPaylas(s) }
         if cmd == "pdf", let s = b["data"] as? String { pdfYap(s) }

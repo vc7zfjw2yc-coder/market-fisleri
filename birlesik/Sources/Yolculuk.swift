@@ -8,6 +8,8 @@ final class Yolculuk: NSObject, CLLocationManagerDelegate {
     private let yon = CLLocationManager()
     private let ud = UserDefaults.standard
     private var son: CLLocation?
+    private var rota: [Double] = []         // lat, lon, lat, lon ... (30 m aralıklı)
+    private var sonRota: CLLocation?
     private var sonBildirim: Double = 0   // canlı km bildiriminin son güncellendiği mesafe (m)
     var bildir: (() -> Void)?
     var parkHazir: (() -> Void)?
@@ -24,16 +26,27 @@ final class Yolculuk: NSObject, CLLocationManagerDelegate {
     /// Biten yolculuklar: [{b: başlangıç sn, s: bitiş sn, m: metre}]
     var gecmis: [[String: Double]] { (ud.array(forKey: "trip_gecmis") as? [[String: Double]]) ?? [] }
 
+    var rotalar: [String: [Double]] { (ud.dictionary(forKey: "trip_rotalar") as? [String: [Double]]) ?? [:] }
+    func rotaBul(_ b: Double) -> [Double]? { rotalar[String(Int(b))] }
+
     private func kaydet() {
         guard yolc >= 100 else { return }   // 100 m'den kısa yolculukları kaydetme
         var g = gecmis
         g.append(["b": basla, "s": Date().timeIntervalSince1970, "m": yolc])
         if g.count > 300 { g.removeFirst(g.count - 300) }
         ud.set(g, forKey: "trip_gecmis")
+        var rr = rotalar
+        rr[String(Int(basla))] = rota
+        let anahtar = Set(g.map { String(Int($0["b"] ?? 0)) })
+        ud.set(rr.filter { anahtar.contains($0.key) }, forKey: "trip_rotalar")
+        ud.removeObject(forKey: "trip_rota_aktif")
     }
 
     func sil(_ b: Double) {
         ud.set(gecmis.filter { abs(($0["b"] ?? 0) - b) > 0.5 }, forKey: "trip_gecmis")
+        var rr = rotalar
+        rr.removeValue(forKey: String(Int(b)))
+        ud.set(rr, forKey: "trip_rotalar")
         bildir?()
     }
 
@@ -44,7 +57,7 @@ final class Yolculuk: NSObject, CLLocationManagerDelegate {
         yon.distanceFilter = 15
         yon.activityType = .automotiveNavigation
         yon.pausesLocationUpdatesAutomatically = false
-        if aktif { surdur() }
+        if aktif { rota = (ud.array(forKey: "trip_rota_aktif") as? [Double]) ?? []; surdur() }
     }
 
     private func surdur() {
@@ -61,6 +74,9 @@ final class Yolculuk: NSObject, CLLocationManagerDelegate {
         ud.set(Date().timeIntervalSince1970, forKey: "trip_basla")
         son = nil
         sonBildirim = 0
+        rota = []
+        sonRota = nil
+        ud.removeObject(forKey: "trip_rota_aktif")
         surdur()
         canli()
         bildir?()
@@ -128,6 +144,16 @@ final class Yolculuk: NSObject, CLLocationManagerDelegate {
                 }
             }
             son = l
+            if sonRota == nil || l.distance(from: sonRota!) >= 30 {
+                rota += [l.coordinate.latitude, l.coordinate.longitude]
+                sonRota = l
+                if rota.count > 6000 {
+                    var y: [Double] = []
+                    for i in stride(from: 0, to: rota.count - 1, by: 4) { y += [rota[i], rota[i + 1]] }
+                    rota = y
+                }
+                ud.set(rota, forKey: "trip_rota_aktif")
+            }
         }
         if yolc - sonBildirim >= 200 { canli() }
         bildir?()
