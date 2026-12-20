@@ -18,6 +18,22 @@ final class Yolculuk: NSObject, CLLocationManagerDelegate {
     var yolc: Double { ud.double(forKey: "trip_yolc") }       // bu yolculuk, metre
     var basla: Double { ud.double(forKey: "trip_basla") }
 
+    /// Biten yolculuklar: [{b: başlangıç sn, s: bitiş sn, m: metre}]
+    var gecmis: [[String: Double]] { (ud.array(forKey: "trip_gecmis") as? [[String: Double]]) ?? [] }
+
+    private func kaydet() {
+        guard yolc >= 100 else { return }   // 100 m'den kısa yolculukları kaydetme
+        var g = gecmis
+        g.append(["b": basla, "s": Date().timeIntervalSince1970, "m": yolc])
+        if g.count > 300 { g.removeFirst(g.count - 300) }
+        ud.set(g, forKey: "trip_gecmis")
+    }
+
+    func sil(_ b: Double) {
+        ud.set(gecmis.filter { abs(($0["b"] ?? 0) - b) > 0.5 }, forKey: "trip_gecmis")
+        bildir?()
+    }
+
     override init() {
         super.init()
         yon.delegate = self
@@ -53,6 +69,7 @@ final class Yolculuk: NSObject, CLLocationManagerDelegate {
         yon.stopUpdatingLocation()
         yon.allowsBackgroundLocationUpdates = false
         son = nil
+        kaydet()
         let km = yolc / 1000
         UNUserNotificationCenter.current().removeDeliveredNotifications(withIdentifiers: ["trip-canli"])
         UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: ["trip-canli"])

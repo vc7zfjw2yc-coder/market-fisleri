@@ -283,9 +283,14 @@ class AnaViewController: UIViewController, WKUIDelegate, WKScriptMessageHandler 
         }
     }
 
+    func gecmisJSON(_ y: Yolculuk) -> String {
+        guard let d = try? JSONSerialization.data(withJSONObject: y.gecmis), let s = String(data: d, encoding: .utf8) else { return "[]" }
+        return s
+    }
+
     func tripGonder() {
         let y = Yolculuk.ortak
-        let js = "window.tripDurum&&window.tripDurum({aktif:\(y.aktif),toplam:\(y.toplam),yolc:\(y.yolc),basla:\(y.basla)})"
+        let js = "window.tripDurum&&window.tripDurum({aktif:\(y.aktif),toplam:\(y.toplam),yolc:\(y.yolc),basla:\(y.basla),gecmis:\(gecmisJSON(y))})"
         web.evaluateJavaScript(js, completionHandler: nil)
     }
 
@@ -316,7 +321,7 @@ class AnaViewController: UIViewController, WKUIDelegate, WKScriptMessageHandler 
             UIApplication.shared.open(u, options: [:], completionHandler: nil)
         }
         if cmd == "trip", let s = b["data"] as? String {
-            if s == "basla" { Yolculuk.ortak.baslat() } else if s == "bitir" { Yolculuk.ortak.bitir() } else { tripGonder() }
+            if s == "basla" { Yolculuk.ortak.baslat() } else if s == "bitir" { Yolculuk.ortak.bitir() } else if s.hasPrefix("sil:"), let v = Double(s.dropFirst(4)) { Yolculuk.ortak.sil(v) } else { tripGonder() }
         }
         if cmd == "share", let s = b["data"] as? String { dosyaPaylas(s) }
         if cmd == "pdf", let s = b["data"] as? String { pdfYap(s) }
