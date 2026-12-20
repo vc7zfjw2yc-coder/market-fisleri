@@ -983,7 +983,7 @@ function carRender(){const el=$("v-car");if(!el)return;const c=carLoad(),ph=carP
   if(d===null){g='<span style="color:var(--ac)">Ekle</span>'}else{col=d<0?"var(--rd)":d<=30?"var(--or)":"var(--gr)";g=`<span style="color:${col}">${d<0?Math.abs(d)+" gün geçti":d+" <small>gün</small>"}</span>`}
   return`<div data-b="${k}"><div class="bk">${ic} ${n}</div><div class="bv">${g}</div><div class="bq">${c[k]?dFmt(c[k]):"Kayıt yok"}</div></div>`}).join("");
  const pk=c.park,pd=pk?new Date(pk.t):null;
- const park=`<div class="cc row2"><div class="pb">P</div><div style="flex:1;min-width:0">${pk?`<b>Park edildi</b> · ${pd.getDate()} ${AYN2[pd.getMonth()]} ${String(pd.getHours()).padStart(2,"0")}:${String(pd.getMinutes()).padStart(2,"0")}<div style="color:var(--mu);font-size:.85rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${pk.adr||pk.lat.toFixed(4)+", "+pk.lon.toFixed(4)}</div>`:`<b>Park yeri kayıtlı değil</b><div style="color:var(--mu);font-size:.85rem">Yolculuk bitince otomatik kaydedilir</div>`}</div><div style="display:grid;gap:2px">${pk?'<button class="cbtn" id="crGo">🧭 Yol tarifi</button>':""}<button class="cbtn" id="crPk">📍 ${pk?"Güncelle":"Park ettim"}</button></div></div>`;
+ const park=`<div class="cc row2"><div class="pb">P</div><div style="flex:1;min-width:0">${pk?`<b>Park edildi</b> · ${pd.getDate()} ${AYN2[pd.getMonth()]} ${String(pd.getHours()).padStart(2,"0")}:${String(pd.getMinutes()).padStart(2,"0")}<div style="color:var(--mu);font-size:.85rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${pk.adr||pk.lat.toFixed(4)+", "+pk.lon.toFixed(4)}</div>`:`<b>Park yeri kayıtlı değil</b><div style="color:var(--mu);font-size:.85rem">Yolculuk bitince otomatik kaydedilir</div>`}</div><div style="display:grid;gap:2px">${pk?'<button class="cbtn" id="crGo">🧭 Yol tarifi</button>':""}<button class="cbtn" id="crPk">📍 ${pk?"Güncelle":"Park ettim"}</button>${pk?`<button class="cbtn" id="crMp" style="font-weight:500">🗺 ${MAPS[mapPref()].split(" ")[0]} ›</button>`:""}</div></div>`;
  const trip=`<div class="cc row2"><div class="pb" style="font-size:1.2rem">🧭</div><div style="flex:1"><b>Yolculuk takibi</b><div style="color:var(--mu);font-size:.85rem" id="crTr">${tripSub()}</div></div><button class="cbtn" onclick="tripPanel()">Aç</button></div>`;
  const ym=today().slice(0,7),dp=new Date();dp.setDate(1);dp.setMonth(dp.getMonth()-1);const ym0=dstr(dp).slice(0,7),sp=carMonthFuel(ym),pv=carMonthFuel(ym0),lim=+c.lim||0;
  const pc=lim>0?sp/lim*100:0,col=pc>=100?"var(--rd)":pc>=75?"var(--or)":"var(--ac)",ch=pv>0?(sp-pv)/pv*100:null;
@@ -1000,7 +1000,7 @@ function carRender(){const el=$("v-car");if(!el)return;const c=carLoad(),ph=carP
  el.innerHTML=hero+`<div class="cc bl">${B}</div>`+rem+park+trip+fcard+dcard+hist+`<button class="btn o" id="crIm" style="margin:2px 0 14px">📥 Excel'den içe aktar (OtoTakip)</button>`;
  const on=(i,fn)=>{const x=$(i);if(x)x.onclick=fn};
  on("crEd",carEditSheet);on("carOd",()=>carSheet("Gösterge km",`<label>Aracın kilometre saati</label><input type="number" inputmode="numeric" id="crKm" value="${Math.round(carKm())}">`,()=>{const v=Math.round(parseFloat($("crKm").value));if(!(v>0))return false;carLoad().km=v;tripRebase(v);carSave()}));
- on("crFa",carFuelAdd);on("crIm",carImportPick);on("crEa",()=>carExpSheet());on("crPk",parkNow);on("crGo",parkGo);
+ on("crFa",carFuelAdd);on("crIm",carImportPick);on("crEa",()=>carExpSheet());on("crPk",parkNow);on("crGo",parkGo);on("crMp",mapSheet);
  on("crLm",()=>carSheet("Aylık yakıt limiti",`<label>Limit (₺) — boş bırakırsan kaldırılır</label><input type="number" inputmode="numeric" id="crLi" value="${lim||""}">`,()=>{carLoad().lim=Math.max(0,Math.round(parseFloat($("crLi").value))||0);carSave()}));
  const rm=$("crRm");if(rm)rm.onchange=()=>{carLoad().rem=rm.checked;carSave()};
  el.querySelectorAll("[data-b]").forEach(b=>b.onclick=()=>carBelge(b.dataset.b));
@@ -1020,7 +1020,14 @@ function carFuelAdd(){let k="benzin";try{const q=localStorage.getItem("dg_fuel")
 function parkNow(){const h=window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers.fis;if(h){h.postMessage({cmd:"park"});toast("Konum alınıyor…")}
  else if(navigator.geolocation)navigator.geolocation.getCurrentPosition(p=>window.parkSonuc({lat:p.coords.latitude,lon:p.coords.longitude,adr:""}),()=>toast("Konum alınamadı"));else toast("Konum yok")}
 window.parkSonuc=function(o){if(!o||o.hata||typeof o.lat!=="number"){toast("Konum alınamadı. Konum iznini kontrol et.");return}const c=carLoad();c.park={t:o.t?Math.round(o.t*1e3):Date.now(),lat:o.lat,lon:o.lon,adr:o.adr||""};carSave();if(o.t)tripPost("parkok");if($("v-car").classList.contains("on"))carRender();toast("📍 Park yeri kaydedildi")};
-function parkGo(){const p=carLoad().park;if(!p)return;const h=window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers.fis,u="maps://?daddr="+p.lat+","+p.lon+"&dirflg=w";if(h)h.postMessage({cmd:"url",data:u});else window.open("https://maps.apple.com/?daddr="+p.lat+","+p.lon+"&dirflg=w")}
+const MAPS={apple:"Apple Haritalar",google:"Google Haritalar",yandex:"Yandex Haritalar"};
+function mapPref(){try{const v=localStorage.getItem("dg_map");if(MAPS[v])return v}catch(e){}return"apple"}
+function mapUrl(k,lat,lon){const q=lat+","+lon;
+ if(k==="google")return"https://www.google.com/maps/dir/?api=1&destination="+q+"&travelmode=walking";
+ if(k==="yandex")return"https://yandex.com.tr/maps/?rtext=~"+q+"&rtt=pd";
+ return"maps://?daddr="+q+"&dirflg=w"}
+function parkGo(){const p=carLoad().park;if(!p)return;const h=window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers.fis,k=mapPref(),u=mapUrl(k,p.lat,p.lon);if(h)h.postMessage({cmd:"url",data:u});else window.open(k==="apple"?"https://maps.apple.com/?daddr="+p.lat+","+p.lon+"&dirflg=w":u)}
+function mapSheet(){const k=mapPref();carSheet("Harita uygulaması",`<label>Yol tarifi hangi uygulamada açılsın?</label><select id="crMs">${Object.keys(MAPS).map(x=>`<option value="${x}" ${x===k?"selected":""}>${MAPS[x]}</option>`).join("")}</select><div style="font-size:.8rem;color:var(--mu);margin-top:6px">Google ve Yandex yüklü değilse tarayıcıda açılır.</div>`,()=>{try{localStorage.setItem("dg_map",$("crMs").value)}catch(e){}})}
 function carRems(){const c=carLoad();if(c.rem===false)return[];const out=[],now=Date.now(),N={mu:"Muayene",si:"Sigorta",ka:"Kasko"};
  ["mu","si","ka"].forEach(k=>{const s=c[k];if(!s)return;const [y,m,d]=s.split("-").map(Number);if(!y)return;
   [[30,"30 gün kaldı"],[7,"7 gün kaldı"],[1,"yarın bitiyor"],[0,"bugün bitiyor"]].forEach(([g,t])=>{const T=new Date(y,m-1,d-g,9,0).getTime();if(T>now)out.push({t:T,title:"🚗 "+N[k]+" "+t,body:(c.name||"Araç")+" · "+dFmt(s)})})});return out}
