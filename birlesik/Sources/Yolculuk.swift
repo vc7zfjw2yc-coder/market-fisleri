@@ -8,6 +8,7 @@ final class Yolculuk: NSObject, CLLocationManagerDelegate {
     private let yon = CLLocationManager()
     private let ud = UserDefaults.standard
     private var son: CLLocation?
+    private var sonBildirim: Double = 0   // canlı km bildiriminin son güncellendiği mesafe (m)
     var bildir: (() -> Void)?
     var bitti: (() -> Void)?
     private var tek: (([String: Any]) -> Void)?
@@ -40,8 +41,9 @@ final class Yolculuk: NSObject, CLLocationManagerDelegate {
         ud.set(0.0, forKey: "trip_yolc")
         ud.set(Date().timeIntervalSince1970, forKey: "trip_basla")
         son = nil
+        sonBildirim = 0
         surdur()
-        haber("🚗 Yolculuk başladı", "GPS ile mesafe sayılıyor.")
+        canli()
         bildir?()
     }
 
@@ -52,6 +54,8 @@ final class Yolculuk: NSObject, CLLocationManagerDelegate {
         yon.allowsBackgroundLocationUpdates = false
         son = nil
         let km = yolc / 1000
+        UNUserNotificationCenter.current().removeDeliveredNotifications(withIdentifiers: ["trip-canli"])
+        UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: ["trip-canli"])
         haber("🏁 Yolculuk bitti", String(format: "Bu yolculuk %.1f km", km).replacingOccurrences(of: ".", with: ","))
         bildir?()
         bitti?()
@@ -93,11 +97,25 @@ final class Yolculuk: NSObject, CLLocationManagerDelegate {
             }
             son = l
         }
+        if yolc - sonBildirim >= 200 { canli() }
         bildir?()
     }
 
     func locationManager(_ m: CLLocationManager, didFailWithError error: Error) {
         if let cb = tek { tek = nil; cb(["hata": true]) }
+    }
+
+    /// Tek bir bildirimi (sabit kimlik) yenileyerek anlık km gösterir; sessiz, ekranı yakmaz.
+    private func canli() {
+        sonBildirim = yolc
+        let km = String(format: "%.1f", yolc / 1000).replacingOccurrences(of: ".", with: ",")
+        let c = UNMutableNotificationContent()
+        c.title = "🚗 Yolculuk: \(km) km"
+        c.body = "GPS ile mesafe sayılıyor."
+        c.interruptionLevel = .passive
+        let r = UNNotificationRequest(identifier: "trip-canli", content: c,
+                                      trigger: UNTimeIntervalNotificationTrigger(timeInterval: 1, repeats: false))
+        UNUserNotificationCenter.current().add(r, withCompletionHandler: nil)
     }
 
     private func haber(_ baslik: String, _ metin: String) {
