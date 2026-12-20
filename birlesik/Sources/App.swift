@@ -283,6 +283,11 @@ class AnaViewController: UIViewController, WKUIDelegate, WKScriptMessageHandler 
         }
     }
 
+    func parkGonder() {
+        guard let d = Yolculuk.ortak.parkBekleyen, let j = try? JSONSerialization.data(withJSONObject: d), let t = String(data: j, encoding: .utf8) else { return }
+        web.evaluateJavaScript("window.parkSonuc&&window.parkSonuc(\(t))", completionHandler: nil)
+    }
+
     func gecmisJSON(_ y: Yolculuk) -> String {
         guard let d = try? JSONSerialization.data(withJSONObject: y.gecmis), let s = String(data: d, encoding: .utf8) else { return "[]" }
         return s
@@ -292,12 +297,13 @@ class AnaViewController: UIViewController, WKUIDelegate, WKScriptMessageHandler 
         let y = Yolculuk.ortak
         let js = "window.tripDurum&&window.tripDurum({aktif:\(y.aktif),toplam:\(y.toplam),yolc:\(y.yolc),basla:\(y.basla),gecmis:\(gecmisJSON(y))})"
         web.evaluateJavaScript(js, completionHandler: nil)
+        parkGonder()
     }
 
     override func viewDidLoad() {
         super.viewDidLoad()
         Yolculuk.ortak.bildir = { [weak self] in self?.tripGonder() }
-        Yolculuk.ortak.bitti = { [weak self] in self?.parkIste() }
+        Yolculuk.ortak.parkHazir = { [weak self] in self?.parkGonder() }
         if let url = Bundle.main.url(forResource: "index", withExtension: "html", subdirectory: "www") {
             web.loadFileURL(url, allowingReadAccessTo: url.deletingLastPathComponent())
         }
@@ -321,7 +327,7 @@ class AnaViewController: UIViewController, WKUIDelegate, WKScriptMessageHandler 
             UIApplication.shared.open(u, options: [:], completionHandler: nil)
         }
         if cmd == "trip", let s = b["data"] as? String {
-            if s == "basla" { Yolculuk.ortak.baslat() } else if s == "bitir" { Yolculuk.ortak.bitir() } else if s.hasPrefix("sil:"), let v = Double(s.dropFirst(4)) { Yolculuk.ortak.sil(v) } else { tripGonder() }
+            if s == "parkok" { Yolculuk.ortak.parkTemizle() } else if s == "basla" { Yolculuk.ortak.baslat() } else if s == "bitir" { Yolculuk.ortak.bitir() } else if s.hasPrefix("sil:"), let v = Double(s.dropFirst(4)) { Yolculuk.ortak.sil(v) } else { tripGonder() }
         }
         if cmd == "share", let s = b["data"] as? String { dosyaPaylas(s) }
         if cmd == "pdf", let s = b["data"] as? String { pdfYap(s) }

@@ -2,7 +2,7 @@ name: Araclarim
 options:
   bundleIdPrefix: com.alikiyak
   deploymentTarget:
-    iOS: "15.0"
+    iOS: "16.0"
 settings:
   base:
     CODE_SIGNING_ALLOWED: NO

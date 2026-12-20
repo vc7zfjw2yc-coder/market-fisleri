@@ -10,8 +10,11 @@ final class Yolculuk: NSObject, CLLocationManagerDelegate {
     private var son: CLLocation?
     private var sonBildirim: Double = 0   // canlı km bildiriminin son güncellendiği mesafe (m)
     var bildir: (() -> Void)?
-    var bitti: (() -> Void)?
+    var parkHazir: (() -> Void)?
     private var tek: (([String: Any]) -> Void)?
+
+    var parkBekleyen: [String: Any]? { ud.dictionary(forKey: "park_bekleyen") }
+    func parkTemizle() { ud.removeObject(forKey: "park_bekleyen") }
 
     var aktif: Bool { ud.bool(forKey: "trip_aktif") }
     var toplam: Double { ud.double(forKey: "trip_toplam") }   // metre, hiç sıfırlanmaz
@@ -66,8 +69,6 @@ final class Yolculuk: NSObject, CLLocationManagerDelegate {
     func bitir() {
         guard aktif else { bildir?(); return }
         ud.set(false, forKey: "trip_aktif")
-        yon.stopUpdatingLocation()
-        yon.allowsBackgroundLocationUpdates = false
         son = nil
         kaydet()
         let km = yolc / 1000
@@ -75,7 +76,21 @@ final class Yolculuk: NSObject, CLLocationManagerDelegate {
         UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: ["trip-canli"])
         haber("🏁 Yolculuk bitti", String(format: "Bu yolculuk %.1f km", km).replacingOccurrences(of: ".", with: ","))
         bildir?()
-        bitti?()
+        // Park yerini al (konum açık kalır, alınınca kapanır); uygulama kapalıysa sonraki açılışta JS'e iletilir
+        var bg = UIBackgroundTaskIdentifier.invalid
+        bg = UIApplication.shared.beginBackgroundTask { UIApplication.shared.endBackgroundTask(bg) }
+        konumAl { [weak self] d in
+            guard let self = self else { return }
+            self.yon.stopUpdatingLocation()
+            self.yon.allowsBackgroundLocationUpdates = false
+            if d["hata"] == nil {
+                var x = d
+                x["t"] = Date().timeIntervalSince1970
+                self.ud.set(x, forKey: "park_bekleyen")
+                self.parkHazir?()
+            }
+            if bg != .invalid { UIApplication.shared.endBackgroundTask(bg) }
+        }
     }
 
     func url(_ u: URL) {
