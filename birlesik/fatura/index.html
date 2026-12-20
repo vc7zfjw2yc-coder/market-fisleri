@@ -221,6 +221,17 @@ body.incar #tyb,body.incar #tyb2,body.incar #pb{display:none!important}
 #v-car .lg div{display:flex;justify-content:space-between;gap:8px;white-space:nowrap}
 #v-car .hr{display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px solid var(--bd);cursor:pointer}
 #v-car .hr.f{border-top:0}
+#crH{position:fixed;inset:0;z-index:60;background:var(--bg);color:var(--tx);overflow:auto;padding:calc(12px + env(safe-area-inset-top,0px)) 14px calc(24px + env(safe-area-inset-bottom,0px))}
+#crH .hw{max-width:560px;margin:0 auto}
+#crH .hh{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}#crH h3{margin:0;font-size:1.15rem}
+#crH .cbtn{background:none;border:0;color:var(--ac);font-weight:700;font-size:.95rem;padding:4px 6px;width:auto;box-shadow:none}
+#crH .hf{display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:6px;margin-bottom:8px}#crH .hf select,#crH #hQ{width:100%;min-width:0;padding:8px 6px;font-size:.85rem}
+#crH #hS{margin:10px 2px 4px;color:var(--mu);font-size:.9rem}
+#crH .hm{display:flex;justify-content:space-between;margin:14px 2px 2px;font-weight:700;font-size:.9rem;color:var(--ac)}
+#crH .hr{display:flex;align-items:center;gap:10px;padding:9px 10px;margin-top:6px;background:var(--card);border:1px solid var(--bd);border-radius:16px;cursor:pointer}
+#crH .hr .ic{width:34px;height:34px;border-radius:11px;background:var(--alt);display:flex;align-items:center;justify-content:center;flex:none}
+#crH .hr .tx{flex:1;min-width:0}#crH .hr .tx small{display:block;color:var(--mu);font-size:.74rem}
+#crH .hx{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:16px}
 #v-car .hr .ic{width:34px;height:34px;border-radius:11px;background:var(--alt);display:flex;align-items:center;justify-content:center;flex:none}
 #v-car .hr .tx{flex:1;min-width:0}
 #v-car .hr .tx small{display:block;color:var(--mu);font-size:.74rem}
@@ -584,6 +595,21 @@ window.pdfGot=function(tx){const o=parsePdf(tx);if(!tx||tx.trim().length<20){toa
    ["xl/styles.xml",H+'<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><numFmts count="1"><numFmt numFmtId="164" formatCode="#,##0.00"/></numFmts><fonts count="2"><font><sz val="11"/><name val="Arial"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Arial"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF0284C7"/></patternFill></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="3"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"/><xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/></cellXfs></styleSheet>'],
    ["xl/worksheets/sheet1.xml",sheet(R1,[16,7,10,11,7,13,15,18,13,11,14,11])],
    ["xl/worksheets/sheet2.xml",sheet(R2,[18,14,16])]])};
+ window.xlsxBook=function(S){const H='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>',n=S.length;
+  const sh=(rows,widths)=>{let x='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols>'+widths.map((w,i)=>'<col min="'+(i+1)+'" max="'+(i+1)+'" width="'+w+'" customWidth="1"/>').join("")+'</cols><sheetData>';
+   rows.forEach((r,ri)=>{x+='<row r="'+(ri+1)+'">';r.forEach((v,ci)=>{if(v===null||v===undefined||v==="")return;const ref=col(ci)+(ri+1);
+    if(typeof v==="object")x+='<c r="'+ref+'" s="3"><v>'+v.i+'</v></c>';
+    else if(typeof v==="number")x+='<c r="'+ref+'"'+(ri===0?' s="1"':' s="2"')+'><v>'+v+'</v></c>';
+    else x+='<c r="'+ref+'"'+(ri===0?' s="1"':"")+' t="inlineStr"><is><t>'+X(v)+'</t></is></c>'});x+='</row>'});return x+'</sheetData></worksheet>'};
+  const files=[["[Content_Types].xml",H+'<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>'+S.map((s,i)=>'<Override PartName="/xl/worksheets/sheet'+(i+1)+'.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>').join("")+'<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>'],
+   ["_rels/.rels",H+'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>'],
+   ["xl/workbook.xml",H+'<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>'+S.map((s,i)=>'<sheet name="'+X(s.n)+'" sheetId="'+(i+1)+'" r:id="rId'+(i+1)+'"/>').join("")+'</sheets></workbook>'],
+   ["xl/_rels/workbook.xml.rels",H+'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'+S.map((s,i)=>'<Relationship Id="rId'+(i+1)+'" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet'+(i+1)+'.xml"/>').join("")+'<Relationship Id="rId'+(n+1)+'" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>'],
+   ["xl/styles.xml",H+'<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><numFmts count="1"><numFmt numFmtId="164" formatCode="#,##0.00"/></numFmts><fonts count="2"><font><sz val="11"/><name val="Arial"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Arial"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF0284C7"/></patternFill></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="4"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"/><xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="3" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/></cellXfs></styleSheet>']];
+  S.forEach((s,i)=>files.push(["xl/worksheets/sheet"+(i+1)+".xml",sh(s.rows,s.w)]));return zip(files)};
+ window.xlsxShare=function(u,n){const h=window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers.fis;
+  if(h){h.postMessage({cmd:"share",data:JSON.stringify({name:n,b64:b64(u)})});return}
+  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([u],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"}));a.download=n;document.body.appendChild(a);a.click();a.remove();toast("Excel indirildi")};
  const b64=u=>{let s="";for(let i=0;i<u.length;i+=0x8000)s+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));return btoa(s)};
  $("xlb").onclick=()=>{const u=window.buildXlsx(),n="Faturalar_"+new Date().toISOString().slice(0,10)+".xlsx",h=window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers.fis;
   if(h){h.postMessage({cmd:"share",data:JSON.stringify({name:n,b64:b64(u)})});return}
@@ -998,12 +1024,13 @@ function carRender(){const el=$("v-car");if(!el)return;const c=carLoad(),ph=carP
  const H=[];fu.forEach(r=>H.push({d:fkey(r),ic:TY[RT(r)].e,t:TY[RT(r)].ad,s:(r.m3?f(r.m3,1)+" "+TY[RT(r)].u:"")+(r.km?" · "+r.km.toLocaleString("tr-TR")+" km":""),tl:r.tl,a:"f"+r.id}));
  c.exp.forEach(e=>H.push({d:e.d,ic:CATS[e.cat]?CATS[e.cat][0]:"📦",t:CATS[e.cat]?CATS[e.cat][1]:"Gider",s:e.note||"",tl:e.tl,a:"e"+e.id}));
  H.sort((a,b)=>a.d<b.d?1:a.d>b.d?-1:0);
- const hist=`<div class="cc"><h3><span>🕘 Son hareketler</span></h3>${H.slice(0,10).map((h,i)=>`<div class="hr${i?"":" f"}" data-a="${h.a}"><div class="ic">${h.ic}</div><div class="tx"><b>${h.t}</b><small>${dFmt(h.d)}${h.s?" · "+h.s:""}</small></div><b>${f(h.tl,0)} ₺</b></div>`).join("")||'<div style="color:var(--mu);font-size:.9rem">Henüz kayıt yok. Yakıt ya da gider ekle.</div>'}</div>`;
+ const hist=`<div class="cc"><h3><span>🕘 Son hareketler</span><button class="cbtn" id="crAll">Tümünü gör ›</button></h3>${H.slice(0,10).map((h,i)=>`<div class="hr${i?"":" f"}" data-a="${h.a}"><div class="ic">${h.ic}</div><div class="tx"><b>${h.t}</b><small>${dFmt(h.d)}${h.s?" · "+h.s:""}</small></div><b>${f(h.tl,0)} ₺</b></div>`).join("")||'<div style="color:var(--mu);font-size:.9rem">Henüz kayıt yok. Yakıt ya da gider ekle.</div>'}</div>`;
  const rem=`<label style="display:flex;align-items:center;gap:8px;font-size:.85rem;color:var(--mu);margin:0 4px 14px"><input type="checkbox" id="crRm" ${c.rem!==false?"checked":""} style="width:18px;height:18px;margin:0"> Muayene, sigorta, kasko ve bakım zamanı gelmeden bildirim gönder</label>`;
  el.innerHTML=hero+`<div class="cc bl">${B}</div>`+rem+park+trip+due+fcard+dcard+hist+`<button class="btn o" id="crIm" style="margin:2px 0 14px">📥 Excel'den içe aktar (OtoTakip)</button>`;
+ if($("crH"))histRender();
  const on=(i,fn)=>{const x=$(i);if(x)x.onclick=fn};
  on("crEd",carEditSheet);on("carOd",()=>carSheet("Gösterge km",`<label>Aracın kilometre saati</label><input type="number" inputmode="numeric" id="crKm" value="${Math.round(carKm())}">`,()=>{const v=Math.round(parseFloat($("crKm").value));if(!(v>0))return false;carLoad().km=v;tripRebase(v);carSave()}));
- on("crFa",carFuelAdd);on("crIm",carImportPick);on("crEa",()=>carExpSheet());on("crPk",parkNow);on("crGo",parkGo);on("crMp",mapSheet);
+ on("crAll",histOpen);on("crFa",carFuelAdd);on("crIm",carImportPick);on("crEa",()=>carExpSheet());on("crPk",parkNow);on("crGo",parkGo);on("crMp",mapSheet);
  on("crLm",()=>carSheet("Aylık yakıt limiti",`<label>Limit (₺) — boş bırakırsan kaldırılır</label><input type="number" inputmode="numeric" id="crLi" value="${lim||""}">`,()=>{carLoad().lim=Math.max(0,Math.round(parseFloat($("crLi").value))||0);carSave()}));
  const rm=$("crRm");if(rm)rm.onchange=()=>{carLoad().rem=rm.checked;carSave()};
  el.querySelectorAll("[data-b]").forEach(b=>b.onclick=()=>carBelge(b.dataset.b));
@@ -1020,6 +1047,60 @@ function addM(s,n){const d=new Date(s+"T00:00:00"),g=d.getDate();d.setDate(1);d.
 function carDue(){const c=carLoad(),m={},km=Math.round(carKm());
  c.exp.forEach(e=>{if(!(e.nm>0||e.nk>0))return;const k=e.cat+"|"+(e.note||"").trim().toLowerCase();if(!m[k]||m[k].d<e.d||(m[k].d===e.d&&e.id>m[k].id))m[k]=e});
  return Object.values(m).map(e=>{const due=e.nm>0?addM(e.d,e.nm):null,left=due?dLeft(due):null,dk=e.nk>0&&e.km>0?e.km+e.nk:null,kl=dk?dk-km:null;return{e,due,left,dk,kl}}).sort((a,b)=>{const x=a.left===null?1e9:a.left,y=b.left===null?1e9:b.left;return x-y})}
+// ===== Araç: tüm hareketler, filtre ve dışa aktarma =====
+const AYL=["Ocak","Şubat","Mart","Nisan","Mayıs","Haziran","Temmuz","Ağustos","Eylül","Ekim","Kasım","Aralık"];
+let HF={k:"all",y:"all",m:"all",q:""};
+function carAll(){const c=carLoad(),A=[];
+ fuelRecs().forEach(r=>{const T=TY[RT(r)];A.push({d:fkey(r),k:"yakit",ic:T.e,t:T.ad,cat:"Yakıt",s:"",lt:+r.m3||0,u:T.u,km:r.km||0,tl:+r.tl||0,a:"f"+r.id})});
+ c.exp.forEach(e=>{const ct=CATS[e.cat]||CATS.diger;A.push({d:e.d,k:e.cat,ic:ct[0],t:ct[1],cat:ct[1],s:e.note||"",lt:0,u:"",km:e.km||0,tl:+e.tl||0,a:"e"+e.id,nm:e.nm,nk:e.nk})});
+ return A.sort((a,b)=>a.d<b.d?1:a.d>b.d?-1:0)}
+function histFilt(){const q=HF.q.trim().toLowerCase();return carAll().filter(x=>(HF.k==="all"||x.k===HF.k)&&(HF.y==="all"||x.d.slice(0,4)===HF.y)&&(HF.m==="all"||x.d.slice(5,7)===HF.m)&&(!q||(x.t+" "+x.s).toLowerCase().includes(q)))}
+function ago(d){const n=-dLeft(d);if(n<=0)return"bugün";if(n<30)return n+" gün önce";if(n<365)return Math.round(n/30)+" ay önce";const y=Math.floor(n/365),m=Math.round((n-y*365)/30);return y+" yıl"+(m?" "+m+" ay":"")+" önce"}
+function histOpen(){let o=$("crH");if(o)o.remove();o=document.createElement("div");o.id="crH";
+ const ys=[...new Set(carAll().map(x=>x.d.slice(0,4)))].sort().reverse(),ks=[["all","Tüm türler"],["yakit","⛽ Yakıt"],...Object.keys(CATS).map(k=>[k,CATS[k][0]+" "+CATS[k][1]])];
+ const op=(a,v)=>a.map(([x,t])=>`<option value="${x}" ${x===v?"selected":""}>${t}</option>`).join("");
+ o.innerHTML=`<div class="hw"><div class="hh"><h3>🕘 Tüm hareketler</h3><button class="cbtn" id="hX">Kapat</button></div>
+ <div class="hf"><select id="hK">${op(ks,HF.k)}</select><select id="hY">${op([["all","Tüm yıllar"],...ys.map(y=>[y,y])],HF.y)}</select><select id="hM">${op([["all","Tüm aylar"],...AYL.map((a,i)=>[String(i+1).padStart(2,"0"),a])],HF.m)}</select></div>
+ <input id="hQ" placeholder="Ara: yağ, lastik, Bosch…" value="${esc(HF.q)}"><div id="hS"></div><div id="hL"></div>
+ <div class="hx"><button class="btn p" id="hXl">📊 Excel (ay ay)</button><button class="btn p" id="hPd">📄 PDF</button></div></div>`;
+ document.body.appendChild(o);
+ $("hX").onclick=()=>o.remove();
+ [["hK","k"],["hY","y"],["hM","m"]].forEach(([i,k])=>$(i).onchange=()=>{HF[k]=$(i).value;histRender()});
+ $("hQ").oninput=()=>{HF.q=$("hQ").value;histRender()};
+ $("hXl").onclick=()=>histXlsx();$("hPd").onclick=()=>histPdf();histRender()}
+function histRender(){const L=$("hL");if(!L)return;const A=histFilt(),tot=A.reduce((s,x)=>s+x.tl,0),M={};A.forEach(x=>{const k=x.d.slice(0,7);M[k]=(M[k]||0)+x.tl});
+ $("hS").innerHTML=`<b>${A.length}</b> kayıt · Toplam <b>${f(tot,0)} ₺</b>`;let h="",cur="";
+ A.forEach(x=>{const ym=x.d.slice(0,7);if(ym!==cur){cur=ym;h+=`<div class="hm"><span>${AYL[+ym.slice(5)-1]} ${ym.slice(0,4)}</span><span>${f(M[ym],0)} ₺</span></div>`}
+  const det=x.k==="yakit"?[x.lt?f(x.lt,1)+" "+x.u:"",x.km?x.km.toLocaleString("tr-TR")+" km":""]:[x.s,x.km?x.km.toLocaleString("tr-TR")+" km":"",ago(x.d),x.nm?"🔔 "+x.nm+" ay":x.nk?"🔔 "+x.nk.toLocaleString("tr-TR")+" km":""];
+  h+=`<div class="hr" data-h="${x.a}"><div class="ic">${x.ic}</div><div class="tx"><b>${x.t}</b><small>${dFmt(x.d)}${det.filter(Boolean).map(z=>" · "+esc(z)).join("")}</small></div><b>${f(x.tl,0)} ₺</b></div>`});
+ L.innerHTML=h||'<div style="text-align:center;color:var(--mu);padding:30px 0">Kayıt yok</div>';
+ L.querySelectorAll("[data-h]").forEach(b=>b.onclick=()=>{const a=b.dataset.h;if(a[0]==="e"){const e=carLoad().exp.find(x=>String(x.id)===a.slice(1));if(e)carExpSheet(e)}else{const r=recs.find(x=>String(x.id)===a.slice(1));if(r){$("crH").remove();editRec(r.id);carBack=true}}})}
+function histRows(){return histFilt().slice().sort((a,b)=>a.d<b.d?1:a.d>b.d?-1:0)}
+function histName(x){const n=(carLoad().name||"Arac").replace(/[^A-Za-z0-9ÇçĞğİıÖöŞşÜü]+/g,"_");return n+"_"+new Date().toISOString().slice(0,10)+x}
+function histXlsx(){const A=histRows();if(!A.length){toast("Kayıt yok");return}
+ const dmy=d=>d.slice(8,10)+"."+d.slice(5,7)+"."+d.slice(0,4),R1=[["Tarih","Ay","Kategori","Tür","Açıklama","Litre","Km","Tutar (₺)"]];
+ A.forEach(x=>R1.push([dmy(x.d),AYL[+x.d.slice(5,7)-1]+" "+x.d.slice(0,4),x.cat,x.t,x.s,x.lt?x.lt:null,x.km?{i:x.km}:null,+x.tl.toFixed(2)]));
+ const cats=Object.keys(CATS).filter(k=>A.some(x=>x.k===k)),M={};A.forEach(x=>{const m=x.d.slice(0,7),o=M[m]=M[m]||{y:0,l:0,t:0,c:{}};o.t+=x.tl;if(x.k==="yakit"){o.y+=x.tl;o.l+=x.lt}else o.c[x.k]=(o.c[x.k]||0)+x.tl});
+ const tr=(TR.gecmis||[]),R2=[["Ay","Yakıt (₺)",...cats.map(k=>CATS[k][1]+" (₺)"),"Toplam (₺)","Alınan yakıt (L)","Yolculuk km"]],sum=[0,...cats.map(()=>0),0,0,0];
+ Object.keys(M).sort().reverse().forEach(m=>{const o=M[m],km=tr.filter(z=>{const d=new Date(z.b*1e3);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")===m}).reduce((q,z)=>q+z.m,0)/1000;
+  const row=[AYL[+m.slice(5)-1]+" "+m.slice(0,4),+o.y.toFixed(2),...cats.map(k=>+(o.c[k]||0).toFixed(2)),+o.t.toFixed(2),+o.l.toFixed(1),+km.toFixed(1)];R2.push(row);row.slice(1).forEach((v,i)=>sum[i]+=v)});
+ R2.push(["Genel toplam",...sum.map(v=>+v.toFixed(2))]);
+ const S=[{n:"Hareketler",rows:R1,w:[12,16,16,14,34,9,11,13]},{n:"Aylık özet",rows:R2,w:[18,13,...cats.map(()=>15),13,15,13]}];
+ if(tr.length){const R3=[["Tarih","Başlangıç","Bitiş","Süre (dk)","Km"]],hm=t=>{const d=new Date(t*1e3);return String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0")};
+  tr.slice().sort((a,b)=>b.b-a.b).forEach(z=>{const d=new Date(z.b*1e3);R3.push([dstr(d).split("-").reverse().join("."),hm(z.b),hm(z.s),Math.max(1,Math.round((z.s-z.b)/60)),+(z.m/1000).toFixed(1)])});S.push({n:"Yolculuklar",rows:R3,w:[12,11,11,11,10]})}
+ window.xlsxShare(window.xlsxBook(S),histName(".xlsx"))}
+function histPdf(){const A=histRows();if(!A.length){toast("Kayıt yok");return}
+ const dmy=d=>d.slice(8,10)+"."+d.slice(5,7)+"."+d.slice(0,4),cut=(t,n)=>t.length>n?t.slice(0,n-1)+"…":t,by={};
+ A.forEach(x=>{const m=x.d.slice(0,7);(by[m]=by[m]||[]).push(x)});let rows=[],tot=0;
+ Object.keys(by).sort().reverse().forEach(m=>{const L=by[m],mt=L.reduce((q,x)=>q+x.tl,0);tot+=mt;
+  rows.push(["▶ "+AYL[+m.slice(5)-1]+" "+m.slice(0,4),"",L.length+" kayıt","","Toplam "+f(mt,2)]);
+  L.forEach(x=>rows.push([dmy(x.d),x.t,cut((x.k==="yakit"?(x.lt?f(x.lt,1)+" "+x.u:""):x.s),48),x.km?x.km.toLocaleString("tr-TR"):"",f(x.tl,2)]))});
+ const cs={};A.forEach(x=>{cs[x.cat]=(cs[x.cat]||0)+x.tl});
+ const sum=Object.keys(cs).map(k=>k+": "+f(cs[k],0)+" ₺").join("   ·   "),c=carLoad(),
+  head=["Tarih","Tür","Açıklama","Km","Tutar (₺)"],sub=(c.name||"Araç")+(c.plate?" · "+c.plate:"")+" · "+new Date().toLocaleDateString("tr-TR")+" · "+A.length+" kayıt · Toplam "+f(tot,2)+" ₺",n=histName(".pdf"),h=window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers.fis;
+ if(h){h.postMessage({cmd:"pdf",data:JSON.stringify({name:n,title:"Araç Hareketleri",sub,head,rows,sum,w:[0.14,0.17,0.38,0.13,0.18]})});return}
+ const w=window.open("","_blank");if(!w){toast("Açılır pencere engellendi");return}
+ w.document.write('<meta charset="utf-8"><title>'+n+'</title><style>body{font:12px Arial;margin:20px}table{border-collapse:collapse;width:100%}th{background:#0284c7;color:#fff;text-align:left}td,th{padding:5px 8px;border-bottom:1px solid #ddd}</style><h2>Araç Hareketleri</h2><p>'+esc(sub)+'</p><p>'+esc(sum)+'</p><table><tr>'+head.map(x=>"<th>"+x+"</th>").join("")+"</tr>"+rows.map(r=>"<tr>"+r.map(x=>"<td>"+esc(x)+"</td>").join("")+"</tr>").join("")+"</table>");w.document.close();w.focus();setTimeout(()=>w.print(),300)}
 function carExpSheet(e){const c=carLoad(),isN=!e;e=e||{d:today(),cat:"bakim",tl:"",note:"",km:""};
  carSheet(isN?"Gider ekle":"Gideri düzenle",`<label>Tür</label><select id="crC">${Object.keys(CATS).map(k=>`<option value="${k}" ${k===e.cat?"selected":""}>${CATS[k][0]} ${CATS[k][1]}</option>`).join("")}</select><label>Tutar (₺)</label><input type="number" inputmode="decimal" id="crT" value="${e.tl}"><label>Tarih</label><input type="date" id="crD" value="${e.d}"><label>Not (isteğe bağlı)</label><input id="crN" value="${(e.note||"").replace(/"/g,"&quot;")}" placeholder="Örn: yağ değişimi"><div style="margin-top:10px;padding:10px;border-radius:12px;background:rgba(128,128,128,.12)"><b style="font-size:.85rem">🔔 Bir sonraki için hatırlat</b><label>Kaç ay sonra</label><input type="number" inputmode="numeric" id="crM" value="${e.nm||""}" placeholder="Örn: 12"><label>veya kaç km sonra</label><input type="number" inputmode="numeric" id="crK" value="${e.nk||""}" placeholder="Örn: 10000"><div style="font-size:.78rem;color:var(--mu);margin-top:6px">Süre dolmadan bildirim gelir. Km için şimdiki gösterge km'si baz alınır, kalan km Araç sekmesinde görünür.</div></div>`,()=>{const t=parseFloat($("crT").value);if(!(t>0)){toast("Tutar gir");return false}const nm=Math.max(0,Math.round(parseFloat($("crM").value))||0),nk=Math.max(0,Math.round(parseFloat($("crK").value))||0),o={id:e.id||Date.now(),d:$("crD").value||today(),cat:$("crC").value,tl:t,note:$("crN").value.trim(),nm:nm,nk:nk,km:e.km||Math.round(carKm())||0};if(isN)c.exp.push(o);else Object.assign(e,o);carSave()},isN?null:()=>{c.exp=c.exp.filter(x=>x!==e);carSave()})}
 function carFuelAdd(){let k="benzin";try{const q=localStorage.getItem("dg_fuel");if(TY[q]&&TY[q].fuel)k=q}catch(e){}
