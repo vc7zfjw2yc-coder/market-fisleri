@@ -15,7 +15,7 @@ final class Yolculuk: NSObject, CLLocationManagerDelegate {
     var bildir: (() -> Void)?
     var parkHazir: (() -> Void)?
     private var tek: (([String: Any]) -> Void)?
-    private let bekle: Double = 150           // CarPlay kopunca yolculuğu bitirmeden önce beklenecek süre (sn)
+    private let bekle: Double = 30           // CarPlay kopunca yolculuğu bitirmeden önce beklenecek süre (sn)
     private var zamanlayici: Timer?
     private var parkAday: [String: Any]?      // bağlantı koptuğu andaki konum (park yeri adayı)
 
