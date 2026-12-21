@@ -20,9 +20,12 @@ struct YolculukBitirIntent: AppIntent {
     static var description = IntentDescription("Yolculuğu bitirir, km'yi kaydeder ve park yerini işaretler.")
     static var openAppWhenRun: Bool = false
 
+    @Parameter(title: "Hemen bitir", description: "Kapalıysa bağlantı kopunca 2,5 dakika bekler; geri gelirse yolculuk devam eder.", default: false)
+    var hemen: Bool
+
     func perform() async throws -> some IntentResult {
-        await MainActor.run { Yolculuk.ortak.bitir() }
-        try? await Task.sleep(nanoseconds: 4_000_000_000)   // park konumu alınana kadar süreç canlı kalsın
+        await MainActor.run { if hemen { Yolculuk.ortak.bitir() } else { Yolculuk.ortak.bitirIste() } }
+        try? await Task.sleep(nanoseconds: 4_000_000_000)   // konum alınana kadar süreç canlı kalsın
         return .result()
     }
 }

@@ -14,6 +14,11 @@ final class Yolculuk: NSObject, CLLocationManagerDelegate {
     var bildir: (() -> Void)?
     var parkHazir: (() -> Void)?
     private var tek: (([String: Any]) -> Void)?
+    private let bekle: Double = 150           // CarPlay kopunca yolculuğu bitirmeden önce beklenecek süre (sn)
+    private var zamanlayici: Timer?
+    private var parkAday: [String: Any]?      // bağlantı koptuğu andaki konum (park yeri adayı)
+
+    var bitisBekliyor: Bool { ud.double(forKey: "trip_bitis_iste") > 0 }
 
     var parkBekleyen: [String: Any]? { ud.dictionary(forKey: "park_bekleyen") }
     func parkTemizle() { ud.removeObject(forKey: "park_bekleyen") }
@@ -30,10 +35,10 @@ final class Yolculuk: NSObject, CLLocationManagerDelegate {
     var rotalar: [String: [Double]] { (ud.dictionary(forKey: "trip_rotalar") as? [String: [Double]]) ?? [:] }
     func rotaBul(_ b: Double) -> [Double]? { rotalar[String(Int(b))] }
 
-    private func kaydet() {
+    private func kaydet(bitis: Double) {
         guard yolc >= 100 else { return }   // 100 m'den kısa yolculukları kaydetme
         var g = gecmis
-        g.append(["b": basla, "s": Date().timeIntervalSince1970, "m": yolc])
+        g.append(["b": basla, "s": bitis, "m": yolc])
         if g.count > 300 { g.removeFirst(g.count - 300) }
         ud.set(g, forKey: "trip_gecmis")
         var rr = rotalar
@@ -58,7 +63,7 @@ final class Yolculuk: NSObject, CLLocationManagerDelegate {
         yon.distanceFilter = 15
         yon.activityType = .automotiveNavigation
         yon.pausesLocationUpdatesAutomatically = false
-        if aktif { rota = (ud.array(forKey: "trip_rota_aktif") as? [Double]) ?? []; surdur() }
+        if aktif { rota = (ud.array(forKey: "trip_rota_aktif") as? [Double]) ?? []; surdur(); if bitisBekliyor { planla() } }
     }
 
     private func surdur() {
@@ -69,7 +74,14 @@ final class Yolculuk: NSObject, CLLocationManagerDelegate {
     }
 
     func baslat() {
-        if aktif { bildir?(); return }
+        if aktif {
+            if bitisBekliyor { bitisIptal(); canli() }   // bağlantı geri geldi: aynı yolculuk devam
+            bildir?()
+            return
+        }
+        ud.set(0.0, forKey: "trip_hizli")
+        ud.set(0.0, forKey: "trip_hizli_t")
+        parkAday = nil
         ud.set(true, forKey: "trip_aktif")
         ud.set(0.0, forKey: "trip_yolc")
         ud.set(Date().timeIntervalSince1970, forKey: "trip_basla")
@@ -83,30 +95,87 @@ final class Yolculuk: NSObject, CLLocationManagerDelegate {
         bildir?()
     }
 
+    /// CarPlay bağlantısı koptu: hemen bitirmez, bekler. Bağlantı dönerse yolculuk devam eder, dönmezse biter.
+    func bitirIste() {
+        guard aktif else { bildir?(); return }
+        if bitisBekliyor { return }
+        ud.set(Date().timeIntervalSince1970, forKey: "trip_bitis_iste")
+        ud.set(yolc, forKey: "trip_bitis_yolc")
+        parkAday = nil
+        konumAl { [weak self] d in if d["hata"] == nil { self?.parkAday = d } }   // park yeri: bağlantının koptuğu an
+        planla()
+        bildir?()
+    }
+
+    private func planla() {
+        zamanlayici?.invalidate()
+        let t = ud.double(forKey: "trip_bitis_iste")
+        let kalan = max(1, t + bekle - Date().timeIntervalSince1970)
+        zamanlayici = Timer.scheduledTimer(withTimeInterval: kalan, repeats: false) { [weak self] _ in self?.bitisKontrol() }
+    }
+
+    private func bitisIptal() {
+        ud.removeObject(forKey: "trip_bitis_iste")
+        ud.removeObject(forKey: "trip_bitis_yolc")
+        zamanlayici?.invalidate()
+        zamanlayici = nil
+    }
+
+    /// Bekleme süresi dolduysa yolculuğu bitirir (yürüyüş mesafesi sayılmaz)
+    func bitisKontrol() {
+        let t = ud.double(forKey: "trip_bitis_iste")
+        guard aktif, t > 0, Date().timeIntervalSince1970 - t >= bekle - 1 else { return }
+        let eski = yolc
+        let y = min(eski, max(ud.double(forKey: "trip_bitis_yolc"), ud.double(forKey: "trip_hizli")))
+        ud.set(y, forKey: "trip_yolc")
+        ud.set(max(0, toplam - (eski - y)), forKey: "trip_toplam")
+        bitir()
+    }
+
     func bitir() {
         guard aktif else { bildir?(); return }
+        let bitisT = bitisBekliyor ? max(ud.double(forKey: "trip_bitis_iste"), ud.double(forKey: "trip_hizli_t")) : Date().timeIntervalSince1970
+        bitisIptal()
         ud.set(false, forKey: "trip_aktif")
+        let sonNokta = son
         son = nil
-        kaydet()
-        let km = yolc * carpan / 1000
-        UNUserNotificationCenter.current().removeDeliveredNotifications(withIdentifiers: ["trip-canli"])
-        UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: ["trip-canli"])
-        haber("🏁 Yolculuk bitti", String(format: "Bu yolculuk %.1f km", km).replacingOccurrences(of: ".", with: ","))
-        bildir?()
-        // Park yerini al (konum açık kalır, alınınca kapanır); uygulama kapalıysa sonraki açılışta JS'e iletilir
         var bg = UIBackgroundTaskIdentifier.invalid
         bg = UIApplication.shared.beginBackgroundTask { UIApplication.shared.endBackgroundTask(bg) }
-        konumAl { [weak self] d in
-            guard let self = self else { return }
+        var bitti = false
+        let tamamla: ([String: Any]?) -> Void = { [weak self] d in
+            guard let self = self, !bitti else { return }
+            bitti = true
             self.yon.stopUpdatingLocation()
             self.yon.allowsBackgroundLocationUpdates = false
-            if d["hata"] == nil {
+            if let d = d, let la = d["lat"] as? Double, let lo = d["lon"] as? Double {
+                // son GPS noktası ile duruş yeri arasındaki boşluğu mesafeye ekle
+                if let s = sonNokta {
+                    let g = CLLocation(latitude: la, longitude: lo).distance(from: s)
+                    if g > 20 && g < 1500 {
+                        self.ud.set(self.yolc + g, forKey: "trip_yolc")
+                        self.ud.set(self.toplam + g, forKey: "trip_toplam")
+                        self.rota += [la, lo]
+                    }
+                }
                 var x = d
-                x["t"] = Date().timeIntervalSince1970
+                x["t"] = bitisT
                 self.ud.set(x, forKey: "park_bekleyen")
-                self.parkHazir?()
             }
+            self.parkAday = nil
+            self.kaydet(bitis: bitisT)
+            let km = self.yolc * self.carpan / 1000
+            UNUserNotificationCenter.current().removeDeliveredNotifications(withIdentifiers: ["trip-canli"])
+            UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: ["trip-canli"])
+            self.haber("🏁 Yolculuk bitti", String(format: "Bu yolculuk %.1f km", km).replacingOccurrences(of: ".", with: ","))
+            self.bildir?()
+            self.parkHazir?()
             if bg != .invalid { UIApplication.shared.endBackgroundTask(bg) }
+        }
+        if let d = parkAday {
+            tamamla(d)
+        } else {
+            konumAl { d in tamamla(d["hata"] == nil ? d : nil) }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 12) { tamamla(nil) }
         }
     }
 
@@ -142,6 +211,7 @@ final class Yolculuk: NSObject, CLLocationManagerDelegate {
                 if dt > 0 && d > 0 && d / dt < 70 {   // saniyede 70 m (252 km/s) üstü sıçramaları at
                     ud.set(ud.double(forKey: "trip_toplam") + d, forKey: "trip_toplam")
                     ud.set(ud.double(forKey: "trip_yolc") + d, forKey: "trip_yolc")
+                    if l.speed >= 3 { ud.set(yolc, forKey: "trip_hizli"); ud.set(l.timestamp.timeIntervalSince1970, forKey: "trip_hizli_t") }
                 }
             }
             son = l
@@ -157,6 +227,7 @@ final class Yolculuk: NSObject, CLLocationManagerDelegate {
             }
         }
         if yolc - sonBildirim >= 200 { canli() }
+        if bitisBekliyor { bitisKontrol() }
         bildir?()
     }
 
