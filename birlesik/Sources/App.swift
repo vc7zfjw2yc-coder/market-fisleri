@@ -290,7 +290,7 @@ class AnaViewController: UIViewController, WKUIDelegate, WKScriptMessageHandler 
 
     func rotaGoster(_ b: Double) {
         let anahtar = String(Int(b))
-        Rota.ciz(Yolculuk.ortak.rotaBul(b) ?? []) { [weak self] img, pix in
+        Rota.ciz(Yolculuk.ortak.rotaBul(b) ?? [], Yolculuk.ortak.zamanBul(b) ?? []) { [weak self] img, pix in
             let p = Yolculuk.ortak.rotaBul(b) ?? []
             let uc = p.count >= 4 ? "[\(p[0]),\(p[1]),\(p[p.count - 2]),\(p[p.count - 1])]" : "null"
             let js = img != nil ? "window.rotaSonuc&&window.rotaSonuc('\(anahtar)','\(img!)',\(uc),\(pix ?? "null"))" : "window.rotaSonuc&&window.rotaSonuc('\(anahtar)',null)"

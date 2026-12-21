@@ -9,6 +9,7 @@ final class Yolculuk: NSObject, CLLocationManagerDelegate {
     private let ud = UserDefaults.standard
     private var son: CLLocation?
     private var rota: [Double] = []         // lat, lon, lat, lon ... (30 m aralıklı)
+    private var rotaT: [Double] = []        // her rota noktasının zamanı (epoch sn)
     private var sonRota: CLLocation?
     private var sonBildirim: Double = 0   // canlı km bildiriminin son güncellendiği mesafe (m)
     var bildir: (() -> Void)?
@@ -34,6 +35,8 @@ final class Yolculuk: NSObject, CLLocationManagerDelegate {
 
     var rotalar: [String: [Double]] { (ud.dictionary(forKey: "trip_rotalar") as? [String: [Double]]) ?? [:] }
     func rotaBul(_ b: Double) -> [Double]? { rotalar[String(Int(b))] }
+    var rotaZamanlar: [String: [Double]] { (ud.dictionary(forKey: "trip_rotazaman") as? [String: [Double]]) ?? [:] }
+    func zamanBul(_ b: Double) -> [Double]? { rotaZamanlar[String(Int(b))] }
 
     private func kaydet(bitis: Double) {
         guard yolc >= 100 else { return }   // 100 m'den kısa yolculukları kaydetme
@@ -45,7 +48,11 @@ final class Yolculuk: NSObject, CLLocationManagerDelegate {
         rr[String(Int(basla))] = rota
         let anahtar = Set(g.map { String(Int($0["b"] ?? 0)) })
         ud.set(rr.filter { anahtar.contains($0.key) }, forKey: "trip_rotalar")
+        var zz = rotaZamanlar
+        zz[String(Int(basla))] = rotaT
+        ud.set(zz.filter { anahtar.contains($0.key) }, forKey: "trip_rotazaman")
         ud.removeObject(forKey: "trip_rota_aktif")
+        ud.removeObject(forKey: "trip_rota_t_aktif")
     }
 
     func sil(_ b: Double) {
@@ -53,6 +60,9 @@ final class Yolculuk: NSObject, CLLocationManagerDelegate {
         var rr = rotalar
         rr.removeValue(forKey: String(Int(b)))
         ud.set(rr, forKey: "trip_rotalar")
+        var zz = rotaZamanlar
+        zz.removeValue(forKey: String(Int(b)))
+        ud.set(zz, forKey: "trip_rotazaman")
         bildir?()
     }
 
@@ -63,7 +73,7 @@ final class Yolculuk: NSObject, CLLocationManagerDelegate {
         yon.distanceFilter = 15
         yon.activityType = .automotiveNavigation
         yon.pausesLocationUpdatesAutomatically = false
-        if aktif { rota = (ud.array(forKey: "trip_rota_aktif") as? [Double]) ?? []; surdur(); if bitisBekliyor { planla() } }
+        if aktif { rota = (ud.array(forKey: "trip_rota_aktif") as? [Double]) ?? []; rotaT = (ud.array(forKey: "trip_rota_t_aktif") as? [Double]) ?? []; surdur(); if bitisBekliyor { planla() } }
     }
 
     private func surdur() {
@@ -88,8 +98,10 @@ final class Yolculuk: NSObject, CLLocationManagerDelegate {
         son = nil
         sonBildirim = 0
         rota = []
+        rotaT = []
         sonRota = nil
         ud.removeObject(forKey: "trip_rota_aktif")
+        ud.removeObject(forKey: "trip_rota_t_aktif")
         surdur()
         canli()
         bildir?()
@@ -155,6 +167,7 @@ final class Yolculuk: NSObject, CLLocationManagerDelegate {
                         self.ud.set(self.yolc + g, forKey: "trip_yolc")
                         self.ud.set(self.toplam + g, forKey: "trip_toplam")
                         self.rota += [la, lo]
+                        self.rotaT.append(bitisT)
                     }
                 }
                 var x = d
@@ -217,13 +230,18 @@ final class Yolculuk: NSObject, CLLocationManagerDelegate {
             son = l
             if sonRota == nil || l.distance(from: sonRota!) >= 30 {
                 rota += [l.coordinate.latitude, l.coordinate.longitude]
+                rotaT.append(l.timestamp.timeIntervalSince1970)
                 sonRota = l
                 if rota.count > 6000 {
                     var y: [Double] = []
                     for i in stride(from: 0, to: rota.count - 1, by: 4) { y += [rota[i], rota[i + 1]] }
                     rota = y
+                    var yt: [Double] = []
+                    for i in stride(from: 0, to: rotaT.count, by: 2) { yt.append(rotaT[i]) }
+                    rotaT = yt
                 }
                 ud.set(rota, forKey: "trip_rota_aktif")
+                ud.set(rotaT, forKey: "trip_rota_t_aktif")
             }
         }
         if yolc - sonBildirim >= 200 { canli() }
