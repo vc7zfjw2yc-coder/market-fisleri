@@ -33,7 +33,8 @@ enum Rota {
             if zaman.count == n, let t0 = zaman.first {
                 zk = ",\"t0\":\(Int(t0)),\"t\":[" + idx.map { String(format: "%.1f", zaman[$0] - t0) }.joined(separator: ",") + "]"
             }
-            let pix = "{\"w\":\(Int(s.image.size.width)),\"h\":\(Int(s.image.size.height)),\"p\":[\(nk.joined(separator: ","))]\(zk)}"
+            let gk = "," + "\"g\":[" + idx.map { String(format: "%.6f,%.6f", c[$0].latitude, c[$0].longitude) }.joined(separator: ",") + "]"
+            let pix = "{\"w\":\(Int(s.image.size.width)),\"h\":\(Int(s.image.size.height)),\"p\":[\(nk.joined(separator: ","))]\(zk)\(gk)}"
             let b64 = s.image.jpegData(compressionQuality: 0.85)?.base64EncodedString()
             DispatchQueue.main.async { cb(b64.map { "data:image/jpeg;base64," + $0 }, pix) }
         }
