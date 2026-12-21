@@ -1024,9 +1024,10 @@ function fuelRecs(){return recs.filter(r=>TY[RT(r)]&&TY[RT(r)].fuel)}
 function carKm(){const c=carLoad(),ref=Math.max(c.km||0,lastKm());
  if(TR.ok&&ref>0){const b=trBase();if(!b||b.km<ref)trSave({km:ref,tot:TR.toplam})}
  return Math.max(tripEst()||0,ref)}
-function sinceFuel(){const L=fuelRecs().filter(r=>r.km>0).sort((a,b)=>fkey(a)<fkey(b)?1:fkey(a)>fkey(b)?-1:(b.id>a.id?1:-1));if(!L.length)return null;const r=L[0],k=Math.max(0,Math.round(carKm()-r.km));return{k,r,d:Math.max(0,-dLeft(fkey(r)))}}
-function sinceHtml(){const s=sinceFuel();if(!s)return'<div style="color:var(--mu);font-size:.85rem">Km yazarak bir yakıt kaydı eklersen burada o günden beri yaptığın km görünür.</div>';
- const T=TY[RT(s.r)];return`<div style="display:flex;align-items:baseline;gap:8px;flex-wrap:wrap"><span style="font-size:1.9rem;font-weight:800">${s.k.toLocaleString("tr-TR")}</span><span style="color:var(--mu);font-weight:700">km</span></div><div style="color:var(--mu);font-size:.8rem;margin-top:2px">${T.e} ${dFmt(fkey(s.r))} · ${s.r.km.toLocaleString("tr-TR")} km'den beri${s.d>0?" · "+s.d+" gün":""}</div>`}
+function sinceFuel(){const by={};fuelRecs().filter(r=>r.km>0).forEach(r=>{const k=RT(r),o=by[k];if(!o||fkey(r)>fkey(o)||(fkey(r)===fkey(o)&&r.id>o.id))by[k]=r});
+ return["lpg","benzin","dizel","aelk"].concat(Object.keys(by)).filter((k,i,a)=>by[k]&&a.indexOf(k)===i).map(k=>({k,r:by[k],k0:Math.max(0,Math.round(carKm()-by[k].km)),d:Math.max(0,-dLeft(fkey(by[k])))}))}
+function sinceHtml(){const L=sinceFuel();if(!L.length)return'<div style="color:var(--mu);font-size:.85rem">Km yazarak bir yakıt kaydı eklersen burada o günden beri yaptığın km görünür.</div>';
+ return`<div style="display:grid;grid-template-columns:repeat(${Math.min(2,L.length)},1fr);gap:10px">`+L.map(s=>{const T=TY[s.k];return`<div style="min-width:0"><div style="display:flex;align-items:baseline;gap:6px"><span style="font-size:1.9rem;font-weight:800">${s.k0.toLocaleString("tr-TR")}</span><span style="color:var(--mu);font-weight:700">km</span></div><div style="font-weight:800;font-size:.95rem">${T.e} ${T.ad}</div><div style="color:var(--mu);font-size:.78rem;margin-top:2px">${dFmt(fkey(s.r))} · ${s.r.km.toLocaleString("tr-TR")} km'den beri${s.d>0?" · "+s.d+" gün":""}</div></div>`}).join("")+"</div>"}
 function odoHtml(){const k=Math.round(carKm()),s=String(k).padStart(6,"0").replace(/\B(?=(\d{3})+(?!\d))/g,".");
  return s.split("").map(ch=>ch==="."?'<i class="dot">.</i>':"<b>"+ch+"</b>").join("")+"<small>KM</small>"}
 function consum(k){const L=recs.filter(r=>RT(r)===k&&r.km>0&&r.m3>0).sort((a,b)=>a.km-b.km);let lit=0,km=0;for(let i=1;i<L.length;i++){const d=L[i].km-L[i-1].km;if(d>0){km+=d;lit+=L[i].m3}}return km>0?lit/km*100:null}
