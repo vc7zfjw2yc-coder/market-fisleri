@@ -1047,9 +1047,10 @@ function fuelHesap(){const FR=fuelRecs(),st=(v,l)=>`<div style="min-width:0"><di
  return nav+`<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px">${st(f(paid,0)+" ₺","ödenen yakıt")}${st(km.toLocaleString("tr-TR")+" km","gidilen yol")}${st(f(t100/100,2)+" ₺","₺ / km (sadece yakıt)")}${ks.map(k=>st(f(rt[k].l,1),TY[k].ad+" L/100 km")).join("")}${st(f(t100,0)+" ₺","100 km'de toplam")}${ks.map(k=>st(f(rt[k].c,0)+" ₺","100 km'de "+TY[k].ad)).join("")}</div><div style="color:var(--mu);font-size:.74rem;margin-top:8px">Gerçek tüketime göre: her dolum, bir önceki aynı yakıt dolumundan bu yana gidilen km'ye yayılır, dönemdeki km'ye düşen pay sayılır. Son dolumdan beri harcanan kısım, sonraki dolumda hesaba girer. Kapsanan km: ${ks.map(k=>TY[k].ad+" "+Math.round(rt[k].kk).toLocaleString("tr-TR")).join(" · ")}.</div><div style="color:var(--mu);font-size:.74rem;margin-top:6px">Sadece yakıt: bakım, sigorta gibi giderler katılmaz.</div>`}
 function odoHtml(){const k=Math.round(carKm()),s=String(k).padStart(6,"0").replace(/\B(?=(\d{3})+(?!\d))/g,".");
  return s.split("").map(ch=>ch==="."?'<i class="dot">.</i>':"<b>"+ch+"</b>").join("")+"<small>KM</small>"}
-function consum(k){const r=fuelRates(-1e9,1e9)[k];return r?r.l:null}
+function ayRates(){const a=today().slice(0,7)+"-01",FR=fuelRecs().filter(r=>r.km>0),before=FR.filter(r=>fkey(r)<a).sort((x,y)=>y.km-x.km)[0],kin=FR.filter(r=>fkey(r)>=a).sort((x,y)=>x.km-y.km),k0=before?before.km:(kin[0]?kin[0].km:0);return fuelRates(k0,Math.round(carKm()))}
+function consum(k){const r=ayRates()[k];return r?r.l:null}
 function consum0(k){const L=recs.filter(r=>RT(r)===k&&r.km>0&&r.m3>0).sort((a,b)=>a.km-b.km);let lit=0,km=0;for(let i=1;i<L.length;i++){const d=L[i].km-L[i-1].km;if(d>0){km+=d;lit+=L[i].m3}}return km>0?lit/km*100:null}
-function costKm(){const rt=fuelRates(-1e9,1e9),ks=Object.keys(rt);return ks.length?ks.reduce((q,k)=>q+rt[k].c,0)/100:null}
+function costKm(){const rt=ayRates(),ks=Object.keys(rt);return ks.length?ks.reduce((q,k)=>q+rt[k].c,0)/100:null}
 function perOf(pref){const m=today().slice(0,7);return pref}
 function carMonthFuel(ym){return fuelRecs().filter(r=>fkey(r).slice(0,7)===ym).reduce((q,r)=>q+(+r.tl||0),0)}
 function gauge(pct,col){const p=Math.max(0,Math.min(100,pct));return`<svg viewBox="0 0 200 110" style="width:100%;max-width:300px;display:block;margin:0 auto"><path d="M20 100A80 80 0 0 1 180 100" fill="none" stroke="var(--bd)" stroke-width="14" stroke-linecap="round" pathLength="100"/><path d="M20 100A80 80 0 0 1 180 100" fill="none" stroke="${col}" stroke-width="14" stroke-linecap="round" pathLength="100" stroke-dasharray="${p} 100"/></svg>`}
@@ -1062,9 +1063,9 @@ function carSheet(title,body,onSave,onDel){let o=$("crS");if(o)o.remove();o=docu
 function carRender(){const el=$("v-car");if(!el)return;const c=carLoad(),ph=carPh();
  const fu=fuelRecs(),types=["lpg","benzin","dizel","aelk"],have=types.filter(k=>consum(k)!==null);
  let show2=have.slice(0,2);["lpg","benzin"].forEach(k=>{if(show2.length<2&&!show2.includes(k))show2.push(k)});
- const cm=show2.map(k=>{const v=consum(k),T=TY[k];return`<div><span class="dt" style="background:${k==="lpg"?"#60a5fa":k==="benzin"?"#fbbf24":k==="dizel"?"#a3a3a3":"#34d399"}"></span>${T.ad.toUpperCase()}<b>${v===null?"—":f(v,1)}</b></div>`}).join("");
+ const cm=show2.map(k=>{const v=consum(k),T=TY[k];return`<div><span class="dt" style="background:${k==="lpg"?"#60a5fa":k==="benzin"?"#fbbf24":k==="dizel"?"#a3a3a3":"#34d399"}"></span>${T.ad.toUpperCase()} · AY<b>${v===null?"—":f(v,1)}</b></div>`}).join("");
  const ck=costKm();
- const hero=`<div class="hero" style="${ph?`background-image:url(${ph})`:""}">${ph?"":CARSVG}<button class="edb" id="crEd">✎ Düzenle</button><div><h2>${c.name||"Aracım"}</h2>${c.plate?`<div class="pl">${c.plate}</div>`:""}</div><div class="hb"><div class="odo" id="carOd">${odoHtml()}</div><div class="hs">${cm}<div>₺/KM<b>${ck===null?"—":f(ck,2)}</b></div></div></div></div>`;
+ const hero=`<div class="hero" style="${ph?`background-image:url(${ph})`:""}">${ph?"":CARSVG}<button class="edb" id="crEd">✎ Düzenle</button><div><h2>${c.name||"Aracım"}</h2>${c.plate?`<div class="pl">${c.plate}</div>`:""}</div><div class="hb"><div class="odo" id="carOd">${odoHtml()}</div><div class="hs">${cm}<div>₺/KM · AY<b>${ck===null?"—":f(ck,2)}</b></div></div></div></div>`;
  const B=[["mu","Muayene","✅"],["si","Sigorta","🛡️"],["ka","Kasko","🚘"]].map(([k,n,ic])=>{const d=dLeft(c[k]);let col="var(--gr)",g="";
   if(d===null){g='<span style="color:var(--ac)">Ekle</span>'}else{col=d<0?"var(--rd)":d<=30?"var(--or)":"var(--gr)";g=`<span style="color:${col}">${d<0?Math.abs(d)+" gün geçti":d+" <small>gün</small>"}</span>`}
   return`<div data-b="${k}"><div class="bk">${ic} ${n}</div><div class="bv">${g}</div><div class="bq">${c[k]?dFmt(c[k]):"Kayıt yok"}</div></div>`}).join("");
