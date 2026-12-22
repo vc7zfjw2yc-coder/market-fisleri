@@ -107,19 +107,21 @@ let tz;function toast(s,geri){const e=$("#ts");clearTimeout(tz);e.textContent=s;
 
 // Kutuda son 2 adet (ya da bir içişlikten az) kalınca uyarır
 const az=m=>typeof m.stok==="number"&&m.stok<=Math.max(2,m.adet||1),adt=n=>String(n).replace(".",",");
-const azYazi=m=>m.stok<=0?"Kutu bitti, yenisini al":"Son "+adt(m.stok)+" adet kaldı, yenisini al";
+// Kutu, sıradaki günlerde kaç gün daha yeter; yeni kutu hangi gün gerekir
+const hak=m=>Math.floor(m.stok/(m.adet||1)+1e-9),yeniKutu=m=>ekle(sonraki(m),hak(m)*m.aralik),yeter=m=>Math.max(0,fark(bugun(),yeniKutu(m)));
+const azYazi=m=>m.stok<=0?"Kutu bitti, yenisini al":"Son "+adt(m.stok)+" adet kaldı"+(hak(m)>0?", "+yeter(m)+" gün yeter":"")+". Yenisini al";
 function durumu(m){const s=sonraki(m),n=fark(bugun(),s);return{s,n,c:n<0?"gec":n===0?"bugun":"",y:n<0?-n+" gün gecikti":n===0?"Bugün iç":n===1?"Yarın":n+" gün kaldı"}}
 function kart(m){const son=kay(m.id)[0],bilgi=[m.doz,m.not].filter(Boolean).join(" · ");
  if(m.durdu)return`<section class="k"><div class="ust"><div><b class="ad">${esc(m.ad)}</b><div class="alt">Ara verildi, hatırlatma yok</div></div><button class="duz" data-duz="${m.id}">Düzenle</button></div></section>`;
  const d=durumu(m),gecen=Math.max(0,Math.min(m.aralik,m.aralik-d.n));
  const goster=!son?"":m.aralik<=15?`<div class="blister" role="img" aria-label="${m.aralik} günün ${gecen} günü geçti">${Array.from({length:m.aralik},(_,i)=>`<i class="${i<gecen?"g":i===m.aralik-1?"h":""}"></i>`).join("")}</div>`:`<div class="bar"><i style="width:${gecen/m.aralik*100}%"></i></div>`;
- const hak=typeof m.stok==="number"?Math.floor(m.stok/(m.adet||1)):null;
+ const h=typeof m.stok==="number";
  return`<section class="k"><div class="ust"><div><b class="ad">${esc(m.ad)}</b>${bilgi?`<div class="alt">${esc(bilgi)}</div>`:""}</div><button class="duz" data-duz="${m.id}">Düzenle</button></div>
  <div class="zaman ${d.c}">${d.y}</div><div class="gun">${uzun(d.s)}, ${m.saat} · ${m.aralik===1?"her gün":m.aralik+" günde bir"}</div>${goster||'<div style="height:16px"></div>'}
  <div class="iki"><button class="p" data-ic="${m.id}">İçtim</button><button data-bas="${m.id}">Başka gün</button></div>
  ${son?`<div class="stok">Son içiş: ${uzun(gs(new Date(son.t)))}, ${sa(son.t)}</div>`:""}
  ${m.alim?`<div class="stok">İlacı aldığın gün: ${uzun(m.alim)}</div>`:""}
- ${hak!==null?`<div class="stok ${az(m)?"az":""}">${az(m)?azYazi(m):"Kalan: "+adt(m.stok)+" adet ("+hak+" içişlik)"}</div>`:""}</section>`}
+ ${h?`<div class="stok ${az(m)?"az":""}">${az(m)?azYazi(m):"Kalan: "+adt(m.stok)+" adet, "+yeter(m)+" gün yeter"}</div><div class="stok" style="margin-top:2px">Yeni kutu gereken gün: ${uzun(yeniKutu(m))}</div>`:""}</section>`}
 function gecmis(){if(!S.kayit.length)return`<div class="bos"><b>Henüz kayıt yok</b>İlacını içince "İçtim"e bas, tarih ve saat burada listelenir.</div>`;
  const adlar=new Map();for(const k of S.kayit)adlar.set(k.ilac,(S.ilac.find(m=>m.id===k.ilac)||k).ad);if(suz&&!adlar.has(suz))suz="";
  let h=adlar.size>1?`<div class="cip"><button data-suz="" aria-pressed="${!suz}">Hepsi</button>${[...adlar].map(([i,a])=>`<button data-suz="${esc(i)}" aria-pressed="${suz===i}">${esc(a)}</button>`).join("")}</div>`:"",ay="";
@@ -139,7 +141,7 @@ function ac(h){D.innerHTML=h;if(!D.open)D.showModal();D.scrollTop=0}
 D.addEventListener("click",e=>{if(e.target===D||e.target.closest("[data-kapat]"))D.close()});
 function sor(b,y,evet,f,kir){ac(`<div class="ic"><h3>${esc(b)}</h3><p class="y">${esc(y)}</p><div class="bt"><button class="${kir?"d":"p"}" id="ev">${esc(evet)}</button><button data-kapat>Vazgeç</button></div></div>`);$("#ev").onclick=()=>{D.close();f()}}
 function ictim(m,t){const once=kay(m.id)[0],g=gs(new Date(t)),n=fark(g,sonraki(m));
- const yap=()=>{const k=kaydEkle(m,t);kaydet();if(az(m))yolla("ilacStok",JSON.stringify({id:m.id,ad:m.ad,stok:m.stok}));
+ const yap=()=>{const k=kaydEkle(m,t);kaydet();if(az(m))yolla("ilacStok",JSON.stringify({id:m.id,ad:m.ad,stok:m.stok,adet:m.adet||1,aralik:m.aralik,sonraki:ms(sonraki(m),m.saat)}));
   toast(az(m)?`${m.ad}: kaydedildi. ${azYazi(m)}`:`${m.ad}: kaydedildi. Sıradaki ${uzun(sonraki(m))}`,()=>{kaydSil(k.id);kaydet()})};
  const ayni=kay(m.id).some(k=>gs(new Date(k.t))===g);
  if(ayni)return sor("Bu gün zaten işaretli",`${m.ad} için ${uzun(g)} gününe kayıt var. İkinci kez içtiysen ekle.`,"Yine de ekle",yap);

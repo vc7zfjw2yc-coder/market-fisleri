@@ -54,7 +54,7 @@ enum Ilac {
             guard let id = m["id"] as? String, let ad = m["ad"] as? String, let t = zaman(m) else { continue }
             var ek = (m["metin"] as? String) ?? ""
             if let kalan = (m["stok"] as? NSNumber)?.doubleValue, azMi(m, kalan) {
-                ek = (ek.isEmpty ? "" : ek + " · ") + stokYazi(kalan)
+                ek = (ek.isEmpty ? "" : ek + " · ") + stokYazi(m, kalan, t)
             }
             var adet = 0
             func koy(_ z: Date, _ tur: String, _ b: String, _ s: String, _ dugme: Bool = true) {
@@ -125,7 +125,7 @@ enum Ilac {
         if let eski = (l[i]["stok"] as? NSNumber)?.doubleValue {
             let kalan = max(0, eski - ((l[i]["adet"] as? NSNumber)?.doubleValue ?? 1))
             l[i]["stok"] = kalan
-            if azMi(l[i], kalan) { stokUyar(id, (l[i]["ad"] as? String) ?? "İlaç", kalan) }
+            if azMi(l[i], kalan) { stokUyar(id, l[i], kalan) }
         }
         yaz(l)
         planla()
@@ -136,17 +136,25 @@ enum Ilac {
         kalan <= max(2, (m["adet"] as? NSNumber)?.doubleValue ?? 1)
     }
 
-    private static func stokYazi(_ k: Double) -> String {
+    private static func stokYazi(_ m: [String: Any], _ k: Double, _ gorulecek: Date = Date()) -> String {
         if k <= 0 { return "Kutu bitti, yenisini al" }
         let s = k == k.rounded() ? String(Int(k)) : String(k).replacingOccurrences(of: ".", with: ",")
-        return "Son \(s) adet kaldı, yenisini al"
+        let adet = (m["adet"] as? NSNumber)?.doubleValue ?? 1, aralik = (m["aralik"] as? NSNumber)?.intValue ?? 1
+        let hak = adet > 0 ? Int((k / adet + 1e-9).rounded(.down)) : 0
+        let cal = Calendar.current
+        guard hak > 0, let t = zaman(m), let son = cal.date(byAdding: .day, value: hak * aralik, to: cal.startOfDay(for: t)),
+              let gun = cal.dateComponents([.day], from: cal.startOfDay(for: max(gorulecek, Date())), to: son).day, gun > 0 else {
+            return "Son \(s) adet kaldı. Yenisini al"
+        }
+        return "Son \(s) adet kaldı, \(gun) gün yeter. Yenisini al"
     }
 
-    static func stokUyar(_ id: String, _ ad: String, _ kalan: Double) {
+    static func stokUyar(_ id: String, _ m: [String: Any], _ kalan: Double) {
+        let ad = (m["ad"] as? String) ?? "İlaç"
         let c = UNMutableNotificationContent()
         c.title = "📦 \(ad) bitiyor"
         if kalan <= 0 { c.title = "📦 \(ad) bitti" }
-        c.body = stokYazi(kalan) + "."
+        c.body = stokYazi(m, kalan) + "."
         c.sound = .default
         c.userInfo = ["ilacStok": id]
         UNUserNotificationCenter.current().add(
@@ -157,8 +165,8 @@ enum Ilac {
     /// Uygulama içinden "İçtim" denince sayfanın gönderdiği uyarı
     static func stokUyar(_ json: String) {
         guard let v = json.data(using: .utf8), let o = (try? JSONSerialization.jsonObject(with: v)) as? [String: Any],
-              let id = o["id"] as? String, let ad = o["ad"] as? String, let k = (o["stok"] as? NSNumber)?.doubleValue else { return }
-        stokUyar(id, ad, k)
+              let id = o["id"] as? String, let k = (o["stok"] as? NSNumber)?.doubleValue else { return }
+        stokUyar(id, o, k)
     }
 
     static func bekleyenler() -> (String, Int) {
