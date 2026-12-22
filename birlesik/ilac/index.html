@@ -84,7 +84,7 @@ const ekle=(s,n)=>{const d=gd(s);d.setDate(d.getDate()+n);return gs(d)},fark=(a,
 const uzun=s=>{const d=gd(s);return d.getDate()+" "+AY[d.getMonth()]+(d.getFullYear()!==new Date().getFullYear()?" "+d.getFullYear():"")+" "+GN[d.getDay()]},sa=t=>{const d=new Date(t);return p2(d.getHours())+":"+p2(d.getMinutes())};
 const yid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 let S={ilac:[],kayit:[]},tab="i",suz="",izinYok=false,hazir=false;
-const gecerli=o=>o&&Array.isArray(o.ilac)&&Array.isArray(o.kayit)&&o.ilac.every(m=>m&&/^[a-z0-9]+$/.test(m.id)&&typeof m.ad==="string"&&m.aralik>=1&&m.aralik<=365&&/^\d\d:\d\d$/.test(m.saat)&&/^\d{4}-\d\d-\d\d$/.test(m.ilk)&&(!m.sira||/^\d{4}-\d\d-\d\d$/.test(m.sira)))&&o.kayit.every(k=>k&&/^[a-z0-9]+$/.test(k.id)&&typeof k.ilac==="string"&&Number.isFinite(k.t));
+const gecerli=o=>o&&Array.isArray(o.ilac)&&Array.isArray(o.kayit)&&o.ilac.every(m=>m&&/^[a-z0-9]+$/.test(m.id)&&typeof m.ad==="string"&&m.aralik>=1&&m.aralik<=365&&/^\d\d:\d\d$/.test(m.saat)&&/^\d{4}-\d\d-\d\d$/.test(m.ilk)&&(!m.sira||/^\d{4}-\d\d-\d\d$/.test(m.sira))&&(!m.alim||/^\d{4}-\d\d-\d\d$/.test(m.alim)))&&o.kayit.every(k=>k&&/^[a-z0-9]+$/.test(k.id)&&typeof k.ilac==="string"&&Number.isFinite(k.t));
 try{const o=JSON.parse(localStorage.getItem(LS));if(gecerli(o))S=o}catch(e){}
 
 const kay=id=>S.kayit.filter(k=>k.ilac===id).sort((a,b)=>b.t-a.t);
@@ -115,6 +115,7 @@ function kart(m){const son=kay(m.id)[0],bilgi=[m.doz,m.not].filter(Boolean).join
  <div class="zaman ${d.c}">${d.y}</div><div class="gun">${uzun(d.s)}, ${m.saat} · ${m.aralik===1?"her gün":m.aralik+" günde bir"}</div>${goster||'<div style="height:16px"></div>'}
  <div class="iki"><button class="p" data-ic="${m.id}">İçtim</button><button data-bas="${m.id}">Başka gün</button></div>
  ${son?`<div class="stok">Son içiş: ${uzun(gs(new Date(son.t)))}, ${sa(son.t)}</div>`:""}
+ ${m.alim?`<div class="stok">İlacı aldığın gün: ${uzun(m.alim)}</div>`:""}
  ${hak!==null?`<div class="stok ${hak<=2?"az":""}">${hak<=0?"İlaç bitti, yenisini al":"Kalan: "+String(m.stok).replace(".",",")+" adet ("+hak+" içişlik)"}</div>`:""}</section>`}
 function gecmis(){if(!S.kayit.length)return`<div class="bos"><b>Henüz kayıt yok</b>İlacını içince "İçtim"e bas, tarih ve saat burada listelenir.</div>`;
  const adlar=new Map();for(const k of S.kayit)adlar.set(k.ilac,(S.ilac.find(m=>m.id===k.ilac)||k).ad);if(suz&&!adlar.has(suz))suz="";
@@ -148,6 +149,7 @@ function form(m){const y=!m,v=m||{ad:"",doz:"",not:"",aralik:5,saat:"09:00",stok
  <label class="a" style="margin-bottom:8px">Kaç günde bir?<input name="ar" type="number" inputmode="numeric" min="1" max="365" value="${ar}"></label>
  <div class="cip" style="margin-bottom:16px">${hz.map(n=>`<button type="button" data-ar="${n}">${n===1?"Her gün":n+" gün"}</button>`).join("")}</div>
  <div class="yy">${y?`<label class="a">En son içtiğim gün<input type="date" name="son" max="${bugun()}"></label>`:""}<label class="a">Sıradaki gün<input type="date" name="sira" value="${ilkS}"></label></div>
+ <label class="a">İlacı aldığım gün (eczaneden)<input type="date" name="alim" max="${bugun()}" value="${v.alim||""}"></label>
  <label class="a">Not<input name="not" maxlength="120" placeholder="Tok karnına, doktor adı..." autocomplete="off" value="${esc(v.not)}"></label>
  <div class="yy"><label class="a">Elimde kalan adet<input name="stok" inputmode="decimal" placeholder="Boş bırakılabilir" value="${typeof v.stok==="number"?String(v.stok).replace(".",","):""}"></label><label class="a">Her seferinde kaç adet<input name="adet" inputmode="decimal" value="${String(v.adet||1).replace(".",",")}"></label></div>
  <label class="an"><input type="checkbox" name="once" ${v.once?"checked":""}>Bir gün önce de haber ver</label>
@@ -159,8 +161,8 @@ function form(m){const y=!m,v=m||{ad:"",doz:"",not:"",aralik:5,saat:"09:00",stok
  F.querySelectorAll("[data-ar]").forEach(b=>b.onclick=()=>{F.ar.value=b.dataset.ar;hesap()});
  F.onsubmit=e=>{e.preventDefault();const h=s=>{D.querySelector(".hata").textContent=s},ad=F.ad.value.trim(),a=+F.ar.value,s=sonGun(),say=x=>x.trim()===""?null:+x.trim().replace(",","."),st=say(F.stok.value),adt=say(F.adet.value)??1;
   if(!ad)return h("İlacın adını yaz.");if(!Number.isInteger(a)||a<1||a>365)return h("Gün aralığı 1 ile 365 arasında olmalı.");if(!F.saat.value)return h("Hatırlatma saatini seç.");if(!F.sira.value)return h("Sıradaki günü seç.");
-  if(y&&s&&s>bugun())return h("En son içtiğin gün ileri bir tarih olamaz.");if(st!==null&&!(st>=0)||!(adt>0))return h("Adet için bir sayı yaz.");
-  const o={ad,doz:F.doz.value.trim(),not:F.not.value.trim(),aralik:a,saat:F.saat.value,stok:st,adet:adt,once:F.once.checked};
+  if(y&&s&&s>bugun())return h("En son içtiğin gün ileri bir tarih olamaz.");if(F.alim.value&&F.alim.value>bugun())return h("İlacı aldığın gün ileri bir tarih olamaz.");if(st!==null&&!(st>=0)||!(adt>0))return h("Adet için bir sayı yaz.");
+  const o={ad,doz:F.doz.value.trim(),not:F.not.value.trim(),aralik:a,saat:F.saat.value,stok:st,adet:adt,alim:F.alim.value||null,once:F.once.checked};
   let x=m;if(y){x={id:yid(),ilk:F.sira.value,sira:null,...o};S.ilac.push(x);if(s)S.kayit.push({id:yid(),ilac:x.id,ad,t:Math.min(ms(s,o.saat),Date.now()),plan:null,sira:null})}else Object.assign(m,o);
   // Elle seçilen gün hesaplanandan farklıysa bir seferlik geçerli olur
   if(!s){x.ilk=F.sira.value;x.sira=null}else if(elle||y||a!==v0)x.sira=F.sira.value===ekle(s,a)?null:F.sira.value;
