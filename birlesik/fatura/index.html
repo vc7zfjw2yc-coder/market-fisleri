@@ -1051,7 +1051,7 @@ function consum(k){const o=consum0(k);if(k!=="lpg"&&k!=="benzin")return o;
  return Bs.concat(Ls).filter(r=>RT(r)===k&&r!==F[0]).reduce((q,r)=>q+r.m3,0)/K*100}
 function consum0(k){const L=recs.filter(r=>RT(r)===k&&r.km>0&&r.m3>0).sort((a,b)=>a.km-b.km);let lit=0,km=0;for(let i=1;i<L.length;i++){const d=L[i].km-L[i-1].km;if(d>0){km+=d;lit+=L[i].m3}}return km>0?lit/km*100:null}
 function costKm(){const L=fuelRecs().filter(r=>r.km>0).sort((a,b)=>a.km-b.km);if(L.length<2)return null;const span=L[L.length-1].km-L[0].km;if(span<=0)return null;
- const d0=fkey(L[0]),d1=fkey(L[L.length-1]);let tl=L.slice(1).reduce((q,r)=>q+(+r.tl||0),0);carLoad().exp.forEach(e=>{if(e.d>=d0&&e.d<=d1)tl+=+e.tl||0});return tl/span}
+ const tl=L.slice(1).reduce((q,r)=>q+(+r.tl||0),0);return tl/span}
 function perOf(pref){const m=today().slice(0,7);return pref}
 function carMonthFuel(ym){return fuelRecs().filter(r=>fkey(r).slice(0,7)===ym).reduce((q,r)=>q+(+r.tl||0),0)}
 function gauge(pct,col){const p=Math.max(0,Math.min(100,pct));return`<svg viewBox="0 0 200 110" style="width:100%;max-width:300px;display:block;margin:0 auto"><path d="M20 100A80 80 0 0 1 180 100" fill="none" stroke="var(--bd)" stroke-width="14" stroke-linecap="round" pathLength="100"/><path d="M20 100A80 80 0 0 1 180 100" fill="none" stroke="${col}" stroke-width="14" stroke-linecap="round" pathLength="100" stroke-dasharray="${p} 100"/></svg>`}
