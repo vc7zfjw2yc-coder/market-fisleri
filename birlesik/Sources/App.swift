@@ -224,7 +224,8 @@ class AppDelegate: UIResponder, UIApplicationDelegate, UNUserNotificationCenterD
     // İlaç bildirimi: "İçtim" düğmesi kaydeder, bildirime dokunmak İlaç Takip'i açar
     func userNotificationCenter(_ c: UNUserNotificationCenter, didReceive r: UNNotificationResponse,
                                 withCompletionHandler h: @escaping () -> Void) {
-        if let id = r.notification.request.content.userInfo["ilac"] as? String {
+        let bilgi = r.notification.request.content.userInfo
+        if let id = (bilgi["ilac"] ?? bilgi["ilacStok"]) as? String {
             if r.actionIdentifier == Ilac.ictimEylem {
                 Ilac.ictim(id)
                 NotificationCenter.default.post(name: .ilacGuncel, object: nil)
@@ -376,6 +377,7 @@ class AnaViewController: UIViewController, WKUIDelegate, WKScriptMessageHandler 
         if cmd == "ilac", let s = b["data"] as? String {
             Ilac.esitle(s) { [weak self] ok in self?.web.evaluateJavaScript("window.ilacIzin&&window.ilacIzin(\(ok))", completionHandler: nil) }
         }
+        if cmd == "ilacStok", let s = b["data"] as? String { Ilac.stokUyar(s) }
         if cmd == "ilacTest" { Ilac.deneme() }
         if cmd == "ilacAyar" { Ilac.ayarlariAc() }
         if cmd == "park" { parkIste() }

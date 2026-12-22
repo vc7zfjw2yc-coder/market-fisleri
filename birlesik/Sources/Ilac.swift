@@ -52,7 +52,10 @@ enum Ilac {
         var hepsi: [Uyari] = []
         for m in liste() {
             guard let id = m["id"] as? String, let ad = m["ad"] as? String, let t = zaman(m) else { continue }
-            let ek = (m["metin"] as? String) ?? ""
+            var ek = (m["metin"] as? String) ?? ""
+            if let kalan = (m["stok"] as? NSNumber)?.doubleValue, azMi(m, kalan) {
+                ek = (ek.isEmpty ? "" : ek + " · ") + stokYazi(kalan)
+            }
             var adet = 0
             func koy(_ z: Date, _ tur: String, _ b: String, _ s: String, _ dugme: Bool = true) {
                 guard z > simdi.addingTimeInterval(5) else { return }
@@ -119,8 +122,43 @@ enum Ilac {
            let z = cal.date(bySettingHour: s[0], minute: s[1], second: 0, of: g) {
             l[i]["sonraki"] = z.timeIntervalSince1970 * 1000
         }
+        if let eski = (l[i]["stok"] as? NSNumber)?.doubleValue {
+            let kalan = max(0, eski - ((l[i]["adet"] as? NSNumber)?.doubleValue ?? 1))
+            l[i]["stok"] = kalan
+            if azMi(l[i], kalan) { stokUyar(id, (l[i]["ad"] as? String) ?? "İlaç", kalan) }
+        }
         yaz(l)
         planla()
+    }
+
+    /// Kutuda son 2 adet (ya da bir içişlikten az) kaldı mı
+    private static func azMi(_ m: [String: Any], _ kalan: Double) -> Bool {
+        kalan <= max(2, (m["adet"] as? NSNumber)?.doubleValue ?? 1)
+    }
+
+    private static func stokYazi(_ k: Double) -> String {
+        if k <= 0 { return "Kutu bitti, yenisini al" }
+        let s = k == k.rounded() ? String(Int(k)) : String(k).replacingOccurrences(of: ".", with: ",")
+        return "Son \(s) adet kaldı, yenisini al"
+    }
+
+    static func stokUyar(_ id: String, _ ad: String, _ kalan: Double) {
+        let c = UNMutableNotificationContent()
+        c.title = "📦 \(ad) bitiyor"
+        if kalan <= 0 { c.title = "📦 \(ad) bitti" }
+        c.body = stokYazi(kalan) + "."
+        c.sound = .default
+        c.userInfo = ["ilacStok": id]
+        UNUserNotificationCenter.current().add(
+            UNNotificationRequest(identifier: "ilac-stok-\(id)", content: c,
+                                  trigger: UNTimeIntervalNotificationTrigger(timeInterval: 1, repeats: false)), withCompletionHandler: nil)
+    }
+
+    /// Uygulama içinden "İçtim" denince sayfanın gönderdiği uyarı
+    static func stokUyar(_ json: String) {
+        guard let v = json.data(using: .utf8), let o = (try? JSONSerialization.jsonObject(with: v)) as? [String: Any],
+              let id = o["id"] as? String, let ad = o["ad"] as? String, let k = (o["stok"] as? NSNumber)?.doubleValue else { return }
+        stokUyar(id, ad, k)
     }
 
     static func bekleyenler() -> (String, Int) {
