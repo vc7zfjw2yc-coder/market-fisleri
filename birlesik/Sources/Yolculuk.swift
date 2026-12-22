@@ -176,6 +176,7 @@ final class Yolculuk: NSObject, CLLocationManagerDelegate {
             }
             self.parkAday = nil
             self.kaydet(bitis: bitisT)
+            AracEs.ortak.gonder(hemen: true)
             let km = self.yolc * self.carpan / 1000
             UNUserNotificationCenter.current().removeDeliveredNotifications(withIdentifiers: ["trip-canli"])
             UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: ["trip-canli"])
@@ -245,6 +246,7 @@ final class Yolculuk: NSObject, CLLocationManagerDelegate {
             }
         }
         if yolc - sonBildirim >= 200 { canli() }
+        AracEs.ortak.gonder()
         if bitisBekliyor { bitisKontrol() }
         bildir?()
     }

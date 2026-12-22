@@ -629,7 +629,7 @@ window.pdfGot=function(tx){const o=parsePdf(tx);if(!tx||tx.trim().length<20){toa
   const w=window.open("","_blank");if(!w){toast("Açılır pencere engellendi");return}
   w.document.write('<meta charset="utf-8"><title>'+n+'</title><style>body{font:12px Arial;margin:20px}table{border-collapse:collapse;width:100%}th{background:#0284c7;color:#fff;text-align:left}td,th{padding:5px 8px;border-bottom:1px solid #ddd}tr:nth-child(even) td{background:#f4f7fa}</style><h2>Fatura Kayıtları</h2><p>'+esc(sum)+'</p><table><tr>'+head.map(x=>"<th>"+x+"</th>").join("")+"</tr>"+rows.map(r=>"<tr>"+r.map(x=>"<td>"+esc(x)+"</td>").join("")+"</tr>").join("")+"</table>");w.document.close();w.focus();setTimeout(()=>w.print(),300)}})();
 // iPhone uygulaması için: son ödeme bildirimleri + Siri özeti
-function nativeSync(){const h=window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers.fis;if(!h)return;
+function nativeSync(){try{aracEs()}catch(e){}const h=window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers.fis;if(!h)return;
  const KO=kdOpts(),bills=Object.keys(TY).filter(k=>!TY[k].fuel).map(t=>recs.filter(r=>RT(r)===t&&!r.est).sort((a,b)=>ORD(b)-ORD(a))[0]).filter(Boolean);
  const tl=v=>Math.round(+v||0).toLocaleString("tr-TR")+" lira",AYN=["Ocak","Şubat","Mart","Nisan","Mayıs","Haziran","Temmuz","Ağustos","Eylül","Ekim","Kasım","Aralık"];
  const dd=x=>{const q=String(x||"").split("-");return q.length===3?new Date(+q[0],+q[1]-1,+q[2]):null};
@@ -931,14 +931,28 @@ function calF(){const c=calGet();if(!c||!(c.g>=15))return 1;return Math.min(1.15
 function calSync(){tripPost("kal:"+calF().toFixed(4))}
 function calReset(){try{localStorage.removeItem("dg_tripcal")}catch(e){}calSync();tripUi();toast("Düzeltme oranı sıfırlandı")}
 function tripRebase(km){if(!TR.ok)return;const b=trBase();
- if(b&&b.km>0&&TR.toplam>=b.tot){const g=(TR.toplam-b.tot)/1000,r=km-b.km;
+ if(b&&b.km>0&&TR.toplam>=b.tot){const g=(TR.toplam-(b.ct??b.tot))/1000,r=km-(b.ck??b.km);
   if(g>=15&&r>0){const q=r/g;if(q>=.9&&q<=1.15){const c=calGet()||{g:0,r:0,n:0};try{localStorage.setItem("dg_tripcal",JSON.stringify({g:c.g*.8+g,r:c.r*.8+r,n:(c.n||0)+1}))}catch(e){}calSync()}}}
  trSave({km:km,tot:TR.toplam})}
 function tripEst(){if(!TR.ok)return 0;let b=trBase();if(!b){const k=lastKm();if(!k||!(TR.toplam>=0))return 0;b={km:k,tot:TR.toplam};trSave(b)}
  if(TR.toplam<b.tot){b.tot=TR.toplam;trSave(b)}return Math.round(b.km+(TR.toplam-b.tot)/1000*calF())}
 function tripLine(){const e=tripEst(),n=TR.aktif?" ● yolculukta":"";return`<div onclick="tripPanel()" style="margin-top:6px;font-size:.74rem;opacity:.85;cursor:pointer">📍 ${e>0?"~"+e.toLocaleString("tr-TR")+" km":"Yolculuk takibi"}${n}</div>`}
 function tripPost(d){const h=window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers.fis;if(h)h.postMessage({cmd:"trip",data:d})}
-window.tripDurum=function(o){if(o&&typeof o==="object")TR=Object.assign(TR,o,{ok:true});tripUi()};
+window.tripDurum=function(o){if(o&&typeof o==="object")TR=Object.assign(TR,o,{ok:true});tripUi();aracIste()};
+// ===== Arabadaki Araç Ekranı ile eşleşme (km, düzeltme oranı, son yakıtlar) =====
+let AES="",AEG=false;
+const aracPost=(c,d)=>{const h=window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers.fis;if(h)h.postMessage({cmd:c,data:d||""})};
+function carKmX(){const k=carKm(),c=carLoad(),ref=Math.max(c.km||0,lastKm()),b=trBase();return TR.ok&&b?Math.max(ref,b.km+Math.max(0,TR.toplam-b.tot)/1000*calF()):k}
+function aracIste(){if(!TR.ok||pid!=="p1")return;if(!AEG){AEG=true;aracPost("aracGelen");return}aracEs()}
+function aracEs(){if(!TR.ok||!AEG||pid!=="p1")return;const c=carLoad(),y=sinceFuel().filter(s=>s.k==="lpg"||s.k==="benzin").map(s=>({tur:s.k,t:new Date(fkey(s.r)+"T12:00:00").getTime(),km:s.r.km})),km=carKmX(),b=trBase()||{};
+ const sg=JSON.stringify([y,b.km,b.tot,calF(),c.km||0,TR.aktif]);if(sg===AES||!(km>0))return;AES=sg;
+ aracPost("aracEs",JSON.stringify({km,tot:TR.toplam,oran:calF(),el:Math.max(c.km||0,lastKm()),yakit:y}))}
+window.aracKm=function(o){if(!TR.ok||pid!=="p1")return"";
+ if(o&&o.km>0){const n=o.km+Math.max(0,TR.toplam-o.tot)/1000*calF(),f0=Math.abs(n-carKmX());
+  if(f0>.02&&f0<=1000&&TR.toplam>=o.tot){const q=trBase()||{};trSave({km:o.km,tot:o.tot,ck:q.ck??q.km??o.km,ct:q.ct??q.tot??o.tot})}
+  const c=carLoad(),b=trBase()||{};AES=JSON.stringify([sinceFuel().filter(s=>s.k==="lpg"||s.k==="benzin").map(s=>({tur:s.k,t:new Date(fkey(s.r)+"T12:00:00").getTime(),km:s.r.km})),b.km,b.tot,calF(),c.km||0,TR.aktif]);
+  try{localStorage.setItem("dg_arac_es",String(o.t||Date.now()))}catch(e){}tripUi()}else aracEs();return"ok"};
+function aracEsYazi(){let t=0;try{t=+localStorage.getItem("dg_arac_es")||0}catch(e){}if(!t)return"";const d=new Date(t);return'<div style="color:var(--mu);font-size:.74rem;margin-top:8px">🚘 Araç Ekranı ile eşleşti: '+d.toLocaleDateString("tr-TR")+" "+String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0")+"</div>"}
 function tripUi(){const e=tripEst(),k=$("kmest");
  if(k){if(e>0&&fty&&TY[fty()]&&TY[fty()].fuel){k.style.display="";k.innerHTML=`<span onclick="tripPanel()">📍 ~<b>${e.toLocaleString("tr-TR")}</b></span> <button type="button" class="btn o" id="kmuse" style="padding:3px 10px;margin-left:4px;width:auto">Kullan</button>`;$("kmuse").onclick=()=>{$("nkm").value=e}}
   else{k.style.display=TY[fty()]&&TY[fty()].fuel?"":"none";if(k.style.display==="")k.innerHTML='<button type="button" class="btn o" style="padding:3px 10px;width:auto" onclick="tripPanel()">📍 Yolculuk takibi</button>'}}
@@ -1028,7 +1042,7 @@ function carKm(){const c=carLoad(),ref=Math.max(c.km||0,lastKm());
 function sinceFuel(){const by={};fuelRecs().filter(r=>r.km>0).forEach(r=>{const k=RT(r),o=by[k];if(!o||fkey(r)>fkey(o)||(fkey(r)===fkey(o)&&r.id>o.id))by[k]=r});
  return["lpg","benzin","dizel","aelk"].concat(Object.keys(by)).filter((k,i,a)=>by[k]&&a.indexOf(k)===i).map(k=>({k,r:by[k],k0:Math.max(0,Math.round(carKm()-by[k].km)),d:Math.max(0,-dLeft(fkey(by[k])))}))}
 function sinceHtml(){const L=sinceFuel();if(!L.length)return'<div style="color:var(--mu);font-size:.85rem">Km yazarak bir yakıt kaydı eklersen burada o günden beri yaptığın km görünür.</div>';
- return`<div style="display:grid;grid-template-columns:repeat(${Math.min(2,L.length)},1fr);gap:10px">`+L.map(s=>{const T=TY[s.k];return`<div style="min-width:0"><div style="display:flex;align-items:baseline;gap:6px"><span style="font-size:1.9rem;font-weight:800">${s.k0.toLocaleString("tr-TR")}</span><span style="color:var(--mu);font-weight:700">km</span></div><div style="font-weight:800;font-size:.95rem">${T.e} ${T.ad}</div><div style="color:var(--mu);font-size:.78rem;margin-top:2px">${dFmt(fkey(s.r))} · ${s.r.km.toLocaleString("tr-TR")} km'den beri${s.d>0?" · "+s.d+" gün":""}</div></div>`}).join("")+"</div>"}
+ return`<div style="display:grid;grid-template-columns:repeat(${Math.min(2,L.length)},1fr);gap:10px">`+L.map(s=>{const T=TY[s.k];return`<div style="min-width:0"><div style="display:flex;align-items:baseline;gap:6px"><span style="font-size:1.9rem;font-weight:800">${s.k0.toLocaleString("tr-TR")}</span><span style="color:var(--mu);font-weight:700">km</span></div><div style="font-weight:800;font-size:.95rem">${T.e} ${T.ad}</div><div style="color:var(--mu);font-size:.78rem;margin-top:2px">${dFmt(fkey(s.r))} · ${s.r.km.toLocaleString("tr-TR")} km'den beri${s.d>0?" · "+s.d+" gün":""}</div></div>`}).join("")+"</div>"+aracEsYazi()}
 let fHV={m:"d",o:0};
 function fuelRates(k0,k1){const rt={};["lpg","benzin","dizel","aelk"].filter(k=>TY[k]&&TY[k].fuel).forEach(k=>{const R=fuelRecs().filter(r=>RT(r)===k&&r.km>0&&r.m3>0).sort((x,y)=>x.km-y.km);let lt=0,cs=0,kk=0;
   for(let i=1;i<R.length;i++){const p=R[i-1],q=R[i],len=q.km-p.km;if(len<=0)continue;const ov=Math.min(q.km,k1)-Math.max(p.km,k0);if(ov>0){lt+=q.m3*ov/len;cs+=(+q.tl||0)*ov/len;kk+=ov}}

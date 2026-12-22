@@ -300,6 +300,14 @@ class AnaViewController: UIViewController, WKUIDelegate, WKScriptMessageHandler 
         }
     }
 
+    /// Araç ekranından gelen km'yi sayfaya verir; sayfa işleyince silinir
+    func aracKmGonder() {
+        let g = AracEs.ortak.gelen
+        web.evaluateJavaScript("window.aracKm?window.aracKm(\(g ?? "null")):''") { r, _ in
+            if g != nil, r as? String == "ok" { AracEs.ortak.islendi(g!) }
+        }
+    }
+
     func parkGonder() {
         guard let d = Yolculuk.ortak.parkBekleyen, let j = try? JSONSerialization.data(withJSONObject: d), let t = String(data: j, encoding: .utf8) else { return }
         web.evaluateJavaScript("window.parkSonuc&&window.parkSonuc(\(t))", completionHandler: nil)
@@ -332,6 +340,7 @@ class AnaViewController: UIViewController, WKUIDelegate, WKScriptMessageHandler 
         super.viewDidLoad()
         Yolculuk.ortak.bildir = { [weak self] in self?.tripGonder() }
         Yolculuk.ortak.parkHazir = { [weak self] in self?.parkGonder() }
+        AracEs.ortak.geldi = { [weak self] in self?.aracKmGonder() }
         if let url = Bundle.main.url(forResource: "index", withExtension: "html", subdirectory: "www") {
             web.loadFileURL(url, allowingReadAccessTo: url.deletingLastPathComponent())
         }
@@ -391,6 +400,8 @@ class AnaViewController: UIViewController, WKUIDelegate, WKScriptMessageHandler 
         if cmd == "trip", let s = b["data"] as? String {
             if s.hasPrefix("kal:"), let v = Double(s.dropFirst(4)), v > 0.5, v < 2 { UserDefaults.standard.set(v, forKey: "trip_carpan") } else if s == "parkok" { Yolculuk.ortak.parkTemizle() } else if s == "basla" { Yolculuk.ortak.baslat() } else if s == "bitir" { Yolculuk.ortak.bitir() } else if s.hasPrefix("sil:"), let v = Double(s.dropFirst(4)) { Yolculuk.ortak.sil(v) } else if s.hasPrefix("rota:"), let v = Double(s.dropFirst(5)) { rotaGoster(v) } else { tripGonder() }
         }
+        if cmd == "aracGelen" { aracKmGonder() }
+        if cmd == "aracEs", let s = b["data"] as? String { AracEs.ortak.kaydet(s) }
         if cmd == "share", let s = b["data"] as? String { dosyaPaylas(s) }
         if cmd == "pdf", let s = b["data"] as? String { pdfYap(s) }
         if cmd == "odeme", let s = b["data"] as? String { Alarm.odemeHatirlat(s) }

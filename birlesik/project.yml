@@ -48,6 +48,7 @@ targets:
         NSLocationWhenInUseUsageDescription: Yolculukta gidilen kilometreyi hesaplamak için konum kullanılır
         NSLocationAlwaysAndWhenInUseUsageDescription: Araba bağlanınca arka planda gidilen kilometreyi hesaplamak için konum kullanılır
         NSAlarmKitUsageDescription: Mesai başlamadan önce alarm çalmak için
+        NSLocalNetworkUsageDescription: Arabadaki Araç Ekranı ile km ve yakıt kayıtlarını eşitlemek için yerel ağ kullanılır
         NSCameraUsageDescription: Fişteki karekodu okumak için kamera kullanılır
         NSPhotoLibraryUsageDescription: Fiş fotoğrafını galeriden seçmek için
     settings:

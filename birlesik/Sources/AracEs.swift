@@ -1,0 +1,179 @@
+import Foundation
+import Network
+import UIKit
+
+/// Arabadaki "Araç Ekranı" (Android) ile yerel ağdan eşleşme. İnternete çıkmaz.
+/// Km, düzeltme oranı ve son yakıtları yollar; aracın saydığı güncel km'yi alır.
+final class AracEs {
+    static let ortak = AracEs()
+    private let kapi = NWEndpoint.Port(rawValue: 47811)!
+    private let ud = UserDefaults.standard
+    private var mesgul = false
+    private var sonDeneme = Date.distantPast
+    private var kuyruk: [String] = []
+    private var acik = 0
+    private var bitti = false
+    private var satir = Data()
+    private var baglar: [NWConnection] = []
+    private var gonderilenTot = 0.0
+    var geldi: (() -> Void)?
+
+    /// Araçtan gelip sayfanın henüz işlemediği km (JSON)
+    var gelen: String? { ud.string(forKey: "es_gelen") }
+    func islendi(_ s: String) { if gelen == s { ud.removeObject(forKey: "es_gelen") } }
+
+    private init() {
+        NotificationCenter.default.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main) { [weak self] _ in
+            self?.gonder(hemen: true)
+        }
+    }
+
+    private var kimlik: String {
+        if let k = ud.string(forKey: "es_kim") { return k }
+        let k = UUID().uuidString
+        ud.set(k, forKey: "es_kim")
+        return k
+    }
+
+    /// Sayfadan gelen son durum: {km, tot, oran, el, yakit:[{tur,t,km}]}
+    func kaydet(_ s: String) {
+        guard let d = s.data(using: .utf8), (try? JSONSerialization.jsonObject(with: d)) is [String: Any] else { return }
+        ud.set(s, forKey: "es_durum")
+        gonder(hemen: true)
+    }
+
+    private func durum() -> [String: Any]? {
+        guard let d = ud.string(forKey: "es_durum")?.data(using: .utf8) else { return nil }
+        return (try? JSONSerialization.jsonObject(with: d)) as? [String: Any]
+    }
+
+    /// Ana iş parçacığından çağrılır. Yolculukta en çok 15 saniyede bir dener.
+    func gonder(hemen: Bool = false) {
+        guard !mesgul, Date().timeIntervalSince(sonDeneme) > (hemen ? 2 : 15), var o = durum() else { return }
+        let tot = Yolculuk.ortak.toplam
+        let km = (o["km"] as? NSNumber)?.doubleValue ?? 0
+        let oran = (o["oran"] as? NSNumber)?.doubleValue ?? 1
+        let ilk = (o["tot"] as? NSNumber)?.doubleValue ?? tot
+        guard km > 0 else { return }
+        o["km"] = km + max(0, tot - ilk) / 1000 * oran
+        o["ham"] = tot / 1000
+        o["tot"] = nil
+        o["app"] = "araclarim"
+        o["kim"] = kimlik
+        guard let v = try? JSONSerialization.data(withJSONObject: o) else { return }
+        satir = v + Data([10])
+        kuyruk = adresler()
+        guard !kuyruk.isEmpty else { return }
+        gonderilenTot = tot
+        sonDeneme = Date()
+        mesgul = true
+        bitti = false
+        acik = 0
+        for _ in 0..<32 { sonraki() }
+    }
+
+    private func sonraki() {
+        guard !bitti else { return }
+        guard !kuyruk.isEmpty else {
+            if acik == 0 { mesgul = false; baglar = [] }
+            return
+        }
+        let adres = kuyruk.removeFirst()
+        acik += 1
+        let p = NWParameters.tcp
+        p.prohibitedInterfaceTypes = [.cellular]
+        let b = NWConnection(host: NWEndpoint.Host(adres), port: kapi, using: p)
+        baglar.append(b)
+        var kapandi = false
+        let kapat: () -> Void = { [weak self] in
+            guard !kapandi else { return }
+            kapandi = true
+            b.stateUpdateHandler = nil
+            b.cancel()
+            guard let self = self else { return }
+            self.baglar.removeAll { $0 === b }
+            self.acik -= 1
+            if self.bitti { if self.acik == 0 { self.mesgul = false } } else { self.sonraki() }
+        }
+        b.stateUpdateHandler = { [weak self] st in
+            guard let self = self else { return }
+            switch st {
+            case .ready:
+                b.send(content: self.satir, completion: .contentProcessed { h in if h != nil { kapat() } })
+                self.oku(b, Data(), adres, kapat)
+                DispatchQueue.main.asyncAfter(deadline: .now() + 4) { kapat() }
+            case .failed, .cancelled:
+                kapat()
+            default:
+                break
+            }
+        }
+        b.start(queue: .main)
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { if b.state != .ready { kapat() } }
+    }
+
+    private func oku(_ b: NWConnection, _ once: Data, _ adres: String, _ kapat: @escaping () -> Void) {
+        b.receive(minimumIncompleteLength: 1, maximumLength: 4096) { [weak self] d, _, son, hata in
+            guard let self = self else { return }
+            let hepsi = once + (d ?? Data())
+            if let i = hepsi.firstIndex(of: 10) {
+                self.cevap(Data(hepsi[hepsi.startIndex..<i]), adres)
+                kapat()
+            } else if son || hata != nil || hepsi.count > 4096 {
+                kapat()
+            } else {
+                self.oku(b, hepsi, adres, kapat)
+            }
+        }
+    }
+
+    private func cevap(_ d: Data, _ adres: String) {
+        guard !bitti, let o = (try? JSONSerialization.jsonObject(with: d)) as? [String: Any],
+              o["app"] as? String == "aracekrani", let km = (o["km"] as? NSNumber)?.doubleValue, km > 0 else { return }
+        bitti = true
+        kuyruk = []
+        ud.set(adres, forKey: "es_adres")
+        // Sayfa kapalıyken de doğru km'den devam et
+        if var s = durum(), let eski = (s["km"] as? NSNumber)?.doubleValue, abs(km - eski) <= 1000 {
+            s["km"] = km
+            s["tot"] = gonderilenTot
+            if let v = try? JSONSerialization.data(withJSONObject: s), let t = String(data: v, encoding: .utf8) { ud.set(t, forKey: "es_durum") }
+        }
+        let g: [String: Any] = ["km": km, "tot": gonderilenTot, "t": Int(Date().timeIntervalSince1970 * 1000)]
+        if let v = try? JSONSerialization.data(withJSONObject: g), let t = String(data: v, encoding: .utf8) { ud.set(t, forKey: "es_gelen") }
+        geldi?()
+    }
+
+    /// Önce son bulunan adres, sonra Wi-Fi / kişisel erişim noktası ağındaki cihazlar
+    private func adresler() -> [String] {
+        var l: [String] = []
+        if let s = ud.string(forKey: "es_adres") { l.append(s) }
+        var ilk: UnsafeMutablePointer<ifaddrs>?
+        guard getifaddrs(&ilk) == 0 else { return [] }
+        defer { freeifaddrs(ilk) }
+        var yerel = false
+        var p = ilk
+        while let a = p {
+            p = a.pointee.ifa_next
+            guard let sa = a.pointee.ifa_addr, sa.pointee.sa_family == UInt8(AF_INET), let ma = a.pointee.ifa_netmask else { continue }
+            let ad = String(cString: a.pointee.ifa_name)
+            guard ad.hasPrefix("en") || ad.hasPrefix("bridge") else { continue }
+            let ip = sa.withMemoryRebound(to: sockaddr_in.self, capacity: 1) { UInt32(bigEndian: $0.pointee.sin_addr.s_addr) }
+            var mask = ma.withMemoryRebound(to: sockaddr_in.self, capacity: 1) { UInt32(bigEndian: $0.pointee.sin_addr.s_addr) }
+            guard ip >> 16 != 0xA9FE else { continue }
+            yerel = true
+            mask |= 0xFFFFFF00
+            let ag = ip & mask
+            let son = ag | ~mask
+            var h = ag + 1
+            while h < son {
+                if h != ip {
+                    let s = "\(h >> 24).\((h >> 16) & 255).\((h >> 8) & 255).\(h & 255)"
+                    if !l.contains(s) { l.append(s) }
+                }
+                h += 1
+            }
+        }
+        return yerel ? l : []
+    }
+}
