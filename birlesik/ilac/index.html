@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>İlaç Takip</title>
+<!-- İlaç Takip — Design: Ali Kıyak -->
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#eef0f4,#1d2230);--card:light-dark(#fff,#282e3f);--ink:light-dark(#1d2230,#f2f3f7);--mut:light-dark(#5d6476,#a9afbe);
+ --line:light-dark(#dfe3ea,#3a4157);--ana:light-dark(#2459c4,#3f74e0);--link:light-dark(#2459c4,#9dbcff);--gec:light-dark(#c02d21,#ff9a8f);--iyi:light-dark(#0b7d6d,#5fd6c3);--soft:light-dark(#e8edf8,#333b52)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;min-height:100vh;background:var(--bg);color:var(--ink);font:17px/1.4 -apple-system,system-ui,sans-serif;
+ padding:calc(16px + env(safe-area-inset-top)) 16px calc(96px + env(safe-area-inset-bottom))}
+main,header,footer{max-width:560px;margin-inline:auto}
+h1{font-size:30px;line-height:1.1;margin:4px 4px 14px}
+h2{font-size:15px;color:var(--mut);margin:22px 4px 8px;font-weight:600}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;border-radius:14px;min-height:46px;padding:10px 16px;background:var(--soft);font-weight:600}
+button:active{opacity:.75}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--link);outline-offset:2px}
+button.p{background:var(--ana);color:#fff}
+button.d{color:var(--gec)}
+.tabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:var(--soft);border-radius:14px;padding:4px;margin-bottom:16px}
+.tabs button{background:none;min-height:40px;border-radius:11px;color:var(--mut);padding:6px}
+.tabs button[aria-pressed=true]{background:var(--card);color:var(--ink)}
+.k{background:var(--card);border-radius:20px;padding:18px;margin-bottom:14px}
+.k .ust{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.k b.ad{font-size:21px;line-height:1.2;overflow-wrap:anywhere}
+.k .alt{color:var(--mut);font-size:15px;overflow-wrap:anywhere}
+.k .duz{min-height:40px;padding:6px 12px;font-size:15px;flex:none}
+.zaman{font-size:26px;font-weight:700;line-height:1.15;margin-top:14px}
+.zaman.gec{color:var(--gec)}.zaman.bugun{color:var(--link)}
+.gun{color:var(--mut);font-size:15px;margin-top:2px}
+.blister{display:flex;flex-wrap:wrap;gap:7px;margin:14px 0 16px}
+.blister i{width:22px;height:22px;border-radius:50%;border:2px solid var(--line)}
+.blister i.g{background:var(--ana);border-color:var(--ana)}
+.blister i.h{border:2px dashed var(--link)}
+.bar{height:10px;border-radius:5px;background:var(--line);margin:14px 0 16px;overflow:hidden}.bar i{display:block;height:100%;background:var(--ana)}
+.iki{display:grid;grid-template-columns:3fr 2fr;gap:8px}
+.uyari{background:var(--card);border-left:5px solid var(--gec);border-radius:12px;padding:12px 14px;margin-bottom:14px;font-size:15px}
+.uyari button{margin-top:8px;display:block}
+.stok{font-size:15px;margin-top:10px;color:var(--mut)}.stok.az{color:var(--gec);font-weight:600}
+.bos{text-align:center;padding:44px 20px;color:var(--mut)}.bos b{display:block;color:var(--ink);font-size:20px;margin-bottom:6px}.bos button{margin-top:18px}
+.ek{position:fixed;right:16px;bottom:calc(14px + env(safe-area-inset-bottom));z-index:7;border-radius:23px;box-shadow:0 6px 16px -8px rgba(0,0,0,.6)}
+.cip{display:flex;gap:8px;flex-wrap:wrap}.cip button{min-height:42px;padding:6px 14px;font-size:16px}
+.cip button[aria-pressed=true]{background:var(--ana);color:#fff}
+.liste{background:var(--card);border-radius:18px;overflow:hidden}
+.liste button{display:flex;width:100%;text-align:left;background:none;border-radius:0;justify-content:space-between;align-items:center;gap:12px;font-weight:400;padding:12px 16px}
+.liste button+button{border-top:1px solid var(--line)}
+.liste b{display:block;overflow-wrap:anywhere}.liste small{color:var(--mut);font-size:14px}
+.et{flex:none;font-size:14px;color:var(--iyi);font-weight:600}.et.x{color:var(--gec)}
+dialog{border:0;padding:0;background:var(--bg);color:var(--ink);width:min(560px,100vw);max-width:none;margin:auto auto 0;border-radius:24px 24px 0 0;max-height:92vh;overflow:auto}
+dialog::backdrop{background:rgba(0,0,0,.5)}
+dialog form,dialog .ic{padding:20px 18px calc(20px + env(safe-area-inset-bottom))}
+dialog h3{margin:0 0 14px;font-size:22px;overflow-wrap:anywhere}
+label.a{display:block;margin-bottom:14px;font-size:15px;color:var(--mut)}
+label.a input,label.a textarea,textarea{display:block;width:100%;margin-top:5px;padding:11px 13px;min-height:48px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);font-size:17px;-webkit-appearance:none;appearance:none}
+.yy{display:grid;align-items:end;grid-template-columns:1fr 1fr;gap:12px}.yy>*{min-width:0}
+.an{display:flex;align-items:center;gap:12px;margin:2px 0 16px;min-height:44px}.an input{width:24px;height:24px;accent-color:var(--ana);flex:none}
+.bt{display:grid;gap:8px;margin-top:6px}
+.hata{color:var(--gec);font-size:15px;min-height:0;margin:0 0 8px}
+p.y{color:var(--mut);margin:0 0 16px}
+#ts{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(76px + env(safe-area-inset-bottom));background:var(--ink);color:var(--bg);padding:11px 16px;border-radius:14px;z-index:9;display:none;gap:12px;align-items:center;font-size:15px;width:max-content;max-width:calc(100vw - 32px)}
+#ts button{background:none;min-height:32px;padding:2px 6px;text-decoration:underline;flex:none}
+footer{text-align:center;color:var(--mut);font-size:13px;padding-top:24px}
+</style>
+</head>
+<body>
+<header><h1>İlaç Takip</h1>
+<div class="tabs"><button data-t="i" aria-pressed="true">İlaçlarım</button><button data-t="g" aria-pressed="false">Geçmiş</button></div></header>
+<main id="m"></main>
+<footer>Design: Ali Kıyak</footer>
+<button class="ek p" id="ek">+ İlaç ekle</button>
+<div id="ts" role="status"></div>
+<dialog id="dl"></dialog>
+<script>
+"use strict";
+const LS="ilac_v1",G=864e5,$=s=>document.querySelector(s),D=$("#dl");
+const AY=["Ocak","Şubat","Mart","Nisan","Mayıs","Haziran","Temmuz","Ağustos","Eylül","Ekim","Kasım","Aralık"],GN=["Pazar","Pazartesi","Salı","Çarşamba","Perşembe","Cuma","Cumartesi"];
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";"),p2=n=>String(n).padStart(2,"0");
+// Günler "YYYY-AA-GG" olarak tutulur
+const gs=d=>d.getFullYear()+"-"+p2(d.getMonth()+1)+"-"+p2(d.getDate()),gd=s=>{const[a,b,c]=s.split("-").map(Number);return new Date(a,b-1,c)};
+const ekle=(s,n)=>{const d=gd(s);d.setDate(d.getDate()+n);return gs(d)},fark=(a,b)=>Math.round((gd(b)-gd(a))/G),bugun=()=>gs(new Date());
+const uzun=s=>{const d=gd(s);return d.getDate()+" "+AY[d.getMonth()]+(d.getFullYear()!==new Date().getFullYear()?" "+d.getFullYear():"")+" "+GN[d.getDay()]},sa=t=>{const d=new Date(t);return p2(d.getHours())+":"+p2(d.getMinutes())};
+const yid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+let S={ilac:[],kayit:[]},tab="i",suz="",izinYok=false,hazir=false;
+const gecerli=o=>o&&Array.isArray(o.ilac)&&Array.isArray(o.kayit)&&o.ilac.every(m=>m&&/^[a-z0-9]+$/.test(m.id)&&typeof m.ad==="string"&&m.aralik>=1&&m.aralik<=365&&/^\d\d:\d\d$/.test(m.saat)&&/^\d{4}-\d\d-\d\d$/.test(m.ilk)&&(!m.sira||/^\d{4}-\d\d-\d\d$/.test(m.sira)))&&o.kayit.every(k=>k&&/^[a-z0-9]+$/.test(k.id)&&typeof k.ilac==="string"&&Number.isFinite(k.t));
+try{const o=JSON.parse(localStorage.getItem(LS));if(gecerli(o))S=o}catch(e){}
+
+const kay=id=>S.kayit.filter(k=>k.ilac===id).sort((a,b)=>b.t-a.t);
+function sonraki(m){if(m.sira)return m.sira;const k=kay(m.id)[0];return k?ekle(gs(new Date(k.t)),m.aralik):m.ilk}
+const ms=(s,saat)=>{const d=gd(s),[h,q]=saat.split(":").map(Number);d.setHours(h,q,0,0);return d.getTime()};
+const N=window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers.fis;
+const yolla=(cmd,data)=>{if(N)try{N.postMessage({cmd,data:data||""})}catch(e){}};
+function esle(){if(!N||!hazir)return;yolla("ilac",JSON.stringify(S.ilac.filter(m=>!m.durdu).map(m=>({id:m.id,ad:m.ad,metin:[m.doz,m.not].filter(Boolean).join(" · "),sonraki:ms(sonraki(m),m.saat),aralik:m.aralik,saat:m.saat,once:!!m.once}))))}
+function kaydet(){let ok=true;try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){ok=false}esle();ciz();if(!ok)toast("Kaydedilemedi: telefonda yer kalmamış olabilir")}
+function kaydEkle(m,t,id){const y=kay(m.id)[0],yeni=!y||t>=y.t,k={id:id||yid(),ilac:m.id,ad:m.ad,t,plan:yeni?sonraki(m):null,sira:yeni?m.sira||null:null};
+ S.kayit.push(k);if(yeni)m.sira=null;if(typeof m.stok==="number"){const v=Math.min(m.stok,m.adet||1);k.stok=v;m.stok=+(m.stok-v).toFixed(2)}return k}
+function kaydSil(id){const k=S.kayit.find(x=>x.id===id);if(!k)return;const m=S.ilac.find(x=>x.id===k.ilac);if(m){if(k.stok&&typeof m.stok==="number")m.stok+=k.stok;if(k.sira&&kay(m.id)[0]===k)m.sira=k.sira}S.kayit=S.kayit.filter(x=>x!==k)}
+// iPhone bildirimindeki "İçtim" düğmesiyle gelen kayıtlar
+window.ilacBekleyen=l=>{let n=0;for(const b of l||[]){const m=S.ilac.find(x=>x.id===b.id),id="b"+Math.round(b.t).toString(36)+b.id;if(!m||S.kayit.some(k=>k.id===id))continue;kaydEkle(m,Math.round(b.t),id);n++}
+ hazir=true;kaydet();if(n)toast(n===1?"Bildirimden işaretlediğin kaydedildi":n+" içiş kaydedildi");return "ok"};
+window.ilacIzin=v=>{if(izinYok!==!v){izinYok=!v;ciz()}};
+window.ilacAl=()=>yolla("ilacAl");
+
+let tz;function toast(s,geri){const e=$("#ts");clearTimeout(tz);e.textContent=s;if(geri){const b=document.createElement("button");b.textContent="Geri al";b.onclick=()=>{e.style.display="none";geri()};e.append(b)}e.style.display="flex";tz=setTimeout(()=>e.style.display="none",geri?7000:3500)}
+
+function durumu(m){const s=sonraki(m),n=fark(bugun(),s);return{s,n,c:n<0?"gec":n===0?"bugun":"",y:n<0?-n+" gün gecikti":n===0?"Bugün iç":n===1?"Yarın":n+" gün kaldı"}}
+function kart(m){const son=kay(m.id)[0],bilgi=[m.doz,m.not].filter(Boolean).join(" · ");
+ if(m.durdu)return`<section class="k"><div class="ust"><div><b class="ad">${esc(m.ad)}</b><div class="alt">Ara verildi, hatırlatma yok</div></div><button class="duz" data-duz="${m.id}">Düzenle</button></div></section>`;
+ const d=durumu(m),gecen=Math.max(0,Math.min(m.aralik,m.aralik-d.n));
+ const goster=!son?"":m.aralik<=15?`<div class="blister" role="img" aria-label="${m.aralik} günün ${gecen} günü geçti">${Array.from({length:m.aralik},(_,i)=>`<i class="${i<gecen?"g":i===m.aralik-1?"h":""}"></i>`).join("")}</div>`:`<div class="bar"><i style="width:${gecen/m.aralik*100}%"></i></div>`;
+ const hak=typeof m.stok==="number"?Math.floor(m.stok/(m.adet||1)):null;
+ return`<section class="k"><div class="ust"><div><b class="ad">${esc(m.ad)}</b>${bilgi?`<div class="alt">${esc(bilgi)}</div>`:""}</div><button class="duz" data-duz="${m.id}">Düzenle</button></div>
+ <div class="zaman ${d.c}">${d.y}</div><div class="gun">${uzun(d.s)}, ${m.saat} · ${m.aralik===1?"her gün":m.aralik+" günde bir"}</div>${goster||'<div style="height:16px"></div>'}
+ <div class="iki"><button class="p" data-ic="${m.id}">İçtim</button><button data-bas="${m.id}">Başka gün</button></div>
+ ${son?`<div class="stok">Son içiş: ${uzun(gs(new Date(son.t)))}, ${sa(son.t)}</div>`:""}
+ ${hak!==null?`<div class="stok ${hak<=2?"az":""}">${hak<=0?"İlaç bitti, yenisini al":"Kalan: "+String(m.stok).replace(".",",")+" adet ("+hak+" içişlik)"}</div>`:""}</section>`}
+function gecmis(){if(!S.kayit.length)return`<div class="bos"><b>Henüz kayıt yok</b>İlacını içince "İçtim"e bas, tarih ve saat burada listelenir.</div>`;
+ const adlar=new Map();for(const k of S.kayit)adlar.set(k.ilac,(S.ilac.find(m=>m.id===k.ilac)||k).ad);if(suz&&!adlar.has(suz))suz="";
+ let h=adlar.size>1?`<div class="cip"><button data-suz="" aria-pressed="${!suz}">Hepsi</button>${[...adlar].map(([i,a])=>`<button data-suz="${esc(i)}" aria-pressed="${suz===i}">${esc(a)}</button>`).join("")}</div>`:"",ay="";
+ const l=S.kayit.filter(k=>!suz||k.ilac===suz).sort((a,b)=>b.t-a.t),say={};for(const k of l){const a=gs(new Date(k.t)).slice(0,7);say[a]=(say[a]||0)+1}
+ for(const k of l){const g=gs(new Date(k.t)),a=g.slice(0,7);if(a!==ay){h+=(ay?"</div>":"")+`<h2>${AY[+a.slice(5)-1]} ${a.slice(0,4)} · ${say[a]} kez</h2><div class="liste">`;ay=a}
+  const f=k.plan?fark(k.plan,g):null;h+=`<button data-kay="${esc(k.id)}"><span><b>${uzun(g)}, ${sa(k.t)}</b><small>${esc(adlar.get(k.ilac))}</small></span>${f===null?"":`<span class="et ${f?"x":""}">${f===0?"Gününde":Math.abs(f)+" gün "+(f>0?"geç":"erken")}</span>`}</button>`}
+ return h+"</div>"}
+function ciz(){document.querySelectorAll("[data-t]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.t===tab));$("#ek").style.display=tab==="i"&&S.ilac.length?"":"none";
+ let h="";if(izinYok&&S.ilac.length)h+=`<div class="uyari"><b>Bildirimler kapalı.</b> Hatırlatma gelmesi için izin vermen gerekiyor.<button data-izin>Ayarları aç</button></div>`;
+ if(tab==="i"){const l=[...S.ilac].sort((a,b)=>!!a.durdu-!!b.durdu||(sonraki(a)+a.saat).localeCompare(sonraki(b)+b.saat));
+  h+=l.length?l.map(kart).join(""):`<div class="bos"><b>İlacını ekle</b>Adını ve kaç günde bir içtiğini yaz; günü gelince hatırlatayım.<br><button class="p" data-yeni>+ İlaç ekle</button></div>`}
+ else h+=gecmis();
+ h+=`<h2>${N?"Bildirim ve yedek":"Yedek"}</h2><div class="cip">${N?"<button data-test>Deneme bildirimi</button>":""}<button data-yk>Yedeği kopyala</button><button data-yy>Yedekten yükle</button></div>`;
+ $("#m").innerHTML=h}
+
+function ac(h){D.innerHTML=h;if(!D.open)D.showModal();D.scrollTop=0}
+D.addEventListener("click",e=>{if(e.target===D||e.target.closest("[data-kapat]"))D.close()});
+function sor(b,y,evet,f,kir){ac(`<div class="ic"><h3>${esc(b)}</h3><p class="y">${esc(y)}</p><div class="bt"><button class="${kir?"d":"p"}" id="ev">${esc(evet)}</button><button data-kapat>Vazgeç</button></div></div>`);$("#ev").onclick=()=>{D.close();f()}}
+function ictim(m,t){const once=kay(m.id)[0],g=gs(new Date(t)),n=fark(g,sonraki(m));
+ const yap=()=>{const k=kaydEkle(m,t);kaydet();toast(`${m.ad}: kaydedildi. Sıradaki ${uzun(sonraki(m))}`,()=>{kaydSil(k.id);kaydet()})};
+ const ayni=kay(m.id).some(k=>gs(new Date(k.t))===g);
+ if(ayni)return sor("Bu gün zaten işaretli",`${m.ad} için ${uzun(g)} gününe kayıt var. İkinci kez içtiysen ekle.`,"Yine de ekle",yap);
+ if(n>0&&(!once||t>once.t))return sor("Günü henüz gelmedi",`${m.ad} için sıradaki gün ${uzun(sonraki(m))} (${n} gün sonra). Gerçekten içtin mi?`,"Evet, içtim",yap);yap()}
+function gunSec(b,t,f,sil){ac(`<form><h3>${esc(b)}</h3><div class="yy"><label class="a">Gün<input type="date" name="g" required max="${bugun()}" value="${gs(new Date(t))}"></label><label class="a">Saat<input type="time" name="s" required value="${sa(t)}"></label></div><p class="hata" role="alert"></p><div class="bt"><button class="p">Kaydet</button>${sil?'<button type="button" class="d" id="sil">Kaydı sil</button>':""}<button type="button" data-kapat>Vazgeç</button></div></form>`);
+ const F=D.querySelector("form");F.onsubmit=e=>{e.preventDefault();const v=ms(F.g.value,F.s.value);if(!(v<=Date.now()+6e4)){D.querySelector(".hata").textContent="İleri bir zaman seçilemez.";return}D.close();f(v)};if(sil)$("#sil").onclick=()=>{D.close();sil()}}
+function form(m){const y=!m,v=m||{ad:"",doz:"",not:"",aralik:5,saat:"09:00",stok:null,adet:1,once:false};let ar=v.aralik,elle=false;const hz=[1,5,7,10,15,30],ilkS=m?sonraki(m):bugun();
+ ac(`<form novalidate><h3>${y?"İlaç ekle":"İlacı düzenle"}</h3>
+ <label class="a">İlacın adı<input name="ad" maxlength="60" autocomplete="off" value="${esc(v.ad)}"></label>
+ <div class="yy"><label class="a">Doz<input name="doz" maxlength="40" placeholder="1 tablet" autocomplete="off" value="${esc(v.doz)}"></label><label class="a">Hatırlatma saati<input type="time" name="saat" value="${v.saat}"></label></div>
+ <label class="a" style="margin-bottom:8px">Kaç günde bir?<input name="ar" type="number" inputmode="numeric" min="1" max="365" value="${ar}"></label>
+ <div class="cip" style="margin-bottom:16px">${hz.map(n=>`<button type="button" data-ar="${n}">${n===1?"Her gün":n+" gün"}</button>`).join("")}</div>
+ <div class="yy">${y?`<label class="a">En son içtiğim gün<input type="date" name="son" max="${bugun()}"></label>`:""}<label class="a">Sıradaki gün<input type="date" name="sira" value="${ilkS}"></label></div>
+ <label class="a">Not<input name="not" maxlength="120" placeholder="Tok karnına, doktor adı..." autocomplete="off" value="${esc(v.not)}"></label>
+ <div class="yy"><label class="a">Elimde kalan adet<input name="stok" inputmode="decimal" placeholder="Boş bırakılabilir" value="${typeof v.stok==="number"?String(v.stok).replace(".",","):""}"></label><label class="a">Her seferinde kaç adet<input name="adet" inputmode="decimal" value="${String(v.adet||1).replace(".",",")}"></label></div>
+ <label class="an"><input type="checkbox" name="once" ${v.once?"checked":""}>Bir gün önce de haber ver</label>
+ <p class="hata" role="alert"></p><div class="bt"><button class="p">Kaydet</button>${y?"":`<button type="button" id="dur">${m.durdu?"Yeniden başlat":"Ara ver (hatırlatma sussun)"}</button><button type="button" class="d" id="sil">İlacı sil</button>`}<button type="button" data-kapat>Vazgeç</button></div></form>`);
+ const F=D.querySelector("form"),sonGun=()=>y?F.son.value:(kay(m.id)[0]?gs(new Date(kay(m.id)[0].t)):"");
+ const isa=()=>F.querySelectorAll("[data-ar]").forEach(b=>b.setAttribute("aria-pressed",+b.dataset.ar===+F.ar.value));
+ const hesap=()=>{isa();const a=+F.ar.value,s=sonGun();if(!elle&&s&&Number.isInteger(a)&&a>=1&&a<=365)F.sira.value=ekle(s,a)};isa();
+ F.ar.oninput=hesap;if(y)F.son.onchange=hesap;F.sira.onchange=()=>elle=true;
+ F.querySelectorAll("[data-ar]").forEach(b=>b.onclick=()=>{F.ar.value=b.dataset.ar;hesap()});
+ F.onsubmit=e=>{e.preventDefault();const h=s=>{D.querySelector(".hata").textContent=s},ad=F.ad.value.trim(),a=+F.ar.value,s=sonGun(),say=x=>x.trim()===""?null:+x.trim().replace(",","."),st=say(F.stok.value),adt=say(F.adet.value)??1;
+  if(!ad)return h("İlacın adını yaz.");if(!Number.isInteger(a)||a<1||a>365)return h("Gün aralığı 1 ile 365 arasında olmalı.");if(!F.saat.value)return h("Hatırlatma saatini seç.");if(!F.sira.value)return h("Sıradaki günü seç.");
+  if(y&&s&&s>bugun())return h("En son içtiğin gün ileri bir tarih olamaz.");if(st!==null&&!(st>=0)||!(adt>0))return h("Adet için bir sayı yaz.");
+  const o={ad,doz:F.doz.value.trim(),not:F.not.value.trim(),aralik:a,saat:F.saat.value,stok:st,adet:adt,once:F.once.checked};
+  let x=m;if(y){x={id:yid(),ilk:F.sira.value,sira:null,...o};S.ilac.push(x);if(s)S.kayit.push({id:yid(),ilac:x.id,ad,t:Math.min(ms(s,o.saat),Date.now()),plan:null,sira:null})}else Object.assign(m,o);
+  // Elle seçilen gün hesaplanandan farklıysa bir seferlik geçerli olur
+  if(!s){x.ilk=F.sira.value;x.sira=null}else if(elle||y||a!==v0)x.sira=F.sira.value===ekle(s,a)?null:F.sira.value;
+  D.close();kaydet();toast("Kaydedildi. Hatırlatma: "+uzun(sonraki(x))+" "+x.saat)};
+ const v0=v.aralik;if(!y){$("#dur").onclick=()=>{m.durdu=!m.durdu;D.close();kaydet()};$("#sil").onclick=()=>sor(m.ad+" silinsin mi?","Hatırlatmalar durur. İçtiğin tarihler Geçmiş'te kalır.","İlacı sil",()=>{S.ilac=S.ilac.filter(x=>x!==m);kaydet()},1)}}
+function kopyala(){const s=JSON.stringify(S);if(N){yolla("copy",s);toast("Yedek kopyalandı. Notlar'a yapıştırıp sakla")}else navigator.clipboard.writeText(s).then(()=>toast("Yedek kopyalandı"),()=>toast("Kopyalanamadı"))}
+function yukle(){ac(`<form><h3>Yedekten yükle</h3><p class="y">Kopyaladığın yedeği buraya yapıştır. Şu anki kayıtların yerine geçer.</p><textarea name="y" rows="5" aria-label="Yedek metni"></textarea><p class="hata" role="alert"></p><div class="bt"><button class="p">Yükle</button><button type="button" data-kapat>Vazgeç</button></div></form>`);
+ const F=D.querySelector("form");F.onsubmit=e=>{e.preventDefault();let o=null;try{o=JSON.parse(F.y.value)}catch(x){}if(!gecerli(o)){D.querySelector(".hata").textContent="Bu metin bir İlaç Takip yedeği değil.";return}S=o;D.close();kaydet();toast("Yedek yüklendi")}}
+document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b||D.contains(b))return;const d=b.dataset,bul=i=>S.ilac.find(m=>m.id===i);
+ if(d.t){tab=d.t;ciz();scrollTo(0,0)}else if(b.id==="ek"||"yeni"in d)form();else if(d.duz)form(bul(d.duz));else if(d.ic)ictim(bul(d.ic),Date.now());
+ else if(d.bas){const m=bul(d.bas);gunSec(m.ad+": ne zaman içtin?",Date.now(),t=>ictim(m,t))}
+ else if("suz"in d){suz=d.suz;ciz()}else if(d.kay){const k=S.kayit.find(x=>x.id===d.kay);gunSec("Kaydı düzelt",k.t,t=>{k.t=t;kaydet();toast("Kayıt düzeltildi")},()=>{kaydSil(k.id);kaydet();toast("Kayıt silindi")})}
+ else if("izin"in d)yolla("ilacAyar");else if("test"in d){yolla("ilacTest");toast("5 saniye içinde gelecek")}else if("yk"in d)kopyala();else if("yy"in d)yukle()});
+document.addEventListener("visibilitychange",()=>{if(!document.hidden){ciz();ilacAl()}});
+ciz();ilacAl();
+</script>
+</body>
+</html>

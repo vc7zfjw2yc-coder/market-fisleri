@@ -217,7 +217,23 @@ class AppDelegate: UIResponder, UIApplicationDelegate, UNUserNotificationCenterD
     func application(_ application: UIApplication,
                      didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
         UNUserNotificationCenter.current().delegate = self
+        Ilac.kategoriKur()
         return true
+    }
+
+    // İlaç bildirimi: "İçtim" düğmesi kaydeder, bildirime dokunmak İlaç Takip'i açar
+    func userNotificationCenter(_ c: UNUserNotificationCenter, didReceive r: UNNotificationResponse,
+                                withCompletionHandler h: @escaping () -> Void) {
+        if let id = r.notification.request.content.userInfo["ilac"] as? String {
+            if r.actionIdentifier == Ilac.ictimEylem {
+                Ilac.ictim(id)
+                NotificationCenter.default.post(name: .ilacGuncel, object: nil)
+            } else if r.actionIdentifier == UNNotificationDefaultActionIdentifier {
+                Ilac.sayfaAc = true
+                NotificationCenter.default.post(name: .ilacAc, object: nil)
+            }
+        }
+        h()
     }
 
     // Uygulama açıkken de alarmı göster ve çal
@@ -261,7 +277,7 @@ class AnaViewController: UIViewController, WKUIDelegate, WKScriptMessageHandler 
         cfg.userContentController.add(self, name: "fis")
         // Uygulamaların içinden menüye dönüş düğmesi
         let menuJS = """
-        (function(){var p=location.pathname;if(p.indexOf('/vardiya/')<0&&p.indexOf('/fis/')<0&&p.indexOf('/fatura/')<0)return;
+        (function(){var p=location.pathname;if(p.indexOf('/vardiya/')<0&&p.indexOf('/fis/')<0&&p.indexOf('/fatura/')<0&&p.indexOf('/ilac/')<0)return;
         var b=document.createElement('a');b.href='../index.html';b.setAttribute('aria-label','Menü');b.textContent='⌂';
         b.style.cssText='position:fixed;z-index:8;left:max(12px,env(safe-area-inset-left));bottom:calc('+(p.indexOf('/fatura/')<0?14:96)+'px + env(safe-area-inset-bottom));width:46px;height:46px;border-radius:23px;display:flex;align-items:center;justify-content:center;font-size:24px;line-height:1;text-decoration:none;color:#fff;background:rgba(29,34,48,.72);box-shadow:0 6px 16px -8px rgba(0,0,0,.6);-webkit-backdrop-filter:blur(6px)';
         document.body.appendChild(b);})();
@@ -318,6 +334,33 @@ class AnaViewController: UIViewController, WKUIDelegate, WKScriptMessageHandler 
         if let url = Bundle.main.url(forResource: "index", withExtension: "html", subdirectory: "www") {
             web.loadFileURL(url, allowingReadAccessTo: url.deletingLastPathComponent())
         }
+        let nc = NotificationCenter.default
+        nc.addObserver(self, selector: #selector(ilacSayfasi), name: .ilacAc, object: nil)
+        nc.addObserver(self, selector: #selector(ilacYenile), name: .ilacGuncel, object: nil)
+        nc.addObserver(self, selector: #selector(ilacYenile), name: UIApplication.didBecomeActiveNotification, object: nil)
+        ilacSayfasi()
+    }
+
+    @objc func ilacSayfasi() {
+        guard Ilac.sayfaAc, isViewLoaded else { return }
+        Ilac.sayfaAc = false
+        if web.url?.path.contains("/ilac/") == true { ilacYenile(); return }
+        if let ana = Bundle.main.url(forResource: "index", withExtension: "html", subdirectory: "www"),
+           let url = Bundle.main.url(forResource: "index", withExtension: "html", subdirectory: "www/ilac") {
+            web.loadFileURL(url, allowingReadAccessTo: ana.deletingLastPathComponent())
+        }
+    }
+
+    @objc func ilacYenile() {
+        web.evaluateJavaScript("window.ilacAl&&window.ilacAl()", completionHandler: nil)
+    }
+
+    /// Bildirimden işaretlenenleri sayfaya verir; sayfa kaydedince listeden düşer
+    func ilacGonder() {
+        let (s, n) = Ilac.bekleyenler()
+        web.evaluateJavaScript("window.ilacBekleyen?window.ilacBekleyen(\(s)):''") { r, _ in
+            if n > 0, r as? String == "ok" { Ilac.teslimEdildi(n) }
+        }
     }
 
     func userContentController(_ u: WKUserContentController, didReceive m: WKScriptMessage) {
@@ -329,6 +372,12 @@ class AnaViewController: UIViewController, WKUIDelegate, WKScriptMessageHandler 
         if cmd == "test" { Alarm.deneme() }
         if cmd == "hatirlat", let s = b["data"] as? String { Alarm.hatirlat(s) }
         if cmd == "pdfpick" { pdfSec() }
+        if cmd == "ilacAl" { ilacGonder() }
+        if cmd == "ilac", let s = b["data"] as? String {
+            Ilac.esitle(s) { [weak self] ok in self?.web.evaluateJavaScript("window.ilacIzin&&window.ilacIzin(\(ok))", completionHandler: nil) }
+        }
+        if cmd == "ilacTest" { Ilac.deneme() }
+        if cmd == "ilacAyar" { Ilac.ayarlariAc() }
         if cmd == "park" { parkIste() }
         if cmd == "imza" {
             let ms = Imza.kur()
