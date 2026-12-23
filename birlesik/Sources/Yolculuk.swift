@@ -91,6 +91,8 @@ final class Yolculuk: NSObject, CLLocationManagerDelegate {
             return
         }
         yarimBitis?()
+        ud.removeObject(forKey: "trip_durak")
+        ud.set(false, forKey: "trip_suruste")
         ud.set(0.0, forKey: "trip_hizli")
         ud.set(0.0, forKey: "trip_hizli_t")
         parkAday = nil
@@ -139,10 +141,21 @@ final class Yolculuk: NSObject, CLLocationManagerDelegate {
 
     func bitir() {
         guard aktif else { bildir?(); return }
-        let bitisT = bitisBekliyor ? max(ud.double(forKey: "trip_bitis_iste"), ud.double(forKey: "trip_hizli_t")) : Date().timeIntervalSince1970
+        // Araç ekranı bağlantıyı geç kesebilir: yolculuk, arabanın durduğu yerde ve anda bitmiş sayılır
+        let durak = ud.dictionary(forKey: "trip_durak") as? [String: Double]
+        var bitisT = bitisBekliyor ? max(ud.double(forKey: "trip_bitis_iste"), ud.double(forKey: "trip_hizli_t")) : Date().timeIntervalSince1970
+        if let k = durak, let t = k["t"], let y = k["y"] {
+            bitisT = t
+            let fazla = yolc - y                 // durduktan sonra yürünen yol
+            if fazla > 0 {
+                ud.set(y, forKey: "trip_yolc")
+                ud.set(max(0, toplam - fazla), forKey: "trip_toplam")
+            }
+            while let r = rotaT.last, r > t + 1, rotaT.count > 1, rota.count >= 4 { rotaT.removeLast(); rota.removeLast(2) }
+        }
         bitisIptal()
         ud.set(false, forKey: "trip_aktif")
-        let sonNokta = son
+        let sonNokta = durak == nil ? son : nil
         son = nil
         var bg = UIBackgroundTaskIdentifier.invalid
         bg = UIApplication.shared.beginBackgroundTask { UIApplication.shared.endBackgroundTask(bg) }
@@ -180,7 +193,10 @@ final class Yolculuk: NSObject, CLLocationManagerDelegate {
             if bg != .invalid { UIApplication.shared.endBackgroundTask(bg) }
         }
         yarimBitis = { tamamla(nil) }
-        if let d = parkAday {
+        if let k = durak, let la = k["lat"], let lo = k["lon"] {
+            adres(CLLocation(latitude: la, longitude: lo)) { d in tamamla(d) }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 6) { tamamla(["lat": la, "lon": lo, "adr": ""]) }
+        } else if let d = parkAday {
             tamamla(d)
         } else {
             konumAl { d in tamamla(d["hata"] == nil ? d : nil) }
@@ -210,6 +226,15 @@ final class Yolculuk: NSObject, CLLocationManagerDelegate {
         }
     }
 
+    /// Arabanın durduğu yer: 9 km/sa üstündeki son nokta, sonra onu izleyen ilk yavaş nokta. Yürüyerek uzaklaşmak bunu değiştirmez.
+    private func durakIsle(_ l: CLLocation) {
+        let hizli = l.speed >= 2.5 && (l.speedAccuracy < 0 || l.speed > l.speedAccuracy)
+        guard hizli || ud.bool(forKey: "trip_suruste") else { return }
+        ud.set(hizli, forKey: "trip_suruste")
+        ud.set(["lat": l.coordinate.latitude, "lon": l.coordinate.longitude,
+                "t": l.timestamp.timeIntervalSince1970, "y": yolc], forKey: "trip_durak")
+    }
+
     /// Araç gerçekten hareket ediyor mu? d: son sayılan noktaya uzaklık (m)
     private func gidiyor(_ l: CLLocation, _ d: Double) -> Bool {
         if l.speed < 0 { return d >= max(50, 3 * l.horizontalAccuracy) }          // GPS hız vermedi
@@ -221,6 +246,7 @@ final class Yolculuk: NSObject, CLLocationManagerDelegate {
         if let cb = tek, let l = locs.last { tek = nil; adres(l, cb) }
         guard aktif else { return }
         for l in locs where l.horizontalAccuracy >= 0 && l.horizontalAccuracy <= 50 {
+            defer { durakIsle(l) }
             if let s = son {
                 let d = l.distance(from: s)
                 let dt = l.timestamp.timeIntervalSince(s.timestamp)
