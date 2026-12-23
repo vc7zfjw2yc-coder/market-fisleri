@@ -1,0 +1,47 @@
+version: 2.1
+
+jobs:
+  ipa:
+    macos:
+      xcode: "27.3.0"
+    resource_class: m4pro.medium
+    environment:
+      HOMEBREW_NO_AUTO_UPDATE: 1
+      HOMEBREW_NO_INSTALL_CLEANUP: 1
+    steps:
+      - checkout
+      - run:
+          name: Projeyi hazirla
+          command: |
+            cd birlesik
+            mkdir -p www/fis www/vardiya www/fatura www/ilac
+            cp ilac/index.html www/ilac/index.html
+            cp menu/index.html www/index.html
+            cp ../index.html www/fis/index.html
+            curl -fsSL --retry 3 https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js -o www/fis/jsQR.js
+            curl -fsSL --retry 3 https://raw.githubusercontent.com/vc7zfjw2yc-coder/vardiya-takvimi/main/index.html -o www/vardiya/index.html
+            cp fatura/index.html fatura/seed.js www/fatura/
+            cp www/fis/jsQR.js www/fatura/jsQR.js
+            which xcodegen || brew install xcodegen
+            xcodegen generate
+      - run:
+          name: Imzasiz derle ve IPA paketle
+          command: |
+            set -o pipefail
+            cd birlesik
+            xcodebuild -project Araclarim.xcodeproj -target Araclarim -configuration Release -sdk iphoneos CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build 2>&1 | tee build.log | tail -30 || { grep -E "error:" build.log | sort -u | head -30; exit 1; }
+            mkdir -p ~/out
+            cd build/Release-iphoneos && rm -rf Payload && mkdir Payload && cp -R Araclarim.app Payload/
+            zip -qr ~/out/Araclarim.ipa Payload
+            ls -la ~/out
+      - store_artifacts:
+          path: ~/out
+          destination: ipa
+
+workflows:
+  derle:
+    jobs:
+      - ipa:
+          filters:
+            branches:
+              only: main
