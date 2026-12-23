@@ -16,6 +16,16 @@ final class AracEs {
     private var satir = Data()
     private var baglar: [NWConnection] = []
     private var gonderilenTot = 0.0
+    private var tekDeneme = false          // önce yalnızca bilinen adres
+    private var karoMesgul = false
+    private var haritaIster = false        // araç harita istiyorsa daha sık konuş
+    private lazy var karoOturum: URLSession = {
+        let c = URLSessionConfiguration.default
+        c.timeoutIntervalForRequest = 12
+        c.httpMaximumConnectionsPerHost = 2
+        c.httpAdditionalHeaders = ["User-Agent": "Araclarim/1.0 (+https://github.com/vc7zfjw2yc-coder/market-fisleri)"]
+        return URLSession(configuration: c)
+    }()
     var geldi: (() -> Void)?
 
     /// Araçtan gelip sayfanın henüz işlemediği km (JSON)
@@ -47,9 +57,9 @@ final class AracEs {
         return (try? JSONSerialization.jsonObject(with: d)) as? [String: Any]
     }
 
-    /// Ana iş parçacığından çağrılır. Yolculukta en çok 15 saniyede bir dener.
+    /// Ana iş parçacığından çağrılır. Yolculukta 15 saniyede bir, araç harita istiyorsa 5 saniyede bir.
     func gonder(hemen: Bool = false) {
-        guard !mesgul, Date().timeIntervalSince(sonDeneme) > (hemen ? 2 : 15), var o = durum() else { return }
+        guard !mesgul, Date().timeIntervalSince(sonDeneme) > (hemen ? 2 : haritaIster ? 5 : 15), var o = durum() else { return }
         let tot = Yolculuk.ortak.toplam
         let km = (o["km"] as? NSNumber)?.doubleValue ?? 0
         let oran = (o["oran"] as? NSNumber)?.doubleValue ?? 1
@@ -69,7 +79,8 @@ final class AracEs {
         mesgul = true
         bitti = false
         acik = 0
-        for _ in 0..<32 { sonraki() }
+        tekDeneme = kuyruk[0] == ud.string(forKey: "es_adres")
+        if tekDeneme { sonraki() } else { for _ in 0..<32 { sonraki() } }
     }
 
     private func sonraki() {
@@ -93,7 +104,15 @@ final class AracEs {
             guard let self = self else { return }
             self.baglar.removeAll { $0 === b }
             self.acik -= 1
-            if self.bitti { if self.acik == 0 { self.mesgul = false } } else { self.sonraki() }
+            if self.bitti {
+                if self.acik == 0 { self.mesgul = false }
+            } else if self.tekDeneme {
+                self.tekDeneme = false
+                self.haritaIster = false
+                for _ in 0..<32 { self.sonraki() }
+            } else {
+                self.sonraki()
+            }
         }
         b.stateUpdateHandler = { [weak self] st in
             guard let self = self else { return }
@@ -109,7 +128,7 @@ final class AracEs {
             }
         }
         b.start(queue: .main)
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { if b.state != .ready { kapat() } }
+        DispatchQueue.main.asyncAfter(deadline: .now() + (tekDeneme ? 2 : 0.8)) { if b.state != .ready { kapat() } }
     }
 
     private func oku(_ b: NWConnection, _ once: Data, _ adres: String, _ kapat: @escaping () -> Void) {
@@ -142,6 +161,85 @@ final class AracEs {
         let g: [String: Any] = ["km": km, "tot": gonderilenTot, "t": Int(Date().timeIntervalSince1970 * 1000)]
         if let v = try? JSONSerialization.data(withJSONObject: g), let t = String(data: v, encoding: .utf8) { ud.set(t, forKey: "es_gelen") }
         geldi?()
+        if let k = o["karo"] as? [String] {
+            haritaIster = true
+            karoGetir(k, adres, 0)
+        }
+    }
+
+    // MARK: Canlı harita: aracın eksik karolarını telefonun internetiyle indirip yollar
+
+    private func karoGetir(_ istenen: [String], _ adres: String, _ tur: Int) {
+        let l = istenen.filter { $0.range(of: "^[0-9]{1,6}_[0-9]{1,6}$", options: .regularExpression) != nil }.prefix(12)
+        guard !karoMesgul, !l.isEmpty, tur < 6 else { return }
+        karoMesgul = true
+        var gelenler: [String: String] = [:]
+        let grup = DispatchGroup()
+        for ad in l {
+            let p = ad.split(separator: "_")
+            guard let u = URL(string: "https://tile.openstreetmap.org/17/\(p[0])/\(p[1]).png") else { continue }
+            grup.enter()
+            karoOturum.dataTask(with: u) { d, r, _ in
+                DispatchQueue.main.async {
+                    if let d = d, (r as? HTTPURLResponse)?.statusCode == 200, d.count < 200_000 { gelenler[ad] = d.base64EncodedString() }
+                    grup.leave()
+                }
+            }.resume()
+        }
+        grup.notify(queue: .main) { [weak self] in
+            guard let self = self else { return }
+            guard !gelenler.isEmpty,
+                  let v = try? JSONSerialization.data(withJSONObject: ["app": "araclarim", "kim": self.kimlik, "karolar": gelenler] as [String: Any]) else {
+                self.karoMesgul = false
+                return
+            }
+            self.konus(adres, v + Data([10])) { cevap in
+                self.karoMesgul = false
+                guard let c = cevap, let o = (try? JSONSerialization.jsonObject(with: c)) as? [String: Any],
+                      let k = o["karo"] as? [String] else { return }
+                self.karoGetir(k, adres, tur + 1)
+            }
+        }
+    }
+
+    /// Bir satır yollar, bir satır cevap alır
+    private func konus(_ adres: String, _ v: Data, _ bitince: @escaping (Data?) -> Void) {
+        let p = NWParameters.tcp
+        p.prohibitedInterfaceTypes = [.cellular]
+        let b = NWConnection(host: NWEndpoint.Host(adres), port: kapi, using: p)
+        var bittiMi = false
+        let son: (Data?) -> Void = { d in
+            guard !bittiMi else { return }
+            bittiMi = true
+            b.stateUpdateHandler = nil
+            b.cancel()
+            bitince(d)
+        }
+        func topla(_ once: Data) {
+            b.receive(minimumIncompleteLength: 1, maximumLength: 8192) { d, _, kapandi, hata in
+                let hepsi = once + (d ?? Data())
+                if let i = hepsi.firstIndex(of: 10) {
+                    son(Data(hepsi[hepsi.startIndex..<i]))
+                } else if kapandi || hata != nil || hepsi.count > 8192 {
+                    son(nil)
+                } else {
+                    topla(hepsi)
+                }
+            }
+        }
+        b.stateUpdateHandler = { st in
+            switch st {
+            case .ready:
+                b.send(content: v, completion: .contentProcessed { h in if h != nil { son(nil) } })
+                topla(Data())
+            case .failed, .cancelled:
+                son(nil)
+            default:
+                break
+            }
+        }
+        b.start(queue: .main)
+        DispatchQueue.main.asyncAfter(deadline: .now() + 10) { son(nil) }
     }
 
     /// Önce son bulunan adres, sonra Wi-Fi / kişisel erişim noktası ağındaki cihazlar
