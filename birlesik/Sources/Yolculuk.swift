@@ -215,6 +215,13 @@ final class Yolculuk: NSObject, CLLocationManagerDelegate {
         }
     }
 
+    /// Araç gerçekten hareket ediyor mu? d: son sayılan noktaya uzaklık (m)
+    private func gidiyor(_ l: CLLocation, _ d: Double) -> Bool {
+        if l.speed < 0 { return d >= max(50, 3 * l.horizontalAccuracy) }          // GPS hız vermedi
+        if l.speed >= 1.5 { return l.speedAccuracy < 0 || l.speed > l.speedAccuracy }   // 5 km/sa üstü
+        return l.speed >= 0.6 && d >= 40 && l.horizontalAccuracy <= 20              // sıkışık trafikte sürünme
+    }
+
     func locationManager(_ m: CLLocationManager, didUpdateLocations locs: [CLLocation]) {
         if let cb = tek, let l = locs.last { tek = nil; adres(l, cb) }
         guard aktif else { return }
@@ -222,6 +229,11 @@ final class Yolculuk: NSObject, CLLocationManagerDelegate {
             if let s = son {
                 let d = l.distance(from: s)
                 let dt = l.timestamp.timeIntervalSince(s.timestamp)
+                if !gidiyor(l, d) {
+                    // Duruyor: GPS'in gezinmesi sayılmaz, başlangıç noktası yerinde kalır (yalnızca daha isabetli bir okumayla düzelir)
+                    if dt > 0 && d < 100 && l.horizontalAccuracy < s.horizontalAccuracy * 0.7 { son = l }
+                    continue
+                }
                 if dt > 0 && d > 0 && d / dt < 70 {   // saniyede 70 m (252 km/s) üstü sıçramaları at
                     ud.set(ud.double(forKey: "trip_toplam") + d, forKey: "trip_toplam")
                     ud.set(ud.double(forKey: "trip_yolc") + d, forKey: "trip_yolc")
