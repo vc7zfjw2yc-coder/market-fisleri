@@ -15,7 +15,8 @@ final class Yolculuk: NSObject, CLLocationManagerDelegate {
     var bildir: (() -> Void)?
     var parkHazir: (() -> Void)?
     private var tek: (([String: Any]) -> Void)?
-    private let bekle: Double = 30           // CarPlay kopunca yolculuğu bitirmeden önce beklenecek süre (sn)
+    private let bekle: Double = 1            // eski sürümden kalan, bitmeyi bekleyen yolculuk için (sn)
+    private var yarimBitis: (() -> Void)?     // park yeri aranırken yeni yolculuk başlarsa öncekini hemen kaydeder
     private var zamanlayici: Timer?
     private var parkAday: [String: Any]?      // bağlantı koptuğu andaki konum (park yeri adayı)
 
@@ -89,6 +90,7 @@ final class Yolculuk: NSObject, CLLocationManagerDelegate {
             bildir?()
             return
         }
+        yarimBitis?()
         ud.set(0.0, forKey: "trip_hizli")
         ud.set(0.0, forKey: "trip_hizli_t")
         parkAday = nil
@@ -107,17 +109,8 @@ final class Yolculuk: NSObject, CLLocationManagerDelegate {
         bildir?()
     }
 
-    /// CarPlay bağlantısı koptu: hemen bitirmez, bekler. Bağlantı dönerse yolculuk devam eder, dönmezse biter.
-    func bitirIste() {
-        guard aktif else { bildir?(); return }
-        if bitisBekliyor { return }
-        ud.set(Date().timeIntervalSince1970, forKey: "trip_bitis_iste")
-        ud.set(yolc, forKey: "trip_bitis_yolc")
-        parkAday = nil
-        konumAl { [weak self] d in if d["hata"] == nil { self?.parkAday = d } }   // park yeri: bağlantının koptuğu an
-        planla()
-        bildir?()
-    }
+    /// CarPlay bağlantısı koptu: yolculuk beklemeden biter
+    func bitirIste() { bitir() }
 
     private func planla() {
         zamanlayici?.invalidate()
@@ -157,6 +150,7 @@ final class Yolculuk: NSObject, CLLocationManagerDelegate {
         let tamamla: ([String: Any]?) -> Void = { [weak self] d in
             guard let self = self, !bitti else { return }
             bitti = true
+            self.yarimBitis = nil
             self.yon.stopUpdatingLocation()
             self.yon.allowsBackgroundLocationUpdates = false
             if let d = d, let la = d["lat"] as? Double, let lo = d["lon"] as? Double {
@@ -185,6 +179,7 @@ final class Yolculuk: NSObject, CLLocationManagerDelegate {
             self.parkHazir?()
             if bg != .invalid { UIApplication.shared.endBackgroundTask(bg) }
         }
+        yarimBitis = { tamamla(nil) }
         if let d = parkAday {
             tamamla(d)
         } else {

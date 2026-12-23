@@ -20,7 +20,7 @@ struct YolculukBitirIntent: AppIntent {
     static var description = IntentDescription("Yolculuğu bitirir, km'yi kaydeder ve park yerini işaretler.")
     static var openAppWhenRun: Bool = false
 
-    @Parameter(title: "Hemen bitir", description: "Kapalıysa bağlantı kopunca 2,5 dakika bekler; geri gelirse yolculuk devam eder.", default: false)
+    @Parameter(title: "Hemen bitir", description: "Yolculuk artık her durumda beklemeden biter.", default: false)
     var hemen: Bool
 
     func perform() async throws -> some IntentResult {
