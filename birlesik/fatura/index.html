@@ -927,12 +927,17 @@ function trBase(){try{return JSON.parse(localStorage.getItem("dg_tripbase")||"nu
 function trSave(b){try{localStorage.setItem("dg_tripbase",JSON.stringify(b))}catch(e){}}
 function lastKm(){let m=0;recs.forEach(r=>{if(TY[RT(r)]&&TY[RT(r)].fuel&&r.km>m)m=r.km});return m}
 function calGet(){try{return JSON.parse(localStorage.getItem("dg_tripcal")||"null")}catch(e){return null}}
-function calF(){const c=calGet();if(!c||!(c.g>=15))return 1;return Math.min(1.15,Math.max(.9,c.r/c.g))}
+function calF(){const c=calGet();if(c&&c.s>0)return c.s;if(!c||!(c.g>=15))return 1;return Math.min(1.15,Math.max(.9,c.r/c.g))}
 function calSync(){tripPost("kal:"+calF().toFixed(4))}
-function calReset(){try{localStorage.removeItem("dg_tripcal")}catch(e){}calSync();tripUi();toast("Düzeltme oranı sıfırlandı")}
+// Oran değişince o ana kadarki km olduğu gibi kalır, yenisi bundan sonraki yola uygulanır
+function calKoy(c){if(TR.ok&&trBase()){const b=trBase();trSave({km:carKmX(),tot:TR.toplam,ck:b.ck??b.km,ct:b.ct??b.tot})}
+ try{if(c)localStorage.setItem("dg_tripcal",JSON.stringify(c));else localStorage.removeItem("dg_tripcal")}catch(e){}calSync();tripUi();aracEs()}
+function calReset(){const c=calGet();if(c&&c.s>0){calKoy(c.g>=15?{g:c.g,r:c.r,n:c.n}:null);toast("Oran yeniden otomatik")}else{calKoy(null);toast("Düzeltme oranı sıfırlandı")}}
+function calElle(v){v=parseFloat(String(v).replace(",","."));if(!(v>=.9&&v<=1.15)){toast("Oran 0,900 ile 1,150 arasında olmalı");return false}
+ const c=calGet()||{g:0,r:0,n:0};c.s=v;calKoy(c);toast("Oran sabitlendi");return true}
 function tripRebase(km){if(!TR.ok)return;const b=trBase();
  if(b&&b.km>0&&TR.toplam>=b.tot){const g=(TR.toplam-(b.ct??b.tot))/1000,r=km-(b.ck??b.km);
-  if(g>=15&&r>0){const q=r/g;if(q>=.9&&q<=1.15){const c=calGet()||{g:0,r:0,n:0};try{localStorage.setItem("dg_tripcal",JSON.stringify({g:c.g*.8+g,r:c.r*.8+r,n:(c.n||0)+1}))}catch(e){}calSync()}}}
+  if(g>=15&&r>0&&!((calGet()||{}).s>0)){const q=r/g;if(q>=.9&&q<=1.15){const c=calGet()||{g:0,r:0,n:0};try{localStorage.setItem("dg_tripcal",JSON.stringify({g:c.g*.8+g,r:c.r*.8+r,n:(c.n||0)+1}))}catch(e){}calSync()}}}
  trSave({km:km,tot:TR.toplam})}
 function tripEst(){if(!TR.ok)return 0;let b=trBase();if(!b){const k=lastKm();if(!k||!(TR.toplam>=0))return 0;b={km:k,tot:TR.toplam};trSave(b)}
  if(TR.toplam<b.tot){b.tot=TR.toplam;trSave(b)}return Math.round(b.km+(TR.toplam-b.tot)/1000*calF())}
@@ -1001,7 +1006,7 @@ window.rotaSonuc=function(k,img,pt,pix){const o=$("trM");if(!o||o.dataset.k!==St
 function tripHistBind(o){o.querySelectorAll("[data-tr]").forEach(b=>b.onclick=()=>{const x=(TR.gecmis||[]).find(z=>String(z.b)===b.dataset.tr);if(!x)return;const d=new Date(x.b*1e3),hm=t=>{const q=new Date(t*1e3);return String(q.getHours()).padStart(2,"0")+":"+String(q.getMinutes()).padStart(2,"0")};tripMapOpen(String(Math.floor(x.b)),d.getDate()+" "+AYN2[d.getMonth()]+" · "+hm(x.b)+"–"+hm(x.s)+" · "+(x.m*calF()/1000).toLocaleString("tr-TR",{maximumFractionDigits:1})+" km",x.m*calF()/1000);tripPost("rota:"+x.b)});o.querySelectorAll("[data-td]").forEach(b=>b.onclick=()=>{if(b.dataset.ask){tripPost("sil:"+b.dataset.td)}else{b.dataset.ask="1";b.textContent="Sil?";setTimeout(()=>{if(b.isConnected){delete b.dataset.ask;b.textContent="✕"}},3000)}})}
 function tripSt(){const e=tripEst(),f1=(m)=>(m/1000).toLocaleString("tr-TR",{maximumFractionDigits:1});
  return`<div style="font-size:1.05rem;margin:4px 0 8px">${TR.aktif?(TR.bekle?"🟡 <b>Bağlantı koptu</b> · geri gelmezse yolculuk kısa süre sonra biter":"🟢 <b>Yolculukta</b>"):"⚪ Beklemede"}</div>
- <div style="display:grid;gap:4px;font-size:.9rem"><div style="display:flex;justify-content:space-between"><span>Bu yolculuk</span><b>${f1(TR.yolc*calF())} km</b></div><div style="display:flex;justify-content:space-between"><span>GPS ile toplam (ham)</span><b>${f1(TR.toplam)} km</b></div><div style="display:flex;justify-content:space-between"><span>Tahmini km (gösterge)</span><b>${e>0?e.toLocaleString("tr-TR")+" km":"–"}</b></div></div><div style="font-size:.78rem;opacity:.75;margin-top:6px">${calGet()&&calGet().g>=15?"Düzeltme oranı ×"+calF().toLocaleString("tr-TR",{minimumFractionDigits:3,maximumFractionDigits:3})+" (otomatik) · <span style=\"color:var(--ac);font-weight:700;cursor:pointer\" onclick=\"calReset()\">Sıfırla</span>":"Düzeltme oranı: yakıt alırken gerçek km'yi girince otomatik öğrenilir."}</div>`}
+ <div style="display:grid;gap:4px;font-size:.9rem"><div style="display:flex;justify-content:space-between"><span>Bu yolculuk</span><b>${f1(TR.yolc*calF())} km</b></div><div style="display:flex;justify-content:space-between"><span>GPS ile toplam (ham)</span><b>${f1(TR.toplam)} km</b></div><div style="display:flex;justify-content:space-between"><span>Tahmini km (gösterge)</span><b>${e>0?e.toLocaleString("tr-TR")+" km":"–"}</b></div></div><div style="font-size:.78rem;opacity:.75;margin-top:6px">${calGet()&&(calGet().s>0||calGet().g>=15)?"Düzeltme oranı ×"+calF().toLocaleString("tr-TR",{minimumFractionDigits:3,maximumFractionDigits:3})+(calGet().s>0?" (elle, sabit)":" (otomatik)")+" · <span style=\"color:var(--ac);font-weight:700;cursor:pointer\" onclick=\"calReset()\">"+(calGet().s>0?"Otomatiğe dön":"Sıfırla")+"</span>":"Düzeltme oranı: yakıt alırken gerçek km'yi girince otomatik öğrenilir."}</div>`}
 function tripPanel(){let o=$("trP");if(o){o.remove();return}tripPost("durum");
  o=document.createElement("div");o.id="trP";o.style.cssText="position:fixed;inset:0;z-index:70;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:16px";
  const U=[["basla","Yolculuğu başlat","araclarim://basla"],["bitir","Yolculuğu bitir","araclarim://bitir"]];
@@ -1009,6 +1014,7 @@ function tripPanel(){let o=$("trP");if(o){o.remove();return}tripPost("durum");
  <div style="display:flex;gap:8px;margin:12px 0"><button class="btn" id="trB" style="flex:1">▶ Başlat</button><button class="btn o" id="trE" style="flex:1">■ Bitir</button></div>
  <div id="trH" data-sg="${JSON.stringify(TR.gecmis||[]).replace(/"/g,"&quot;")}">${tripHist()}</div>
  <label style="font-size:.8rem;opacity:.8;display:block;margin-top:10px">Gösterge km'sini düzelt</label><div style="display:flex;gap:8px;margin:4px 0 12px"><input type="number" inputmode="numeric" id="trK" placeholder="Örn: 85400" style="flex:1;min-width:0;width:auto"><button class="btn o" id="trKb" style="width:auto;flex:none;padding:6px 16px">Ayarla</button></div>
+ <label style="font-size:.8rem;opacity:.8;display:block">Düzeltme oranını elle ayarla</label><div style="display:flex;gap:8px;margin:4px 0 12px"><input type="text" inputmode="decimal" id="trO" placeholder="Örn: 1,047" style="flex:1;min-width:0;width:auto"><button class="btn o" id="trOb" style="width:auto;flex:none;padding:6px 16px">Sabitle</button></div>
  <details><summary style="cursor:pointer;font-weight:600">Otomatik başlatma nasıl kurulur?</summary><div style="font-size:.85rem;line-height:1.5;margin-top:8px">
  <b>1) CarPlay bağlanınca otomatik (telefon kilitliyken de çalışır)</b><br>Kısayollar → Otomasyon → + → <i>CarPlay</i> → <i>Bağlıyken</i> → <i>Hemen Çalıştır</i> → Eylem ekle: <i>Araçlarım</i> uygulamasından <b>Yolculuğu başlat</b>.<br>Sonra <i>Bağlı Değilken</i> için aynısını yap, eylem: <b>Yolculuğu bitir</b>.<br>Kilitliyken çalışması için Ayarlar → Araçlarım → Konum → <b>Her Zaman</b> seçili olmalı.<br><br>
  <b>2) Siri ile</b><br>Kısayollar → + → Eylem: Araçlarım › <i>Yolculuğu başlat</i> → adı: <i>Sürüşü başlat</i>. Bir tane daha: <i>Yolculuğu bitir</i>. "Hey Siri, sürüşü başlat" demen yeter.<br><br><b>Eski yöntem (telefon kilitli değilken):</b> <i>URL'yi Aç</i> → aşağıdaki adresler.<br><br>
@@ -1017,6 +1023,7 @@ function tripPanel(){let o=$("trP");if(o){o.remove();return}tripPost("durum");
  document.body.appendChild(o);tripHistBind(o);
  $("trX").onclick=()=>o.remove();o.onclick=e=>{if(e.target===o)o.remove()};
  $("trB").onclick=()=>tripPost("basla");$("trE").onclick=()=>tripPost("bitir");
+ $("trOb").onclick=()=>{if(calElle($("trO").value))$("trO").value=""};
  $("trKb").onclick=()=>{const v=Math.round(parseFloat($("trK").value));if(v>0){tripRebase(v);$("trK").value="";tripUi();toast("Km ayarlandı")}};
  o.querySelectorAll("[data-cp]").forEach(b=>b.onclick=()=>{const t=b.dataset.cp,h=window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers.fis;if(h)h.postMessage({cmd:"copy",data:t});else try{navigator.clipboard.writeText(t)}catch(e){}b.textContent="✔"})}
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)tripPost("durum")});
