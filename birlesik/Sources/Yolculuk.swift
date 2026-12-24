@@ -226,8 +226,13 @@ final class Yolculuk: NSObject, CLLocationManagerDelegate {
         }
     }
 
+    private var sonHiz: (Double, Date) = (0, .distantPast)
+    /// Araç ekranına bildirilen hız (km/sa); son konum eskiyse 0
+    var anlikHiz: Double { Date().timeIntervalSince(sonHiz.1) < 10 ? sonHiz.0 : 0 }
+
     /// Arabanın durduğu yer: 9 km/sa üstündeki son nokta, sonra onu izleyen ilk yavaş nokta. Yürüyerek uzaklaşmak bunu değiştirmez.
     private func durakIsle(_ l: CLLocation) {
+        sonHiz = (max(0, l.speed) * 3.6, l.timestamp)
         let hizli = l.speed >= 2.5 && (l.speedAccuracy < 0 || l.speed > l.speedAccuracy)
         guard hizli || ud.bool(forKey: "trip_suruste") else { return }
         ud.set(hizli, forKey: "trip_suruste")

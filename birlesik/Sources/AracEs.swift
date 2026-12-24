@@ -70,6 +70,8 @@ final class AracEs {
         o["tot"] = nil
         o["app"] = "araclarim"
         o["kim"] = kimlik
+        o["vekil"] = Int(Vekil.kapi)
+        o["hiz"] = Yolculuk.ortak.anlikHiz
         guard let v = try? JSONSerialization.data(withJSONObject: o) else { return }
         satir = v + Data([10])
         kuyruk = adresler()
@@ -152,6 +154,7 @@ final class AracEs {
         bitti = true
         kuyruk = []
         ud.set(adres, forKey: "es_adres")
+        Vekil.ortak.hazirla()
         // Sayfa kapalıyken de doğru km'den devam et
         if var s = durum(), let eski = (s["km"] as? NSNumber)?.doubleValue, abs(km - eski) <= 1000 {
             s["km"] = km
