@@ -77,7 +77,21 @@ final class Yolculuk: NSObject, CLLocationManagerDelegate {
         if aktif { rota = (ud.array(forKey: "trip_rota_aktif") as? [Double]) ?? []; rotaT = (ud.array(forKey: "trip_rota_t_aktif") as? [Double]) ?? []; surdur(); if bitisBekliyor { planla() } }
     }
 
+    private var aracSaat: Timer?
+
+    /// Araç dururken konum değişmez; harita ve km yine de gelsin diye araçla düzenli konuş (aralığı AracEs belirler)
+    private func aracSaatKur() {
+        aracSaat?.invalidate()
+        let t = Timer(timeInterval: 2, repeats: true) { [weak self] t in
+            guard let self = self, self.aktif else { t.invalidate(); return }
+            AracEs.ortak.gonder()
+        }
+        RunLoop.main.add(t, forMode: .common)
+        aracSaat = t
+    }
+
     private func surdur() {
+        aracSaatKur()
         yon.requestAlwaysAuthorization()
         yon.allowsBackgroundLocationUpdates = true
         yon.showsBackgroundLocationIndicator = true
@@ -100,6 +114,7 @@ final class Yolculuk: NSObject, CLLocationManagerDelegate {
         ud.set(0.0, forKey: "trip_yolc")
         ud.set(Date().timeIntervalSince1970, forKey: "trip_basla")
         son = nil
+        sonKonum = nil
         sonBildirim = 0
         rota = []
         rotaT = []
@@ -226,6 +241,8 @@ final class Yolculuk: NSObject, CLLocationManagerDelegate {
         }
     }
 
+    /// Araç ekranının GPS'i yokken ona yollanan konum
+    private(set) var sonKonum: CLLocation?
     private var sonHiz: (Double, Date) = (0, .distantPast)
     /// Araç ekranına bildirilen hız (km/sa); son konum eskiyse 0
     var anlikHiz: Double { Date().timeIntervalSince(sonHiz.1) < 10 ? sonHiz.0 : 0 }
@@ -233,6 +250,7 @@ final class Yolculuk: NSObject, CLLocationManagerDelegate {
     /// Arabanın durduğu yer: 9 km/sa üstündeki son nokta, sonra onu izleyen ilk yavaş nokta. Yürüyerek uzaklaşmak bunu değiştirmez.
     private func durakIsle(_ l: CLLocation) {
         sonHiz = (max(0, l.speed) * 3.6, l.timestamp)
+        sonKonum = l
         let hizli = l.speed >= 2.5 && (l.speedAccuracy < 0 || l.speed > l.speedAccuracy)
         guard hizli || ud.bool(forKey: "trip_suruste") else { return }
         ud.set(hizli, forKey: "trip_suruste")

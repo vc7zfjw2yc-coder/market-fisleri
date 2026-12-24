@@ -18,6 +18,7 @@ final class AracEs {
     private var gonderilenTot = 0.0
     private var tekDeneme = false          // önce yalnızca bilinen adres
     private var karoMesgul = false
+    private var aracGpsYok = false         // araç ekranının GPS'i yoksa konumu sık yolla
     private var haritaIster = false        // araç harita istiyorsa daha sık konuş
     private lazy var karoOturum: URLSession = {
         let c = URLSessionConfiguration.default
@@ -59,7 +60,7 @@ final class AracEs {
 
     /// Ana iş parçacığından çağrılır. Yolculukta 15 saniyede bir, araç harita istiyorsa 5 saniyede bir.
     func gonder(hemen: Bool = false) {
-        guard !mesgul, Date().timeIntervalSince(sonDeneme) > (hemen ? 2 : haritaIster ? 5 : 15), var o = durum() else { return }
+        guard !mesgul, Date().timeIntervalSince(sonDeneme) > (aracGpsYok ? 1.5 : hemen ? 2 : haritaIster ? 5 : 15), var o = durum() else { return }
         let tot = Yolculuk.ortak.toplam
         let km = (o["km"] as? NSNumber)?.doubleValue ?? 0
         let oran = (o["oran"] as? NSNumber)?.doubleValue ?? 1
@@ -72,6 +73,12 @@ final class AracEs {
         o["kim"] = kimlik
         o["vekil"] = Int(Vekil.kapi)
         o["hiz"] = Yolculuk.ortak.anlikHiz
+        if Yolculuk.ortak.aktif, let k = Yolculuk.ortak.sonKonum {   // dururken eski konum hâlâ geçerli, hız 0 gider
+            o["lat"] = k.coordinate.latitude
+            o["lon"] = k.coordinate.longitude
+            o["hata"] = k.horizontalAccuracy
+            if k.course >= 0 { o["yon"] = k.course }
+        }
         guard let v = try? JSONSerialization.data(withJSONObject: o) else { return }
         satir = v + Data([10])
         kuyruk = adresler()
@@ -111,6 +118,7 @@ final class AracEs {
             } else if self.tekDeneme {
                 self.tekDeneme = false
                 self.haritaIster = false
+                self.aracGpsYok = false
                 for _ in 0..<32 { self.sonraki() }
             } else {
                 self.sonraki()
@@ -154,6 +162,7 @@ final class AracEs {
         bitti = true
         kuyruk = []
         ud.set(adres, forKey: "es_adres")
+        aracGpsYok = (o["gps"] as? Bool) == false
         Vekil.ortak.hazirla()
         // Sayfa kapalıyken de doğru km'den devam et
         if var s = durum(), let eski = (s["km"] as? NSNumber)?.doubleValue, abs(km - eski) <= 1000 {
