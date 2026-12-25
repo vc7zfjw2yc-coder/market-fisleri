@@ -44,4 +44,4 @@ workflows:
       - ipa:
           filters:
             branches:
-              only: main
+              only: acil   # IPA normalde GitHub'da derlenir; CircleCI yalnızca acil durumda, bu dala gönderilince calisir
