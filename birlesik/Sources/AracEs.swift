@@ -60,7 +60,7 @@ final class AracEs {
 
     /// Ana iş parçacığından çağrılır. Yolculukta 15 saniyede bir, araç harita istiyorsa 5 saniyede bir.
     func gonder(hemen: Bool = false) {
-        guard !mesgul, Date().timeIntervalSince(sonDeneme) > (aracGpsYok ? 1.5 : hemen ? 2 : haritaIster ? 5 : 15), var o = durum() else { return }
+        guard !mesgul, Date().timeIntervalSince(sonDeneme) > (Pano.ortak.izleniyor || Pano.ortak.siradaki != nil ? 1.8 : aracGpsYok ? 1.5 : hemen ? 2 : haritaIster ? 5 : 15), var o = durum() else { return }
         let tot = Yolculuk.ortak.toplam
         let km = (o["km"] as? NSNumber)?.doubleValue ?? 0
         let oran = (o["oran"] as? NSNumber)?.doubleValue ?? 1
@@ -79,6 +79,8 @@ final class AracEs {
             o["hata"] = k.horizontalAccuracy
             if k.course >= 0 { o["yon"] = k.course }
         }
+        if Pano.ortak.iste { o["pano"] = 1 }
+        if let k = Pano.ortak.siradaki { o["kmd"] = k }
         guard let v = try? JSONSerialization.data(withJSONObject: o) else { return }
         satir = v + Data([10])
         kuyruk = adresler()
@@ -119,6 +121,7 @@ final class AracEs {
                 self.tekDeneme = false
                 self.haritaIster = false
                 self.aracGpsYok = false
+                Pano.ortak.kapandi()
                 for _ in 0..<32 { self.sonraki() }
             } else {
                 self.sonraki()
@@ -142,13 +145,13 @@ final class AracEs {
     }
 
     private func oku(_ b: NWConnection, _ once: Data, _ adres: String, _ kapat: @escaping () -> Void) {
-        b.receive(minimumIncompleteLength: 1, maximumLength: 4096) { [weak self] d, _, son, hata in
+        b.receive(minimumIncompleteLength: 1, maximumLength: 16384) { [weak self] d, _, son, hata in
             guard let self = self else { return }
             let hepsi = once + (d ?? Data())
             if let i = hepsi.firstIndex(of: 10) {
                 self.cevap(Data(hepsi[hepsi.startIndex..<i]), adres)
                 kapat()
-            } else if son || hata != nil || hepsi.count > 4096 {
+            } else if son || hata != nil || hepsi.count > 65536 {
                 kapat()
             } else {
                 self.oku(b, hepsi, adres, kapat)
@@ -173,9 +176,46 @@ final class AracEs {
         let g: [String: Any] = ["km": km, "tot": gonderilenTot, "t": Int(Date().timeIntervalSince1970 * 1000)]
         if let v = try? JSONSerialization.data(withJSONObject: g), let t = String(data: v, encoding: .utf8) { ud.set(t, forKey: "es_gelen") }
         geldi?()
+        Pano.ortak.aractan(o)
+        if Pano.ortak.simgeIste { simgeGetir(adres) }
         if let k = o["karo"] as? [String] {
             haritaIster = true
             karoGetir(k, adres, 0)
+        }
+    }
+
+    private var simgeMesgul = false
+    private func simgeGetir(_ adres: String) {
+        guard !simgeMesgul, let v = try? JSONSerialization.data(withJSONObject: ["app": "araclarim", "kim": kimlik, "simge": 1] as [String: Any]) else { return }
+        simgeMesgul = true
+        konus(adres, v + Data([10])) { [weak self] c in
+            self?.simgeMesgul = false
+            guard let c = c, let o = (try? JSONSerialization.jsonObject(with: c)) as? [String: Any], let l = o["simge"] as? [String] else { return }
+            Pano.ortak.simgeler(l)
+        }
+    }
+
+    /// Panelden değiştirilen oran: o ana kadarki km olduğu gibi kalır, yeni oran sonrasına uygulanır
+    func oranDegistir(_ v: Double) {
+        ud.set(v, forKey: "oran_bekleyen")
+        guard var o = durum(), let km = (o["km"] as? NSNumber)?.doubleValue else { return }
+        let tot = Yolculuk.ortak.toplam, ilk = (o["tot"] as? NSNumber)?.doubleValue ?? tot, eski = (o["oran"] as? NSNumber)?.doubleValue ?? 1
+        o["km"] = km + max(0, tot - ilk) / 1000 * eski
+        o["tot"] = tot
+        o["oran"] = v
+        if let d = try? JSONSerialization.data(withJSONObject: o), let t = String(data: d, encoding: .utf8) { ud.set(t, forKey: "es_durum") }
+        gonder(hemen: true)
+    }
+
+    /// iPhone'daki panelin haritası için karolar
+    func panelKaro(_ l: [String], _ cb: @escaping (String, String) -> Void) {
+        for ad in l.prefix(24) where ad.range(of: "^[0-9]{1,6}_[0-9]{1,6}$", options: .regularExpression) != nil {
+            let p = ad.split(separator: "_")
+            guard let u = URL(string: "https://tile.openstreetmap.org/17/\(p[0])/\(p[1]).png") else { continue }
+            karoOturum.dataTask(with: u) { d, r, _ in
+                guard let d = d, (r as? HTTPURLResponse)?.statusCode == 200, d.count < 200_000 else { return }
+                DispatchQueue.main.async { cb(ad, d.base64EncodedString()) }
+            }.resume()
         }
     }
 
@@ -228,11 +268,11 @@ final class AracEs {
             bitince(d)
         }
         func topla(_ once: Data) {
-            b.receive(minimumIncompleteLength: 1, maximumLength: 8192) { d, _, kapandi, hata in
+            b.receive(minimumIncompleteLength: 1, maximumLength: 65536) { d, _, kapandi, hata in
                 let hepsi = once + (d ?? Data())
                 if let i = hepsi.firstIndex(of: 10) {
                     son(Data(hepsi[hepsi.startIndex..<i]))
-                } else if kapandi || hata != nil || hepsi.count > 8192 {
+                } else if kapandi || hata != nil || hepsi.count > 300_000 {
                     son(nil)
                 } else {
                     topla(hepsi)

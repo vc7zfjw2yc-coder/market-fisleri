@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Araç Ekranı</title>
+<style>
+:root{color-scheme:dark;--z:#05080c;--k:#141b25;--k2:#263242;--y:#fff;--s:#a9b7c6;--m:#35c2ff;--g:#3ddc84;--r:#ff5252;--o:#ffb74d}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--z);color:var(--y);font:16px/1.45 Roboto,-apple-system,"Segoe UI",system-ui,sans-serif;overflow:hidden;-webkit-text-size-adjust:100%}
+body{display:flex;flex-direction:column;padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left)}
+body.uyg{padding-bottom:calc(68px + env(safe-area-inset-bottom))}
+#ust{flex:none;display:flex;align-items:center;gap:10px;padding:8px 14px;min-height:44px;font-size:14px;color:var(--s)}
+#nk{flex:none;width:10px;height:10px;border-radius:5px;background:var(--s)}
+#ust.canli #nk{background:var(--g)}#ust.hata #nk{background:var(--r)}
+#dr{flex:1;min-width:0}
+#dr b{color:var(--y);font-weight:600}
+#ust button{flex:none}
+button{font:inherit;color:var(--y);background:var(--k2);border:0;border-radius:12px;padding:9px 14px;min-height:40px;cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible,canvas:focus-visible{outline:2px solid var(--m);outline-offset:2px}
+button.a{background:#14607f}button.t{background:#5a1f25}button:disabled{opacity:.45;cursor:default}
+#al{flex:1;min-height:0;position:relative;display:flex;align-items:center;justify-content:center}
+canvas{display:block;cursor:pointer;touch-action:manipulation}
+dialog{border:0;border-radius:20px;background:var(--k);color:var(--y);padding:0;width:min(560px,calc(100vw - 24px));max-height:calc(100dvh - 40px);overflow:auto}
+dialog::backdrop{background:rgba(0,0,0,.62)}
+.b{position:sticky;top:0;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 18px;background:var(--k);z-index:1}
+.b h2{margin:0;font-size:20px;text-wrap:balance}
+.i{padding:0 18px 18px}
+.st{display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--k2)}
+.st>div:first-child{flex:1;min-width:0}.st small{display:block;color:var(--s);font-size:14px}
+.st .n{white-space:nowrap;font-variant-numeric:tabular-nums}
+input,select{font:inherit;font-size:16px;color:var(--y);background:#0b1017;border:1px solid #3a4a5e;border-radius:10px;padding:8px 10px;min-height:40px;width:118px}
+.an{position:relative;flex:none;width:54px;height:32px;min-height:32px;border-radius:16px;padding:0;background:#3a4656}
+.an::after{content:"";position:absolute;left:3px;top:3px;width:26px;height:26px;border-radius:13px;background:#fff;transition:left .15s}
+.an[aria-checked=true]{background:#1f9d5c}.an[aria-checked=true]::after{left:25px}
+.nt{color:var(--s);font-size:14px;margin:12px 0}
+.uy{background:#33260c;color:#ffd894;border-radius:12px;padding:10px 12px;font-size:15px;margin:0 0 6px}
+.dz{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+#ms{position:fixed;left:50%;bottom:calc(26px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#e8eef5;color:#111a24;padding:11px 18px;border-radius:14px;max-width:calc(100vw - 32px);z-index:9;display:none;text-align:center}
+#bos{position:absolute;inset:0;display:none;align-items:center;justify-content:center;text-align:center;padding:28px;background:var(--z)}
+#bos div{max-width:440px}#bos h1{font-size:24px;margin:0 0 10px;text-wrap:balance}#bos p{color:var(--s);margin:0 0 14px}
+.gz{font-size:13px;color:var(--s);text-align:center;margin:16px 0 0}
+@media (prefers-reduced-motion:reduce){.an::after{transition:none}}
+</style>
+</head>
+<body>
+<div id="ust" role="status"><span id="nk"></span><span id="dr">Bağlanılıyor…</span><button id="mb">Panel</button></div>
+<div id="al"><canvas id="c" tabindex="0" aria-label="Araç ekranı"></canvas><div id="bos"><div id="bi"></div></div></div>
+<dialog id="d"><div class="b"><h2 id="dt"></h2><button id="dk">Kapat</button></div><div class="i" id="di"></div></dialog>
+<div id="ms" role="alert"></div>
+<script>
+"use strict";
+const $=i=>document.getElementById(i),YEREL=!!(window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers.fis);
+const gonder=(cmd,data)=>{try{window.webkit.messageHandlers.fis.postMessage({cmd,data})}catch(e){}};
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
+if(YEREL)document.body.classList.add("uyg");
+
+// ---- durum ----
+let S=null,E=null,simge=[null,null,null,null],simgeNo=null,LINK="",beklenen=new Map(),sonVeri=0,bagli=0,SECIM=null;
+function al(o){
+ if(S&&o.t&&S.t&&o.t<S.t)return;
+ const ilk=!E;S=o;if("link" in o)LINK=o.link;
+ if(o.ekran){E=o.ekran;konumAl()}
+ if(o.simge)simgeAl(o.simge);
+ if(o.ok&&beklenen.has(o.ok.id)){const b=beklenen.get(o.ok.id);beklenen.delete(o.ok.id);clearTimeout(b.z);mesaj(o.ok.mesaj||b.tamam);if(b.sonra)b.sonra(!o.ok.mesaj)}
+ if(ilk&&E)boyutla();durum();
+ if($("d").open&&SECIM==="ayar"&&!$("di").contains(document.activeElement))ayarlar();
+}
+window.panoAl=o=>{sonVeri=Date.now();al(o)};
+function simgeAl(l){l.forEach((s,i)=>{if(!s){simge[i]=null;return}const g=new Image();g.onload=()=>{simge[i]=g};g.src="data:image/png;base64,"+s})}
+const canli=()=>!!(S&&S.t&&Date.now()-S.t<75000);
+function gecen(ms){const s=Math.max(0,Math.round(ms/1000));if(s<60)return"az önce";const d=Math.floor(s/60);if(d<60)return d+" dk önce";const h=Math.floor(d/60);if(h<24)return h+" sa önce";const g=new Date(Date.now()-ms);return g.toLocaleDateString("tr-TR",{day:"numeric",month:"long"})+" "+g.toLocaleTimeString("tr-TR",{hour:"2-digit",minute:"2-digit"})}
+function durum(){const u=$("ust"),c=canli();u.className=c?"canli":!YEREL&&!bagli?"hata":"";
+ $("dr").innerHTML=!S||!E?(YEREL?"Araçtan henüz bilgi gelmedi":bagli?"iPhone'dan bilgi bekleniyor…":"Sunucuya bağlanılıyor…"):c?"<b>Canlı</b> · araç bağlı":"<b>Son bilgi:</b> "+gecen(Date.now()-S.t)+" · araç bağlı değil";
+ const b=$("bos");
+ if(!E&&!b.dataset.sabit){b.style.display="flex";$("bi").innerHTML=YEREL?"<h1>Araçtan henüz bilgi gelmedi</h1><p>CarPlay'e bağlan ve araçta Araç Ekranı 2.3 ya da üstü kurulu olsun. Bir kez bağlanınca bilgiler burada kalır.</p>":"<h1>Bilgi bekleniyor</h1><p>iPhone'da Araçlarım'ı bir kez aç. Araç hiç bağlanmadıysa önce CarPlay'e bağlan.</p>"}
+ else if(E){b.style.display="none";delete b.dataset.sabit}}
+function mesaj(t){const m=$("ms");m.textContent=t;m.style.display="block";clearTimeout(mesaj.z);mesaj.z=setTimeout(()=>m.style.display="none",4200)}
+
+// ---- komut ----
+function komut(ad,deger,tamam,sonra){
+ if(!canli()&&ad!=="oran"){mesaj("Araç şu an bağlı değil. Ayarlar araç çalışırken değişir.");return false}
+ const id=(crypto.randomUUID?crypto.randomUUID():Date.now()+"-"+Math.random().toString(36).slice(2)),k={id,ad};if(deger!==undefined)k.deger=deger;
+ beklenen.set(id,{tamam:tamam||"Araçta değiştirildi.",sonra,z:setTimeout(()=>{if(beklenen.delete(id)){mesaj("Araçtan cevap gelmedi.");if(sonra)sonra(false)}},70000)});
+ if(YEREL)gonder("panoKmd",JSON.stringify(k));else{k.n=S&&S.n;uzakYolla("/k",k)}
+ mesaj("Araca gönderiliyor…");return true}
+
+// ---- çizim: araçtaki EkranCizici ile aynı ölçüler ----
+const HARITA=0,YOLCULUK=1,UYGULAMA=2,AYAR=3,GERI=4,OYNAT=5,ILERI=6,KUTU=7,YAKIT=11,MUZIK=12,VIDEO=13;
+const ZEMIN="#05080C",KART="#141B25",KART2="#263242",YAZI="#FFFFFF",SOLUK="#A9B7C6",MAVI="#35C2FF",YESIL="#3DDC84",KIRMIZI="#FF5252";
+const cv=$("c"),x=cv.getContext("2d");let W=0,H=0,u=1,dik=false,dok=0,basili=-1,hizG=0,A=[],R={};
+const kr=(l,t,r,b)=>({l,t,r,b,w:r-l,h:b-t,cx:(l+r)/2,cy:(t+b)/2});
+function boyut(w,h){W=w;H=h;dik=h>w;u=dik?Math.min(w/600,h/1024):Math.min(h/600,w/1024);const g=14*u;dok=96*u;let sx,sy,sw,sh;A=[];
+ if(!dik){const ust=128*u,ad=(h-ust-g)/4;for(let i=0;i<4;i++)A[i]=kr(8*u,ust+ad*i,dok-8*u,ust+ad*i+ad-8*u);
+  const orta=(w-dok)*.455,cap=Math.min(orta-2*g,h-150*u),mx=dok+orta/2;let k=[mx-cap/2,g+6*u,mx+cap/2,g+6*u+cap];
+  R.ozet=kr(dok+g,h-112*u,dok+orta-g/2,h-g);const bos=R.ozet.t-k[3]-g;if(bos>0){k[1]+=bos/2;k[3]+=bos/2}R.kadran=kr(...k);
+  R.sol=kr(R.ozet.l,g,R.ozet.r,R.ozet.t-g);const y=R.sol.t+R.sol.h*.48;R.yarim=kr(R.sol.l,R.sol.t,R.sol.r,y);R.hy=kr(R.sol.l,y,R.sol.r,R.sol.b);
+  sx=dok+orta+g/2;sy=g;sw=w-g-sx;sh=h-2*g}
+ else{const sol=150*u,ad=(w-sol-g)/4;for(let i=0;i<4;i++)A[i]=kr(sol+ad*i,8*u,sol+ad*i+ad-8*u,dok-8*u);
+  const cap=Math.min(w-120*u,h*.28);R.kadran=kr(w/2-cap/2,dok+g,w/2+cap/2,dok+g+cap);R.ozet=kr(g,R.kadran.b,w-g,R.kadran.b+96*u);
+  R.sol=kr(g,dok,w-g,R.kadran.b-g);const o=R.sol.l+R.sol.w*.46;R.yarim=kr(R.sol.l,R.sol.t,o,R.sol.b);R.hy=kr(o,R.sol.t,R.sol.r,R.sol.b);
+  sx=g;sy=R.ozet.b+g;sw=w-2*g;sh=h-g-sy}
+ const b=(sh-4*g)/100,uc=(sw-2*g)*.29;R.hk=kr(sx,sy,sx+sw-2*(uc+g),sy+b*17);
+ A[MUZIK]=kr(R.hk.r+g,sy,R.hk.r+g+uc,R.hk.b);A[VIDEO]=kr(sx+sw-uc,sy,sx+sw,R.hk.b);
+ R.yol=kr(sx,R.hk.b+g,sx+sw,R.hk.b+g+b*23);A[YAKIT]=kr(sx,R.yol.b+g,sx+sw,R.yol.b+g+b*23);
+ const ky=A[YAKIT].b+g,kw=(sw-3*g)/4;for(let i=0;i<4;i++)A[KUTU+i]=kr(sx+i*(kw+g),ky,sx+i*(kw+g)+kw,ky+b*21);
+ R.muzik=kr(sx,ky+b*21+g,sx+sw,sy+sh);for(let i=0;i<3;i++)A[GERI+i]=kr(sx+sw*i/3,R.muzik.t,sx+sw*(i+1)/3,R.muzik.b)}
+const icinde=(r,a,b)=>a>=r.l&&a<r.r&&b>=r.t&&b<r.b;
+function bul(a,b){if(icinde(R.hk,a,b))return HARITA;if(icinde(R.yol,a,b))return YOLCULUK;if(E&&E.canli&&icinde(R.hy,a,b))return 20;if(icinde(R.ozet,a,b)&&a>R.ozet.l+R.ozet.w*.63)return 21;for(let i=0;i<A.length;i++)if(A[i]&&icinde(A[i],a,b))return i;return -1}
+function yv(l,t,w,h,r){r=Math.min(r,w/2,h/2);x.beginPath();x.moveTo(l+r,t);x.arcTo(l+w,t,l+w,t+h,r);x.arcTo(l+w,t+h,l,t+h,r);x.arcTo(l,t+h,l,t,r);x.arcTo(l,t,l+w,t,r);x.closePath()}
+function kart(r,c){x.fillStyle=c;yv(r.l,r.t,r.w,r.h,22*u);x.fill()}
+const F="Roboto,-apple-system,'Segoe UI',system-ui,sans-serif";
+function yazi(s,a,b,boy,c,kalin,hiza,en){s=String(s??"");x.fillStyle=c;x.textAlign=hiza;x.textBaseline="alphabetic";const f=n=>(kalin?"500 ":"400 ")+n+"px "+F;x.font=f(boy*u);const w=x.measureText(s).width;if(en>0&&w>en)x.font=f(boy*u*en/w);x.fillText(s,a,b)}
+const cizgi=(a,b,c,d)=>{x.beginPath();x.moveTo(a,b);x.lineTo(c,d);x.stroke()},daire=(a,b,r)=>{x.beginPath();x.arc(a,b,r,0,7);x.fill()};
+function sekil(s,a,b,k,c){x.fillStyle=x.strokeStyle=c;x.lineCap="round";x.lineJoin="miter";x.beginPath();
+ if(s===HARITA){x.moveTo(a,b-k);x.lineTo(a+k*.8,b+k*.9);x.lineTo(a,b+k*.45);x.lineTo(a-k*.8,b+k*.9);x.closePath();x.fill()}
+ else if(s===YOLCULUK){x.lineWidth=k*.2;x.moveTo(a-k*.7,b+k*.7);x.bezierCurveTo(a+k*1.3,b+k*.7,a-k*1.3,b-k*.7,a+k*.7,b-k*.7);x.stroke();daire(a-k*.7,b+k*.7,k*.27);daire(a+k*.7,b-k*.7,k*.27)}
+ else if(s===MUZIK){daire(a-k*.3,b+k*.6,k*.36);x.lineWidth=k*.2;cizgi(a-k*.04,b+k*.55,a-k*.04,b-k*.8);cizgi(a-k*.04,b-k*.8,a+k*.6,b-k*.4)}
+ else if(s===VIDEO){x.lineWidth=k*.16;yv(a-k*1.05,b-k*.8,k*2.1,k*1.35,k*.15);x.stroke();cizgi(a-k*.5,b+k*.9,a+k*.5,b+k*.9);x.beginPath();x.moveTo(a-k*.25,b-k*.47);x.lineTo(a+k*.4,b-k*.12);x.lineTo(a-k*.25,b+k*.23);x.closePath();x.fill()}
+ else if(s===UYGULAMA){for(let i=0;i<9;i++)daire(a+(i%3-1)*k*.72,b+(Math.floor(i/3)-1)*k*.72,k*.22)}
+ else if(s===AYAR){x.lineWidth=k*.17;for(let i=-1;i<=1;i++){cizgi(a-k*.9,b+i*k*.68,a+k*.9,b+i*k*.68);daire(a+(i===0?-.35:.35)*k,b+i*k*.68,k*.25)}}
+ else if(s===OYNAT){x.moveTo(a-k*1.1,b-k);x.lineTo(a+k*.25,b);x.lineTo(a-k*1.1,b+k);x.closePath();x.fill();for(const q of[.5,1.05]){yv(a+k*q,b-k,k*.3,2*k,k*.1);x.fill()}}
+ else{const n=s===ILERI?1:-1;for(let i=0;i<2;i++){const q=a+n*k*(i-1);x.moveTo(q,b-k*.8);x.lineTo(q+n*k,b);x.lineTo(q,b+k*.8);x.closePath()}x.fill();x.fillRect(Math.min(a+n*k,a+n*k*1.22),b-k*.8,k*.22,k*1.6)}}
+function yay(mx,my,r,a0,a1,k,c){x.beginPath();x.arc(mx,my,r,a0,a1);x.lineWidth=k;x.lineCap="round";x.strokeStyle=c;x.stroke()}
+function gosterge(yar){const Q=yar?R.yarim:R.kadran,r=yar?Math.min(Q.w*.394,Q.h*.71):Q.w/2,k=r*(yar?.09:.085),mx=Q.cx,my=yar?Q.cy+r*.46:Q.cy,sn=E.sinir,as=sn>0&&hizG>sn,g=Math.PI/180,b0=yar?180:135,ge=yar?180:270,ry=yar?r:r-k;
+ yay(mx,my,ry,b0*g,(b0+ge)*g,k,yar?KART2:"#1C2633");const o=Math.max(0,Math.min(1,hizG/180));if(o>.004)yay(mx,my,ry,b0*g,(b0+ge*o)*g,k,as?KIRMIZI:MAVI);
+ for(let v=0;v<=180;v+=yar?20:10){const a=(b0+ge*v/180)*g,co=Math.cos(a),si=Math.sin(a),ana=yar||v%20===0,d1=r-k*(yar?.95:2.1),d2=d1-r*(yar?.06:ana?.07:.04);
+  x.lineWidth=(yar?2.5:ana?3:2)*u;x.lineCap="round";x.strokeStyle=sn>0&&v>=sn?KIRMIZI:ana?YAZI:SOLUK;cizgi(mx+co*d1,my+si*d1,mx+co*d2,my+si*d2);
+  if(yar?v%40===0:ana){const d3=r*(yar?.7:.635);yazi(v,mx+co*d3,my+si*d3+r*(yar?.04:.035),r*(yar?.11:.1)/u,SOLUK,false,"center",0)}}
+ const c=canli()&&E.gps;yazi(c?Math.round(hizG):"--",mx,my+r*(yar?-.09:.16),r*(yar?.53:.5)/u,as?KIRMIZI:YAZI,true,"center",r*.92);
+ yazi("km/sa",mx,my+r*(yar?.09:.35),r*(yar?.125:.115)/u,SOLUK,false,"center",0);
+ if(!yar&&sn>0)yazi("Uyarı "+sn,mx,my+r*.82,r*.09/u,as?KIRMIZI:SOLUK,false,"center",0)}
+const saatB=new Intl.DateTimeFormat("tr-TR",{hour:"2-digit",minute:"2-digit"}),tarB=d=>d.getDate()+" "+["Oca","Şub","Mar","Nis","May","Haz","Tem","Ağu","Eyl","Eki","Kas","Ara"][d.getMonth()]+" "+["Paz","Pzt","Sal","Çar","Per","Cum","Cmt"][d.getDay()];
+function gpsYaz(a,b){const v=canli()&&E.gps,s=canli()?(v?E.gpsAd:"GPS yok"):"Bağlı değil";yazi(s,a+7*u,b,15,v?YESIL:canli()?KIRMIZI:SOLUK,false,"center",dok-22*u);const w=Math.min(x.measureText(s).width,dok-22*u);daire(a-w/2-3*u,b-5*u,4*u)}
+function ciz(){if(!E||!W)return;const n=new Date(),O="center",L="left";x.fillStyle=ZEMIN;x.fillRect(0,0,W,H);
+ hizG+=((canli()&&E.gps?E.hiz:0)-hizG)*.12;if(hizG<.05)hizG=0;
+ if(!dik){yazi(saatB.format(n),dok/2,48*u,31,YAZI,true,O,dok-10*u);yazi(tarB(n),dok/2,74*u,17,SOLUK,false,O,dok-8*u);gpsYaz(dok/2,102*u)}
+ else{yazi(saatB.format(n),75*u,42*u,32,YAZI,true,O,130*u);yazi(tarB(n),75*u,64*u,16,SOLUK,false,O,130*u);gpsYaz(75*u,86*u)}
+ ["Harita","Yollar","Menü","Ayarlar"].forEach((t,i)=>{const r=A[i];if(basili===i)kart(r,KART2);sekil(i,r.cx,r.cy-11*u,21*u,i===0?YESIL:YAZI);yazi(t,r.cx,r.cy+31*u,17,SOLUK,false,O,r.w)});
+ if(!E.canli)gosterge(false);else{kart(R.sol,KART);gosterge(true);harita()}
+ kart(R.ozet,KART);const oz=R.ozet;[["Bugün",E.bugun,.16,.27],["Bu ay",E.ay,.47,.27],["Gösterge",E.toplam,.81,.33]].forEach(([a,b,m,e])=>{yazi(a,oz.l+oz.w*m,oz.cy-15*u,17,SOLUK,false,O,oz.w*e);yazi(b+" km",oz.l+oz.w*m,oz.cy+20*u,25,YAZI,true,O,oz.w*e)});
+ const h=R.hk;kart(h,basili===HARITA?"#1F6B45":"#14492F");sekil(HARITA,h.l+38*u,h.cy,Math.min(38*u,h.h*.28),YESIL);const yx=h.l+72*u;yazi("Harita",yx,h.cy+u,30,YAZI,true,L,h.r-yx-12*u);yazi(E.haritaAlt,yx,h.cy+26*u,17,"#C4E8D4",false,L,h.r-yx-12*u);
+ for(const i of[MUZIK,VIDEO]){const r=A[i];kart(r,basili===i?KART2:KART);sekil(i,r.cx,r.cy-12*u,21*u,i===MUZIK?"#FFB74D":"#FF8A80");yazi(i===MUZIK?"YouTube Music":"YouTube",r.cx,r.cy+32*u,17,YAZI,false,O,r.w-12*u)}
+ const y=R.yol;kart(y,basili===YOLCULUK?KART2:KART);yazi("Bu yolculuk",y.l+24*u,y.cy-32*u,19,SOLUK,false,L,0);yazi(E.yol+" km",y.l+24*u,y.cy+15*u,44,YAZI,true,L,y.w*.42);yazi(E.ham,y.l+24*u,y.cy+42*u,17,SOLUK,false,L,y.w*.44);
+ [["Süre",E.sure],["Ortalama",E.ort],["En yüksek",E.enYuksek]].forEach(([a,b],i)=>{const q=y.cy+(i-1)*36*u+7*u;yazi(a,y.l+y.w*.52,q,19,SOLUK,false,L,0);yazi(b,y.r-24*u,q,21,YAZI,true,"right",y.w*.27)});
+ const f=A[YAKIT];kart(f,basili===YAKIT?KART2:KART);
+ for(let i=0;i<2;i++){const fx=f.l+24*u+i*f.w/2,fw=f.w/2-40*u,fy=f.cy;x.fillStyle=i?KIRMIZI:MAVI;daire(fx+6*u,fy-34*u,6*u);yazi((i?"Benzin":"LPG")+", son yakıttan beri",fx+20*u,fy-28*u,17,SOLUK,false,L,fw-20*u);
+  const k=E.yakitKm[i];yazi(k?k+" km":"Yakıt yok",fx,fy+12*u,k?36:26,YAZI,true,L,E.tuketim[i]?fw*.54:fw);yazi(E.tuketim[i],fx+fw,E.tlKm[i]?fy-3*u:fy+9*u,20,YAZI,true,"right",fw*.42);yazi(E.tlKm[i],fx+fw,fy+17*u,16,SOLUK,false,"right",fw*.42);yazi(E.yakitAlt[i],fx,fy+38*u,17,SOLUK,false,L,fw)}
+ for(let i=0;i<4;i++){const r=A[KUTU+i],s=Math.min(r.w,r.h)*.25,cy=r.cy-14*u;kart(r,basili===KUTU+i?KART2:KART);
+  if(simge[i])x.drawImage(simge[i],r.cx-s,cy-s,2*s,2*s);else{x.lineWidth=4*u;x.lineCap="round";x.strokeStyle=SOLUK;cizgi(r.cx-s/2,cy,r.cx+s/2,cy);cizgi(r.cx,cy-s/2,r.cx,cy+s/2)}
+  yazi(E.ad[i]||"Boş",r.cx,r.b-14*u,17,SOLUK,false,O,r.w-12*u)}
+ kart(R.muzik,KART);for(let i=GERI;i<=ILERI;i++){if(basili===i)kart(A[i],KART2);sekil(i,A[i].cx,A[i].cy,Math.min(20*u,A[i].h*.28),YAZI)}}
+
+// ---- harita: araçtaki HaritaCizici ile aynı ----
+const ZM=17,KR=256,N2=KR*2**ZM,karo=new Map();let hx=0,hy=0,gx=0,gy=0,yon=0,gy2=0,hizPx=0,kz=0,varK=false,gst=false,iz=[],istek=new Set(),istekZ=0;
+function konumAl(){if(!E||E.lat===undefined)return;const s=Math.sin(E.lat*Math.PI/180);hx=(E.lon+180)/360*N2;hy=(.5-Math.log((1+s)/(1-s))/(4*Math.PI))*N2;const v=canli()&&E.gps?E.hiz/3.6:0;hizPx=v<1?0:v/(156543.03392*Math.cos(E.lat*Math.PI/180)/2**ZM);yon=E.yon||0;kz=Date.now();varK=true;
+ const p=iz[iz.length-1],d=p?Math.hypot(hx-p[0],hy-p[1]):0;if(d>700)iz=[];if(!p||d>5)iz.push([hx,hy]);if(iz.length>300)iz.shift()}
+function karoAl(a,b){const k=a+"_"+b;let g=karo.get(k);if(g){karo.delete(k);karo.set(k,g);return g.h?g.c:null}
+ g={h:false,c:null};karo.set(k,g);if(karo.size>90)karo.delete(karo.keys().next().value);
+ if(YEREL){istek.add(k);clearTimeout(istekZ);istekZ=setTimeout(()=>{gonder("pano","karo:"+[...istek].slice(0,24).join(","));istek.clear()},60);setTimeout(()=>{if(!g.h&&karo.get(k)===g)karo.delete(k)},9000)}
+ else{const m=new Image();m.crossOrigin="anonymous";m.onload=()=>koyult(m,g);m.onerror=()=>setTimeout(()=>{if(karo.get(k)===g)karo.delete(k)},15000);m.src="https://tile.openstreetmap.org/17/"+a+"/"+b+".png"}return null}
+window.panoKaro=(k,d)=>{let g=karo.get(k);if(!g){g={h:false,c:null};karo.set(k,g)}const m=new Image();m.onload=()=>koyult(m,g);m.src="data:image/png;base64,"+d};
+function koyult(m,g){const c=document.createElement("canvas");c.width=c.height=KR;const q=c.getContext("2d",{willReadFrequently:true});q.drawImage(m,0,0,KR,KR);
+ try{const d=q.getImageData(0,0,KR,KR),p=d.data;for(let i=0;i<p.length;i+=4){const r=255-p[i],s=255-p[i+1],t=255-p[i+2];p[i]=.9*(-.574*r+1.43*s+.144*t)+14;p[i+1]=.92*(.426*r+.43*s+.144*t)+20;p[i+2]=.95*(.426*r+1.43*s-.856*t)+28}q.putImageData(d,0,0)}catch(e){}g.c=c;g.h=true}
+function harita(){const r=R.hy;x.save();yv(r.l,r.t,r.w,r.h,22*u);x.clip();x.fillStyle="#18222E";x.fillRect(r.l,r.t,r.w,r.h);
+ if(varK){const dt=Math.max(0,Math.min(3,(Date.now()-kz)/1000)),a=yon*Math.PI/180,px=hx+Math.sin(a)*hizPx*dt,py=hy-Math.cos(a)*hizPx*dt;
+  if(!gst||Math.hypot(px-gx,py-gy)>300){gx=px;gy=py;gy2=yon;gst=true}else{gx+=(px-gx)*.06;gy+=(py-gy)*.06;gy2+=(((yon-gy2)%360+540)%360-180)*.05}
+  const s=1.3*u,ox=r.cx,oy=r.t+r.h*.64,don=E.kuzey?0:-gy2*Math.PI/180;x.save();x.translate(ox,oy);x.rotate(don);x.scale(s,s);const cap=Math.hypot(r.w/2,r.h*.64)/s;
+  for(let b=Math.floor((gy-cap)/KR);b<=Math.floor((gy+cap)/KR);b++)for(let q=Math.floor((gx-cap)/KR);q<=Math.floor((gx+cap)/KR);q++){const k=karoAl(q,b);if(k)x.drawImage(k,q*KR-gx,b*KR-gy,KR+.5,KR+.5)}
+  if(iz.length>1){x.beginPath();iz.forEach((p,i)=>i?x.lineTo(p[0]-gx,p[1]-gy):x.moveTo(p[0]-gx,p[1]-gy));x.lineTo(0,0);x.lineWidth=5;x.lineCap=x.lineJoin="round";x.strokeStyle=MAVI;x.stroke()}
+  x.restore();x.save();x.translate(ox,oy);x.rotate(gy2*Math.PI/180+don);x.fillStyle="rgba(53,194,255,.25)";daire(0,0,34*u);x.beginPath();x.moveTo(0,-21*u);x.lineTo(16*u,17*u);x.lineTo(0,9*u);x.lineTo(-16*u,17*u);x.closePath();x.fillStyle="#fff";x.fill();x.restore()}
+ else etiket("Konum yok",r.cx,r.t+34*u,19,"#fff","center");
+ etiket("© OpenStreetMap",r.r-14*u,r.b-10*u,13,"#C3CEDB","right");x.restore()}
+function etiket(s,a,b,boy,c,h){const k=boy*u;x.font="400 "+k+"px "+F;const w=x.measureText(s).width,l=h==="center"?a-w/2:a-w;x.fillStyle="rgba(16,22,31,.69)";yv(l-k*.5,b-k*1.05,w+k,k*1.45,k*.5);x.fill();x.fillStyle=c;x.textAlign=h;x.textBaseline="alphabetic";x.fillText(s,a,b)}
+
+function boyutla(){const al=$("al"),vw=al.clientWidth,vh=al.clientHeight;if(!vw||!vh)return;let w=vw,h=vh;
+ if(vw>=vh){const o=E&&E.w&&E.h?E.w/E.h:1024/600;w=Math.min(vw,vh*o);h=w/o}else h=Math.min(vh,vw*2);
+ const p=Math.min(3,window.devicePixelRatio||1);cv.width=Math.round(w*p);cv.height=Math.round(h*p);cv.style.width=w+"px";cv.style.height=h+"px";boyut(cv.width,cv.height)}
+new ResizeObserver(boyutla).observe($("al"));
+let gor=true,sonC=0;document.addEventListener("visibilitychange",()=>{gor=!document.hidden;if(gor)bak()});
+function dongu(t){requestAnimationFrame(dongu);if(!gor)return;const ara=canli()&&E&&(E.hiz>1||hizG>0)?30:250;if(t-sonC<ara&&basili<0&&!(varK&&Math.hypot(hx-gx,hy-gy)>1))return;sonC=t;ciz()}
+requestAnimationFrame(dongu);
+
+// ---- pencereler ----
+function ac(b,h,s){SECIM=s||null;$("dt").textContent=b;$("di").innerHTML=h;if(!$("d").open)$("d").showModal()}
+$("dk").onclick=()=>$("d").close();$("d").addEventListener("click",e=>{if(e.target===$("d"))$("d").close()});
+const kmY=n=>Number(n).toLocaleString("tr-TR"),bagliDeg=()=>canli()?"":'<div class="uy">Araç şu an bağlı değil. Son bilgiler görünür, ayarlar araç çalışırken değişir.</div>';
+function ayarlar(){const an=(k,b,t)=>`<div class="st"><div>${b}${t?`<small>${t}</small>`:""}</div><button class="an" role="switch" aria-label="${b}" aria-checked="${!!E[k]}" data-k="${k}"></button></div>`;
+ const sn=[0,50,70,80,90,100,110,120,130,140];if(!sn.includes(E.sinir))sn.push(E.sinir);
+ ac("Ayarlar",bagliDeg()+`<div class="st"><div><label for="aKm">Gösterge km'si</label><small>Şimdi ${esc(E.toplam)} km. Aracın kendi göstergesindeki sayıyı yaz.</small></div><input id="aKm" inputmode="numeric" placeholder="${E.km}"><button class="a" id="bKm">Kaydet</button></div>
+ <div class="st"><div><label for="aOr">Düzeltme oranı</label><small>Şimdi ×${E.oran.toLocaleString("tr-TR",{minimumFractionDigits:3})}. Kaydedince sabit kalır.</small></div><input id="aOr" inputmode="decimal" placeholder="1,047"><button class="a" id="bOr">Kaydet</button></div>
+ <div class="st"><div><label for="aSn">Hız uyarısı</label><small>Bu hızı geçince gösterge kırmızı olur</small></div><select id="aSn">${sn.map(v=>`<option value="${v}"${v===E.sinir?" selected":""}>${v?v+" km/sa":"Kapalı"}</option>`).join("")}</select></div>
+ ${an("canli","Canlı harita","Kapalıysa büyük yuvarlak gösterge görünür")}${an("kuzey","Harita kuzeye dönük","Kapalıysa gittiğin yön üstte olur")}${an("balon","CarPlay üstünde küçük hız",E.ust?"":"Araçta “üzerinde göster” izni kapalı")}${an("acilis","Araç açılınca kendiliğinden başla",E.ust?"":"Araçta “üzerinde göster” izni kapalı")}
+ <p class="gz">Araç Ekranı ${esc(E.surum)} · Design: Ali Kıyak</p>`,"ayar");
+ $("bKm").onclick=()=>{const v=parseInt($("aKm").value.replace(/\D/g,""),10);if(!(v>0&&v<1e7)){mesaj("Km'yi rakamla yaz.");return}if(Math.abs(v-E.km)>100&&!confirm(`Şimdiki km ${kmY(E.km)}. ${kmY(v)} yapılsın mı?`))return;if(komut("km",v,"Gösterge "+kmY(v)+" km oldu."))$("aKm").value=""};
+ $("bOr").onclick=()=>{const v=parseFloat($("aOr").value.replace(",","."));if(!(v>=.9&&v<=1.15)){mesaj("Oran 0,900 ile 1,150 arasında olmalı.");return}if(komut("oran",v,"Oran ×"+v.toLocaleString("tr-TR",{minimumFractionDigits:3})+" olarak sabitlendi."))$("aOr").value=""};
+ $("aSn").onchange=e=>{if(!komut("sinir",+e.target.value))e.target.value=E.sinir};
+ $("di").querySelectorAll(".an").forEach(b=>b.onclick=()=>{const k=b.dataset.k,y=!E[k];if(komut(k,y,undefined,ok=>{if(!ok)b.setAttribute("aria-checked",!!E[k])}))b.setAttribute("aria-checked",y)})}
+function yollar(){const g=b=>new Date(b).toLocaleDateString("tr-TR",{day:"numeric",month:"long",weekday:"short"}),s=b=>saatB.format(new Date(b)),k=m=>(Math.floor(m/100)/10).toLocaleString("tr-TR",{minimumFractionDigits:1});
+ ac("Yolculuklar",`<div class="st"><div><b>Bu yolculuk</b><small>${esc(E.sure)} · ortalama ${esc(E.ort)}</small></div><b class="n">${esc(E.yol)} km</b></div>`+(E.yollar.length?E.yollar.map(y=>`<div class="st"><div>${g(y[0])}, ${s(y[0])}–${s(y[1])}<small>${Math.round((y[1]-y[0])/60000)} dk · ortalama ${y[3]} · en yüksek ${y[4]||"–"} km/sa</small></div><b class="n">${k(y[2])} km</b></div>`).join(""):'<p class="nt">Henüz biten yolculuk yok.</p>')+(E.yolda&&canli()?'<div class="dz"><button id="bBt">Bu yolculuğu bitir</button></div>':""));
+ if($("bBt"))$("bBt").onclick=()=>{if(confirm("Bu yolculuk bitsin mi? Sayaç sıfırdan başlar."))komut("yolBitir",undefined,"Yolculuk bitirildi.",()=>$("d").close())}}
+function yakit(){ac("Yakıt",[0,1].map(i=>`<div class="st"><div><b>${i?"Benzin":"LPG"}</b><small>${esc(E.yakitAlt[i]||"Kayıt yok")}</small></div><div class="n" style="text-align:right"><b>${E.yakitKm[i]?esc(E.yakitKm[i])+" km":"–"}</b><small>${esc([E.tuketim[i],E.tlKm[i]].filter(Boolean).join(" · "))}</small></div></div>`).join("")+'<p class="nt">Yeni yakıtı iPhone\'da Fatura Takip içindeki Araç bölümünden ekle, buraya ve araca kendisi gelir.</p>')}
+const hLink=()=>"https://www.google.com/maps/search/?api=1&query="+E.lat+","+E.lon;
+const disAc=l=>YEREL?gonder("url",l):window.open(l,"_blank","noopener");
+function konumPen(){if(E.lat===undefined){mesaj("Aracın konumu henüz bilinmiyor.");return}
+ ac("Harita",`<p class="nt">${canli()?"Aracın şu anki yeri":"Aracın bilinen son yeri, "+gecen(Date.now()-S.t)}</p><div class="dz"><button class="a" id="hG">Google Haritalar'da aç</button><button id="hA">Apple Haritalar'da aç</button>${canli()?'<button id="hC">Araçta CarPlay\'i aç</button>':""}</div>`);
+ $("hG").onclick=()=>disAc(hLink());$("hA").onclick=()=>disAc("https://maps.apple.com/?q=Ara%C3%A7&ll="+E.lat+","+E.lon);if($("hC"))$("hC").onclick=()=>{komut("dokun",HARITA,"Araçta CarPlay açıldı.");$("d").close()}}
+function panel(){let h="";
+ if(YEREL)h=LINK?`<div class="st"><div><b>PC'de görüntüleme açık</b><small>Bağlantıyı bilen herkes aracın yerini görür ve ayarlarını değiştirebilir. Yalnızca kendine gönder.</small></div></div><div class="dz"><button class="a" id="pP">Bağlantıyı gönder</button><button id="pK">Kopyala</button><button id="pY">Bağlantıyı yenile</button><button class="t" id="pX">Kapat</button></div><p class="nt">Yenilersen eski bağlantı artık çalışmaz. Kapatırsan PC'ye bilgi gitmez.</p>`
+  :`<p class="nt">Aracın ekranını bilgisayarda da açabilirsin. Bilgiler telefonda şifrelenir ve ücretsiz bir internet sunucusu üzerinden gider; çözmek için gereken anahtar yalnızca sana verilen bağlantıdadır.</p><div class="dz"><button class="a" id="pA">PC bağlantısı oluştur</button></div>`;
+ else h=`<p class="nt">Bu sayfayı yer imlerine ekle, sonra hep oradan aç. iPhone'daki Araçlarım yoldayken ya da açıkken bilgiler canlı gelir, öbür zamanlarda son hâli görünür.</p><div class="dz"><button class="t" id="pU">Bu bilgisayardan çıkar</button></div>`;
+ ac("Panel",h+'<p class="gz">Design: Ali Kıyak</p>',"panel");
+ const t=(i,f)=>{if($(i))$(i).onclick=f};
+ t("pA",()=>{gonder("pano","ac");setTimeout(panel,400)});t("pP",()=>gonder("pano","paylas"));t("pK",()=>{gonder("copy",LINK);mesaj("Bağlantı kopyalandı.")});
+ t("pY",()=>{if(confirm("Yeni bağlantı oluşturulsun mu? Eskisi çalışmaz olur.")){gonder("pano","yeni");setTimeout(panel,400);mesaj("Yeni bağlantı hazır, PC'ye yeniden gönder.")}});
+ t("pX",()=>{if(confirm("PC'de görüntüleme kapatılsın mı?")){gonder("pano","kapat");setTimeout(panel,400)}});
+ t("pU",()=>{try{localStorage.removeItem("pano_k")}catch(e){}location.hash="";location.reload()})}
+$("mb").onclick=panel;
+function dokun(n){if(n<0||!E)return;
+ if(n===20||n===HARITA)konumPen();else if(n===21||n===AYAR)ayarlar();else if(n===YOLCULUK)yollar();else if(n===YAKIT)yakit();else if(n===UYGULAMA)panel();
+ else if(n>=GERI&&n<=ILERI)komut("dokun",n,["Önceki parça.","Oynat / duraklat.","Sonraki parça."][n-GERI]);
+ else{const ad=n===MUZIK?"YouTube Music":n===VIDEO?"YouTube":E.ad[n-KUTU];if(!ad){mesaj("Bu kutu araçta boş. Araç ekranından uygulama seçebilirsin.");return}
+  if(!canli()){mesaj("Araç şu an bağlı değil.");return}if(confirm("Araçta "+ad+" açılsın mı?"))komut("dokun",n,"Araçta "+ad+" açıldı.")}}
+cv.addEventListener("pointerdown",e=>{const q=cv.getBoundingClientRect(),k=cv.width/q.width;basili=bul((e.clientX-q.left)*k,(e.clientY-q.top)*k)});
+cv.addEventListener("pointerup",e=>{const q=cv.getBoundingClientRect(),k=cv.width/q.width,n=bul((e.clientX-q.left)*k,(e.clientY-q.top)*k),b=basili;basili=-1;ciz();if(n===b)dokun(n)});
+cv.addEventListener("pointercancel",()=>basili=-1);cv.addEventListener("pointerleave",()=>basili=-1);
+
+// ---- uzaktan: şifreli MQTT (Mqtt.swift ile aynı) ----
+const SUN=(window.PANO_SUN)||["wss://broker.emqx.io:8084/mqtt","wss://broker.hivemq.com:8884/mqtt","wss://mqtt.eclipseprojects.io:443/mqtt"];
+const te=new TextEncoder(),td=new TextDecoder(),birl=(...l)=>{const o=new Uint8Array(l.reduce((s,a)=>s+a.length,0));let i=0;for(const a of l){o.set(a,i);i+=a.length}return o};
+const metin=s=>{const b=te.encode(s);return birl([b.length>>8,b.length&255],b)};
+const paket=(b,g)=>{const l=[b];let n=g.length;do{let q=n%128;n=Math.floor(n/128);if(n)q|=128;l.push(q)}while(n);return birl(l,g)};
+let KONU="",SIF=null,hat=[];
+function mqtt(url){const o={bagli:false,ws:null};let tp=new Uint8Array(0),nb=0,sg=0;
+ const kop=()=>{if(!o.ws)return;const w=o.ws;o.ws=null;clearInterval(nb);w.onclose=w.onmessage=w.onopen=null;try{w.close()}catch(e){}if(o.bagli){o.bagli=false;bagli--}durum();setTimeout(baglan,4000+Math.random()*2000)};
+ const baglan=()=>{tp=new Uint8Array(0);let w;try{w=new WebSocket(url,"mqtt")}catch(e){return}o.ws=w;w.binaryType="arraybuffer";const zs=setTimeout(()=>{if(!o.bagli&&o.ws===w)kop()},12000);
+  w.onopen=()=>w.send(paket(0x10,birl(metin("MQTT"),[4,2,0,60],metin("arcp"+Math.random().toString(36).slice(2,14)))));
+  w.onclose=()=>{clearTimeout(zs);kop()};
+  w.onmessage=e=>{sg=Date.now();tp=birl(tp,new Uint8Array(e.data));for(;;){let n=0,c=1,i=1,t=false;while(i<tp.length&&i<5){n+=(tp[i]&127)*c;c*=128;if(!(tp[i++]&128)){t=true;break}}if(!t||tp.length<i+n)break;const b=tp[0],g=tp.slice(i,i+n);tp=tp.slice(i+n);
+   if(b>>4===2){if(g[1]!==0){kop();return}o.bagli=true;bagli++;w.send(paket(0x82,birl([0,1],metin(KONU+"/d"),[0],metin(KONU+"/s"),[0])));nb=setInterval(()=>{if(Date.now()-sg>75000)kop();else w.send(new Uint8Array([0xC0,0]))},30000);durum();bak()}
+   else if(b>>4===3){const l=g[0]<<8|g[1],q=2+l+((b>>1&3)?2:0);uzaktan(td.decode(g.slice(2,2+l)),g.slice(q))}}}};
+ o.yolla=(k,d)=>{if(o.bagli)o.ws.send(paket(0x30,birl(metin(k),d)))};baglan();return o}
+async function uzakYolla(ek,o){if(!SIF)return;const n=crypto.getRandomValues(new Uint8Array(12)),s=new Uint8Array(await crypto.subtle.encrypt({name:"AES-GCM",iv:n,additionalData:te.encode(ek)},SIF,te.encode(JSON.stringify(o))));const d=birl(n,s);hat.forEach(h=>h.yolla(KONU+ek,d))}
+let sonSimge="";
+async function uzaktan(k,d){const ek=k.slice(-2);if(!d.length){if(ek==="/d"&&!E){const b=$("bos");b.dataset.sabit=1;b.style.display="flex";$("bi").innerHTML="<h1>Bu bağlantı kapatılmış</h1><p>iPhone'da Araçlarım → Araç Ekranı → Panel'den yeni bağlantı oluştur.</p>"}return}
+ let t;try{t=td.decode(await crypto.subtle.decrypt({name:"AES-GCM",iv:d.slice(0,12),additionalData:te.encode(ek)},SIF,d.slice(12)))}catch(e){return}
+ const o=JSON.parse(t);if(ek==="/s"){if(t!==sonSimge){sonSimge=t;simgeAl(o)}}else if(ek==="/d"){sonVeri=Date.now();al(o)}}
+function bak(){if(!gor)return;if(YEREL)gonder("pano","bak");else uzakYolla("/i",{b:1})}
+async function basla(){setInterval(durum,5000);
+ if(YEREL){bak();setInterval(bak,5000);durum();return}
+ let k=(location.hash.match(/[#&]k=([\w-]{43})/)||[])[1];try{if(k)localStorage.setItem("pano_k",k);else k=localStorage.getItem("pano_k")}catch(e){}
+ if(!k||!crypto.subtle){$("bos").dataset.sabit=1;$("bos").style.display="flex";$("bi").innerHTML="<h1>Bağlantı gerekli</h1><p>iPhone'da Araçlarım → <b>Araç Ekranı</b> → <b>Panel</b> → <b>PC bağlantısı oluştur</b>'a bas ve bağlantıyı kendine gönder. Bu sayfa o bağlantıyla açılır.</p>";$("dr").textContent="Bağlantı yok";$("mb").style.display="none";return}
+ const h=Uint8Array.from(atob(k.replace(/-/g,"+").replace(/_/g,"/")+"="),c=>c.charCodeAt(0)),oz=async s=>new Uint8Array(await crypto.subtle.digest("SHA-256",birl(h,te.encode(s))));
+ KONU="arck/"+[...(await oz("konu")).slice(0,16)].map(b=>b.toString(16).padStart(2,"0")).join("");SIF=await crypto.subtle.importKey("raw",await oz("sifre"),"AES-GCM",false,["encrypt","decrypt"]);
+ hat=SUN.map(mqtt);setInterval(bak,20000)}
+window.addEventListener("hashchange",()=>{if(/k=[\w-]{43}/.test(location.hash))location.reload()});
+basla();
+</script>
+</body>
+</html>

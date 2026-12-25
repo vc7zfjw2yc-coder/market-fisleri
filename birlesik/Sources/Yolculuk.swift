@@ -91,6 +91,7 @@ final class Yolculuk: NSObject, CLLocationManagerDelegate {
     }
 
     private func surdur() {
+        Pano.ortak.baglantiAyarla()
         aracSaatKur()
         yon.requestAlwaysAuthorization()
         yon.allowsBackgroundLocationUpdates = true
@@ -205,6 +206,7 @@ final class Yolculuk: NSObject, CLLocationManagerDelegate {
             self.haber("🏁 Yolculuk bitti", String(format: "Bu yolculuk %.1f km", km).replacingOccurrences(of: ".", with: ","))
             self.bildir?()
             self.parkHazir?()
+            DispatchQueue.main.asyncAfter(deadline: .now() + 8) { Pano.ortak.baglantiAyarla() }
             if bg != .invalid { UIApplication.shared.endBackgroundTask(bg) }
         }
         yarimBitis = { tamamla(nil) }

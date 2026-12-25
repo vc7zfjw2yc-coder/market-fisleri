@@ -278,7 +278,7 @@ class AnaViewController: UIViewController, WKUIDelegate, WKScriptMessageHandler 
         cfg.userContentController.add(self, name: "fis")
         // Uygulamaların içinden menüye dönüş düğmesi
         let menuJS = """
-        (function(){var p=location.pathname;if(p.indexOf('/vardiya/')<0&&p.indexOf('/fis/')<0&&p.indexOf('/fatura/')<0&&p.indexOf('/ilac/')<0)return;
+        (function(){var p=location.pathname;if(p.indexOf('/vardiya/')<0&&p.indexOf('/fis/')<0&&p.indexOf('/fatura/')<0&&p.indexOf('/ilac/')<0&&p.indexOf('/pano/')<0)return;
         var b=document.createElement('a');b.href='../index.html';b.setAttribute('aria-label','Menü');b.textContent='⌂';
         b.style.cssText='position:fixed;z-index:8;left:max(12px,env(safe-area-inset-left));bottom:calc('+(p.indexOf('/fatura/')<0?14:96)+'px + env(safe-area-inset-bottom));width:46px;height:46px;border-radius:23px;display:flex;align-items:center;justify-content:center;font-size:24px;line-height:1;text-decoration:none;color:#fff;background:rgba(29,34,48,.72);box-shadow:0 6px 16px -8px rgba(0,0,0,.6);-webkit-backdrop-filter:blur(6px)';
         document.body.appendChild(b);})();
@@ -302,6 +302,12 @@ class AnaViewController: UIViewController, WKUIDelegate, WKScriptMessageHandler 
 
     /// Araç ekranından gelen km'yi sayfaya verir; sayfa işleyince silinir
     func aracKmGonder() {
+        let v = UserDefaults.standard.double(forKey: "oran_bekleyen")
+        if v > 0 {
+            web.evaluateJavaScript("window.oranGelen?window.oranGelen(\(v)):''") { r, _ in
+                if r as? String == "ok" { UserDefaults.standard.removeObject(forKey: "oran_bekleyen") }
+            }
+        }
         let g = AracEs.ortak.gelen
         web.evaluateJavaScript("window.aracKm?window.aracKm(\(g ?? "null")):''") { r, _ in
             if g != nil, r as? String == "ok" { AracEs.ortak.islendi(g!) }
@@ -340,6 +346,9 @@ class AnaViewController: UIViewController, WKUIDelegate, WKScriptMessageHandler 
         super.viewDidLoad()
         Yolculuk.ortak.bildir = { [weak self] in self?.tripGonder() }
         Yolculuk.ortak.parkHazir = { [weak self] in self?.parkGonder() }
+        Pano.ortak.goster = { [weak self] j in self?.web.evaluateJavaScript("window.panoAl&&window.panoAl(\(j))", completionHandler: nil) }
+        Pano.ortak.oranDegisti = { [weak self] _ in self?.aracKmGonder() }
+        Pano.ortak.baglantiAyarla()
         AracEs.ortak.geldi = { [weak self] in self?.aracKmGonder() }
         if let url = Bundle.main.url(forResource: "index", withExtension: "html", subdirectory: "www") {
             web.loadFileURL(url, allowingReadAccessTo: url.deletingLastPathComponent())
@@ -401,6 +410,20 @@ class AnaViewController: UIViewController, WKUIDelegate, WKScriptMessageHandler 
             if s.hasPrefix("kal:"), let v = Double(s.dropFirst(4)), v > 0.5, v < 2 { UserDefaults.standard.set(v, forKey: "trip_carpan") } else if s == "parkok" { Yolculuk.ortak.parkTemizle() } else if s == "basla" { Yolculuk.ortak.baslat() } else if s == "bitir" { Yolculuk.ortak.bitir() } else if s.hasPrefix("sil:"), let v = Double(s.dropFirst(4)) { Yolculuk.ortak.sil(v) } else if s.hasPrefix("rota:"), let v = Double(s.dropFirst(5)) { rotaGoster(v) } else { tripGonder() }
         }
         if cmd == "aracGelen" { aracKmGonder() }
+        if cmd == "pano", let s = b["data"] as? String {
+            if s == "bak" { Pano.ortak.yerelBak() } else if s == "ac" { Pano.ortak.linkAc(yeni: false) } else if s == "yeni" { Pano.ortak.linkAc(yeni: true) } else if s == "kapat" { Pano.ortak.linkKapat() } else if s == "paylas", let l = Pano.ortak.link, let u = URL(string: l) {
+                let vc = UIActivityViewController(activityItems: [u], applicationActivities: nil)
+                if let pop = vc.popoverPresentationController { pop.sourceView = view; pop.sourceRect = CGRect(x: view.bounds.midX, y: view.bounds.midY, width: 1, height: 1) }
+                present(vc, animated: true)
+            } else if s.hasPrefix("karo:") {
+                AracEs.ortak.panelKaro(s.dropFirst(5).split(separator: ",").map(String.init)) { [weak self] ad, d in
+                    self?.web.evaluateJavaScript("window.panoKaro&&window.panoKaro('\(ad)','\(d)')", completionHandler: nil)
+                }
+            }
+        }
+        if cmd == "panoKmd", let s = b["data"] as? String, let d = s.data(using: .utf8), let o = (try? JSONSerialization.jsonObject(with: d)) as? [String: Any] {
+            Pano.ortak.yerelKomut(o)
+        }
         if cmd == "aracEs", let s = b["data"] as? String { AracEs.ortak.kaydet(s) }
         if cmd == "share", let s = b["data"] as? String { dosyaPaylas(s) }
         if cmd == "pdf", let s = b["data"] as? String { pdfYap(s) }

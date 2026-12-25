@@ -32,8 +32,9 @@ jobs:
       - name: Projeyi hazırla (menü + iki uygulama)
         run: |
           cd birlesik
-          mkdir -p www/fis www/vardiya www/fatura www/ilac
+          mkdir -p www/fis www/vardiya www/fatura www/ilac www/pano
           cp ilac/index.html www/ilac/index.html
+          cp pano/index.html www/pano/index.html
           cp menu/index.html www/index.html
           cp ../index.html www/fis/index.html
           curl -fsSL https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js -o www/fis/jsQR.js

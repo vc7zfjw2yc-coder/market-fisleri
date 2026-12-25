@@ -933,6 +933,7 @@ function calSync(){tripPost("kal:"+calF().toFixed(4))}
 function calKoy(c){if(TR.ok&&trBase()){const b=trBase();trSave({km:carKmX(),tot:TR.toplam,ck:b.ck??b.km,ct:b.ct??b.tot})}
  try{if(c)localStorage.setItem("dg_tripcal",JSON.stringify(c));else localStorage.removeItem("dg_tripcal")}catch(e){}calSync();tripUi();aracEs()}
 function calReset(){const c=calGet();if(c&&c.s>0){calKoy(c.g>=15?{g:c.g,r:c.r,n:c.n}:null);toast("Oran yeniden otomatik")}else{calKoy(null);toast("Düzeltme oranı sıfırlandı")}}
+window.oranGelen=function(v){if(!TR.ok||pid!=="p1")return"";calElle(v);return"ok"};
 function calElle(v){v=parseFloat(String(v).replace(",","."));if(!(v>=.9&&v<=1.15)){toast("Oran 0,900 ile 1,150 arasında olmalı");return false}
  const c=calGet()||{g:0,r:0,n:0};c.s=v;calKoy(c);toast("Oran sabitlendi");return true}
 function tripRebase(km){if(!TR.ok)return;const b=trBase();
