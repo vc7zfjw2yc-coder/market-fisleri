@@ -72,6 +72,7 @@ final class AracEs {
         o["app"] = "araclarim"
         o["kim"] = kimlik
         o["vekil"] = Int(Vekil.kapi)
+        o["saat"] = Int(Date().timeIntervalSince1970 * 1000)
         o["hiz"] = Yolculuk.ortak.anlikHiz
         if Yolculuk.ortak.aktif, let k = Yolculuk.ortak.sonKonum {   // dururken eski konum hâlâ geçerli, hız 0 gider
             o["lat"] = k.coordinate.latitude
