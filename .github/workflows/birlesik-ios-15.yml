@@ -1,0 +1,17 @@
+name: iPhone birleşik IPA derle (macos-15)
+
+# birlesik-ios.yml ile aynı derleme, öteki Intel Mac türünde
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: write
+
+jobs:
+  mac15:
+    uses: ./.github/workflows/birlesik-ios.yml
+    with:
+      mac: macos-15-intel

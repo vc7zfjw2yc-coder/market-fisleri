@@ -1,8 +1,20 @@
 name: iPhone birleşik IPA derle (Vardiya + Market Fişlerim)
 
+# Her gönderimde iki Intel Mac türü aynı anda sıraya girer (bu dosya: macos-26-intel, birlesik-ios-15.yml: macos-15-intel).
+# IPA'yı ilk bitiren verir ve ötekini durdurur. CircleCI yalnızca "acil" dalında çalışır.
 on:
   push:
+    branches: [main]
   workflow_dispatch:
+  workflow_call:
+    inputs:
+      mac:
+        type: string
+        default: macos-26-intel
+
+permissions:
+  contents: read
+  actions: write
 
 concurrency:
   group: ${{ github.workflow }}
@@ -10,11 +22,7 @@ concurrency:
 
 jobs:
   build:
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [macos-26, macos-26-intel, macos-15-intel, macos-15]
-    runs-on: ${{ matrix.os }}
+    runs-on: ${{ inputs.mac || 'macos-26-intel' }}
     steps:
       - uses: actions/checkout@v4
       - uses: maxim-lobanov/setup-xcode@v1
@@ -44,5 +52,12 @@ jobs:
           zip -qr "$GITHUB_WORKSPACE/Araclarim.ipa" Payload
       - uses: actions/upload-artifact@v4
         with:
-          name: Araclarim-iPhone-${{ matrix.os }}
+          name: Araclarim-iPhone
           path: Araclarim.ipa
+      - name: Öteki derlemeyi durdur
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs?head_sha=$GITHUB_SHA&per_page=50" \
+            --jq '.workflow_runs[]|select(.status!="completed" and (.path|test("workflows/birlesik-ios(-15)?[.]yml")))|.id' \
+            | grep -vx "$GITHUB_RUN_ID" | while read -r id; do gh api -X POST "repos/$GITHUB_REPOSITORY/actions/runs/$id/cancel" >/dev/null || true; done || true
