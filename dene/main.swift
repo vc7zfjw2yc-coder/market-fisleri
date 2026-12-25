@@ -4,6 +4,7 @@ let v = PanoAnahtar(Data(0..<32))
 print(v.konu == "arck/b98c634954d5bc803731a08527501f2a" ? "TAMAM konu" : "HATA konu \(v.konu)")
 print(v.ac(Data(base64Encoded: "BwcHBwcHBwcHBwcHKwlwHk9HBkC22u/eg0k6hn9FszYkwXTliupJRWiX")!, "/d").flatMap { String(data: $0, encoding: .utf8) } == "merhaba ğüş" ? "TAMAM sifre ayni" : "HATA sifre")
 print(PanoAnahtar(metin: v.metin)?.konu == v.konu ? "TAMAM anahtar metni" : "HATA metin")
+Mqtt.gunluk = { print("GUNLUK", $0) }
 var hepsi: [Mqtt] = []
 var bitti = Set<String>()
 for u in ["ws://127.0.0.1:18830"] + Mqtt.sunucular {

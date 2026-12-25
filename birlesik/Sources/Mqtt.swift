@@ -42,6 +42,7 @@ final class Mqtt {
     private var sonGelen = Date()
     private var dur = true
     private(set) var bagli = false
+    static var gunluk: ((String) -> Void)?       // yalnızca deneme için
     var baglandi: (() -> Void)?
     var geldi: ((String, Data) -> Void)?
     private lazy var oturum: URLSession = {
@@ -122,7 +123,7 @@ final class Mqtt {
         } while n > 0
         p.append(govde)
         t.send(.data(p)) { [weak self] h in
-            if h != nil { DispatchQueue.main.async { self?.koptu(t) } }
+            if let h = h { DispatchQueue.main.async { Mqtt.gunluk?("yollama \(h)"); self?.koptu(t) } }
         }
     }
 
@@ -132,13 +133,15 @@ final class Mqtt {
                 guard let self = self, self.is_ === t else { return }
                 switch r {
                 case .success(.data(let d)):
+                    Mqtt.gunluk?("gelen \(self.adresler[self.sira]) \(d.count) \(d.first ?? 0)")
                     self.sonGelen = Date()
                     self.tampon.append(d)
                     self.coz(t)
                     self.oku(t)
                 case .success:
                     self.oku(t)
-                case .failure:
+                case .failure(let h):
+                    Mqtt.gunluk?("okuma \(self.adresler[self.sira]) \(h) \(t.closeCode.rawValue) \(String(describing: t.response))")
                     self.koptu(t)
                 }
             }

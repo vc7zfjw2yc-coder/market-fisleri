@@ -7,12 +7,12 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-15-intel, macos-26-intel, ubuntu-latest]
+        os: [macos-15-intel, macos-26-intel]
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
       - run: |
           node dene/broker.js & sleep 2
-          node dene/tani.js || true
+          true
           for h in broker.emqx.io:8084 mqtt.eclipseprojects.io:443; do echo "TANI $h $(curl -sS -m 10 -o /dev/null -w '%{http_code}' https://$h/mqtt 2>&1)"; done
           swiftc -swift-version 5 -o /tmp/dene birlesik/Sources/Mqtt.swift dene/main.swift && /tmp/dene || true
