@@ -1,0 +1,16 @@
+name: Panel bağlantı denemesi
+on:
+  push:
+    branches: [dene]
+jobs:
+  dene:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15-intel, macos-26-intel]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          node dene/broker.js & sleep 2
+          swiftc -swift-version 5 -o /tmp/dene birlesik/Sources/Mqtt.swift dene/main.swift && /tmp/dene
