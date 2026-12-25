@@ -6,7 +6,7 @@ final class Pano {
     static let ortak = Pano()
     static let sayfa = "https://raw.githack.com/vc7zfjw2yc-coder/market-fisleri/main/birlesik/pano/index.html"
     private let ud = UserDefaults.standard
-    private var mqtt: Mqtt?
+    private var hatlar: [Mqtt] = []
     private var anahtar: PanoAnahtar?
     private var yerelIzle = Date.distantPast      // iPhone'daki panel açık
     private var uzakIzle = Date.distantPast       // PC'deki panel açık
@@ -48,13 +48,15 @@ final class Pano {
 
     func linkKapat() {
         // Sunucuda saklanan son bilgi de silinir
-        if let a = anahtar, let m = mqtt {
-            m.yayinla(a.konu + "/d", Data(), sakla: true)
-            m.yayinla(a.konu + "/s", Data(), sakla: true)
+        if let a = anahtar {
+            for m in hatlar {
+                m.yayinla(a.konu + "/d", Data(), sakla: true)
+                m.yayinla(a.konu + "/s", Data(), sakla: true)
+            }
         }
-        let eski = mqtt
-        mqtt = nil
-        DispatchQueue.main.asyncAfter(deadline: .now() + 2) { eski?.kapat() }
+        let eski = hatlar
+        hatlar = []
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2) { eski.forEach { $0.kapat() } }
         anahtar = nil
         ud.removeObject(forKey: "pano_anahtar")
         tekler = []
@@ -64,19 +66,21 @@ final class Pano {
     /// Yolculukta ya da uygulama açıkken bağlı kalır
     func baglantiAyarla() {
         guard let a = anahtar, Yolculuk.ortak.aktif || UIApplication.shared.applicationState != .background else {
-            mqtt?.kapat()
-            mqtt = nil
+            hatlar.forEach { $0.kapat() }
+            hatlar = []
             return
         }
-        guard mqtt == nil else { return }
-        let m = Mqtt(dinle: [a.konu + "/k", a.konu + "/i"])
-        mqtt = m
-        m.baglandi = { [weak self] in
-            self?.yayinla()
-            self?.simgeYayinla()
+        guard hatlar.isEmpty else { return }
+        for u in Mqtt.sunucular {
+            let m = Mqtt(dinle: [a.konu + "/k", a.konu + "/i"], adresler: [u])
+            hatlar.append(m)
+            m.baglandi = { [weak self] in
+                self?.yayinla()
+                self?.simgeYayinla()
+            }
+            m.geldi = { [weak self] k, d in self?.uzaktan(k, d) }
+            m.ac()
         }
-        m.geldi = { [weak self] k, d in self?.uzaktan(k, d) }
-        m.ac()
     }
 
     private func uzaktan(_ konu: String, _ d: Data) {
@@ -86,7 +90,8 @@ final class Pano {
         if ek == "/i" {
             let ilk = !izleniyor
             uzakIzle = Date()
-            if ilk { yayinla(); AracEs.ortak.gonder(hemen: true) }
+            if ilk || Date().timeIntervalSince(sonYayin) > 15 { yayinla() }
+            if ilk { AracEs.ortak.gonder(hemen: true) }
         } else if ek == "/k", let n = o["n"] as? String, tekler.contains(n) {
             uzakIzle = Date()
             komut(o)
@@ -185,7 +190,7 @@ final class Pano {
     }
 
     private func yayinla() {
-        guard let a = anahtar, let m = mqtt, m.bagli, var s = son else { return }
+        guard let a = anahtar, hatlar.contains(where: { $0.bagli }), var s = son else { return }
         let n = UUID().uuidString
         s["n"] = n
         guard let v = try? JSONSerialization.data(withJSONObject: s), let k = a.kapat(v, "/d") else { return }
@@ -193,12 +198,12 @@ final class Pano {
         if tekler.count > 40 { tekler.removeFirst() }
         sonYayin = Date()
         kirli = false
-        m.yayinla(a.konu + "/d", k, sakla: true)
+        hatlar.forEach { $0.yayinla(a.konu + "/d", k, sakla: true) }
     }
 
     private func simgeYayinla() {
-        guard let a = anahtar, let m = mqtt, m.bagli, let s = ud.string(forKey: "pano_simge"), let k = a.kapat(Data(s.utf8), "/s") else { return }
-        m.yayinla(a.konu + "/s", k, sakla: true)
+        guard let a = anahtar, let s = ud.string(forKey: "pano_simge"), let k = a.kapat(Data(s.utf8), "/s") else { return }
+        hatlar.forEach { $0.yayinla(a.konu + "/s", k, sakla: true) }
     }
 
     func gosterYap(simge: Bool = false) {

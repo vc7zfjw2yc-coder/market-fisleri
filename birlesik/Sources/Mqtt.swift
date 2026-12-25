@@ -32,7 +32,7 @@ struct PanoAnahtar {
 
 /// Küçük MQTT 3.1.1 istemcisi (WebSocket, QoS 0). Ana iş parçacığında kullanılır.
 final class Mqtt {
-    static let sunucular = ["wss://broker.emqx.io:8084/mqtt", "wss://broker.hivemq.com:8884/mqtt", "wss://mqtt.eclipseprojects.io:443/mqtt"]
+    static let sunucular = ["wss://broker.hivemq.com:8884/mqtt", "wss://broker.emqx.io:8084/mqtt"]   // ikisine birden; son bilgiyi yalnızca HiveMQ saklar
     private let adresler: [String]
     private let dinle: [String]
     private var sira = 0
