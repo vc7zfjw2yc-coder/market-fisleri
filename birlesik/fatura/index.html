@@ -950,14 +950,17 @@ const aracPost=(c,d)=>{const h=window.webkit&&window.webkit.messageHandlers&&win
 function carKmX(){const k=carKm(),c=carLoad(),ref=Math.max(c.km||0,lastKm()),b=trBase();return TR.ok&&b?Math.max(ref,b.km+Math.max(0,TR.toplam-b.tot)/1000*calF()):k}
 function fuelTuk(k){const A=fuelRecs().filter(r=>RT(r)===k&&r.km>0&&r.m3>0).sort((a,b)=>b.km-a.km);if(A.length<2)return{};const km=A[0].km-A[1].km;return km>0?{l:+(A[0].m3/km*100).toFixed(2),c:A[0].tl>0?+(A[0].tl/km).toFixed(3):0}:{}}
 const aesYakit=()=>sinceFuel().filter(s=>s.k==="lpg"||s.k==="benzin").map(s=>({tur:s.k,t:new Date(fkey(s.r)+"T12:00:00").getTime(),km:s.r.km,...fuelTuk(s.k)}));
+// Bu ayın başladığı km; Aylık yakıt kartındaki "gidilen yol" ile aynı hesap (fuelHesap)
+function ayBasKm(){const n=new Date(),a=dstr(new Date(n.getFullYear(),n.getMonth(),1)),FR=fuelRecs(),K=FR.filter(r=>r.km>0),kin=K.filter(r=>fkey(r)>=a).sort((x,y)=>x.km-y.km),bf=kmBas(FR,a,kin[0]),k0=bf?bf.km:(kin[0]?kin[0].km:0);
+ if(!(k0>0))return 0;const D0=K.map(fkey).sort()[0]||today(),est=a<D0?Math.round((new Date(D0+"T00:00:00")-new Date(a+"T00:00:00"))/864e5/30.4375*Math.max(1,+carLoad().mkm||1000)):0;return k0-est}
 function aracIste(){if(!TR.ok||pid!=="p1")return;if(!AEG){AEG=true;aracPost("aracGelen");return}aracEs()}
-function aracEs(){if(!TR.ok||!AEG||pid!=="p1")return;const c=carLoad(),y=aesYakit(),km=carKmX(),b=trBase()||{};
- const sg=JSON.stringify([y,b.km,b.tot,calF(),c.km||0,TR.aktif]);if(sg===AES||!(km>0))return;AES=sg;
- aracPost("aracEs",JSON.stringify({km,tot:TR.toplam,oran:calF(),el:Math.max(c.km||0,lastKm()),yakit:y}))}
+function aracEs(){if(!TR.ok||!AEG||pid!=="p1")return;const c=carLoad(),y=aesYakit(),km=carKmX(),b=trBase()||{},ab=ayBasKm(),ay=today().slice(0,7);
+ const sg=JSON.stringify([y,b.km,b.tot,calF(),c.km||0,TR.aktif,ab,ay]);if(sg===AES||!(km>0))return;AES=sg;
+ aracPost("aracEs",JSON.stringify({km,tot:TR.toplam,oran:calF(),el:Math.max(c.km||0,lastKm()),yakit:y,ayBas:ab,ay}))}
 window.aracKm=function(o){if(!TR.ok||pid!=="p1")return"";
  if(o&&o.km>0){const n=o.km+Math.max(0,TR.toplam-o.tot)/1000*calF(),f0=Math.abs(n-carKmX());
   if(f0>.02&&f0<=1000&&TR.toplam>=o.tot){const q=trBase()||{};trSave({km:o.km,tot:o.tot,ck:q.ck??q.km??o.km,ct:q.ct??q.tot??o.tot})}
-  const c=carLoad(),b=trBase()||{};AES=JSON.stringify([aesYakit(),b.km,b.tot,calF(),c.km||0,TR.aktif]);
+  const c=carLoad(),b=trBase()||{};AES=JSON.stringify([aesYakit(),b.km,b.tot,calF(),c.km||0,TR.aktif,ayBasKm(),today().slice(0,7)]);
   try{localStorage.setItem("dg_arac_es",String(o.t||Date.now()))}catch(e){}tripUi()}else aracEs();return"ok"};
 function aracEsYazi(){let t=0;try{t=+localStorage.getItem("dg_arac_es")||0}catch(e){}if(!t)return"";const d=new Date(t);return'<div style="color:var(--mu);font-size:.74rem;margin-top:8px">🚘 Araç Ekranı ile eşleşti: '+d.toLocaleDateString("tr-TR")+" "+String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0")+"</div>"}
 function tripUi(){const e=tripEst(),k=$("kmest");
