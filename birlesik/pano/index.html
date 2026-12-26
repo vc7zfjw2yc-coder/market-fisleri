@@ -133,12 +133,15 @@ function gosterge(yar){const Q=yar?R.yarim:R.kadran,r=yar?Math.min(Q.w*.394,Q.h*
  if(!yar&&sn>0)yazi("Uyarı "+sn,mx,my+r*.82,r*.09/u,as?KIRMIZI:SOLUK,false,"center",0)}
 const saatB=new Intl.DateTimeFormat("tr-TR",{hour:"2-digit",minute:"2-digit"}),tarB=d=>d.getDate()+" "+["Oca","Şub","Mar","Nis","May","Haz","Tem","Ağu","Eyl","Eki","Kas","Ara"][d.getMonth()]+" "+["Paz","Pzt","Sal","Çar","Per","Cum","Cmt"][d.getDay()];
 function gpsYaz(a,b){const v=canli()&&E.gps,s=canli()?(v?E.gpsAd:"GPS yok"):"Bağlı değil";yazi(s,a+7*u,b,15,v?YESIL:canli()?KIRMIZI:SOLUK,false,"center",dok-22*u);const w=Math.min(x.measureText(s).width,dok-22*u);daire(a-w/2-3*u,b-5*u,4*u)}
+function aracYaz(){const Q=E.canli?R.yarim:R.sol,m=simge[4],a=E.arac||{};
+ if(m){const k=Math.min(66*u/m.width,54*u/m.height);x.drawImage(m,Q.l+12*u,Q.t+10*u,m.width*k,m.height*k)}
+ if(a.ad)yazi(a.ad,Q.r-14*u,Q.t+27*u,17,YAZI,true,"right",98*u);if(a.plaka)yazi(a.plaka,Q.r-14*u,Q.t+(a.ad?49:27)*u,16,SOLUK,false,"right",92*u)}
 function ciz(){if(!E||!W)return;const n=new Date(),O="center",L="left";x.fillStyle=ZEMIN;x.fillRect(0,0,W,H);
  hizG+=((canli()&&E.gps?E.hiz:0)-hizG)*.12;if(hizG<.05)hizG=0;
  if(!dik){yazi(saatB.format(n),dok/2,48*u,31,YAZI,true,O,dok-10*u);yazi(tarB(n),dok/2,74*u,17,SOLUK,false,O,dok-8*u);gpsYaz(dok/2,102*u)}
  else{yazi(saatB.format(n),75*u,42*u,32,YAZI,true,O,130*u);yazi(tarB(n),75*u,64*u,16,SOLUK,false,O,130*u);gpsYaz(75*u,86*u)}
  ["Harita","Yollar","Menü","Ayarlar"].forEach((t,i)=>{const r=A[i];if(basili===i)kart(r,KART2);sekil(i,r.cx,r.cy-11*u,21*u,i===0?YESIL:YAZI);yazi(t,r.cx,r.cy+31*u,17,SOLUK,false,O,r.w)});
- if(!E.canli)gosterge(false);else{kart(R.sol,KART);gosterge(true);harita()}
+ if(!E.canli)gosterge(false);else{kart(R.sol,KART);gosterge(true);harita()}aracYaz();
  kart(R.ozet,KART);const oz=R.ozet;[["Bugün",E.bugun,.16,.27],["Bu ay",E.ay,.47,.27],["Gösterge",E.toplam,.81,.33]].forEach(([a,b,m,e])=>{yazi(a,oz.l+oz.w*m,oz.cy-15*u,17,SOLUK,false,O,oz.w*e);yazi(b+" km",oz.l+oz.w*m,oz.cy+20*u,25,YAZI,true,O,oz.w*e)});
  const h=R.hk;kart(h,basili===HARITA?"#1F6B45":"#14492F");sekil(HARITA,h.l+38*u,h.cy,Math.min(38*u,h.h*.28),YESIL);const yx=h.l+72*u;yazi("Harita",yx,h.cy+u,30,YAZI,true,L,h.r-yx-12*u);yazi(E.haritaAlt,yx,h.cy+26*u,17,"#C4E8D4",false,L,h.r-yx-12*u);
  for(const i of[MUZIK,VIDEO]){const r=A[i];kart(r,basili===i?KART2:KART);sekil(i,r.cx,r.cy-12*u,21*u,i===MUZIK?"#FFB74D":"#FF8A80");yazi(i===MUZIK?"YouTube Music":"YouTube",r.cx,r.cy+32*u,17,YAZI,false,O,r.w-12*u)}

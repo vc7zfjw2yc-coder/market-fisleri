@@ -53,6 +53,21 @@ final class AracEs {
         gonder(hemen: true)
     }
 
+    /// "no:base64png"; no 0 ise logo yok
+    func logoKaydet(_ s: String) {
+        guard let i = s.firstIndex(of: ":"), let no = Int(s[..<i]), s.count < 300_000 else { return }
+        ud.set(no, forKey: "es_logo_no")
+        ud.set(no == 0 ? "" : String(s[s.index(after: i)...]), forKey: "es_logo")
+    }
+
+    private var logoMesgul = false
+    private func logoYolla(_ adres: String) {
+        guard !logoMesgul, let l = ud.string(forKey: "es_logo"), !l.isEmpty,
+              let v = try? JSONSerialization.data(withJSONObject: ["app": "araclarim", "kim": kimlik, "logo": l, "logoNo": ud.integer(forKey: "es_logo_no")] as [String: Any]) else { return }
+        logoMesgul = true
+        konus(adres, v + Data([10])) { [weak self] _ in self?.logoMesgul = false }
+    }
+
     private func durum() -> [String: Any]? {
         guard let d = ud.string(forKey: "es_durum")?.data(using: .utf8) else { return nil }
         return (try? JSONSerialization.jsonObject(with: d)) as? [String: Any]
@@ -178,6 +193,7 @@ final class AracEs {
         if let v = try? JSONSerialization.data(withJSONObject: g), let t = String(data: v, encoding: .utf8) { ud.set(t, forKey: "es_gelen") }
         geldi?()
         Pano.ortak.aractan(o)
+        if o["logoIste"] as? Bool == true { logoYolla(adres) }
         if Pano.ortak.simgeIste { simgeGetir(adres) }
         if let k = o["karo"] as? [String] {
             haritaIster = true

@@ -424,6 +424,7 @@ class AnaViewController: UIViewController, WKUIDelegate, WKScriptMessageHandler 
         if cmd == "panoKmd", let s = b["data"] as? String, let d = s.data(using: .utf8), let o = (try? JSONSerialization.jsonObject(with: d)) as? [String: Any] {
             Pano.ortak.yerelKomut(o)
         }
+        if cmd == "aracLogo", let s = b["data"] as? String { AracEs.ortak.logoKaydet(s) }
         if cmd == "aracEs", let s = b["data"] as? String { AracEs.ortak.kaydet(s) }
         if cmd == "share", let s = b["data"] as? String { dosyaPaylas(s) }
         if cmd == "pdf", let s = b["data"] as? String { pdfYap(s) }
