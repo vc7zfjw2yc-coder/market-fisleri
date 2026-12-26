@@ -51,6 +51,7 @@ final class Yolculuk: NSObject, CLLocationManagerDelegate {
         }
         ud.set(g, forKey: "trip_gecmis")
         depo.yaz(Int(basla), rota, rotaT)
+        DispatchQueue.main.async { YerAdi.ortak.doldur() }
         ud.removeObject(forKey: "trip_rota_aktif")
         ud.removeObject(forKey: "trip_rota_t_aktif")
     }

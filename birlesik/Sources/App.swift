@@ -331,7 +331,12 @@ class AnaViewController: UIViewController, WKUIDelegate, WKScriptMessageHandler 
 
     private var gecmisIzi = ""
     func gecmisJSON(_ y: Yolculuk) -> String {
-        guard let d = try? JSONSerialization.data(withJSONObject: y.gecmis), let s = String(data: d, encoding: .utf8) else { return "[]" }
+        let l: [[String: Any]] = y.gecmis.map { g in
+            var o: [String: Any] = g
+            if let a = YerAdi.ortak.yerler[String(Int(g["b"] ?? 0))], a.count == 4, a.contains(where: { !$0.isEmpty }) { o["yer"] = a }
+            return o
+        }
+        guard let d = try? JSONSerialization.data(withJSONObject: l), let s = String(data: d, encoding: .utf8) else { return "[]" }
         return s
     }
 
@@ -339,7 +344,7 @@ class AnaViewController: UIViewController, WKUIDelegate, WKScriptMessageHandler 
     func tripGonder(tam: Bool = true) {
         let y = Yolculuk.ortak
         y.bitisKontrol()
-        let g = y.gecmis, iz = "\(g.count)_\(g.last?["b"] ?? 0)"
+        let g = y.gecmis, iz = "\(g.count)_\(g.last?["b"] ?? 0)_\(YerAdi.ortak.surum)"
         let liste = tam || iz != gecmisIzi ? ",gecmis:\(gecmisJSON(y))" : ""
         gecmisIzi = iz
         let js = "window.tripDurum&&window.tripDurum({aktif:\(y.aktif),bekle:\(y.bitisBekliyor),toplam:\(y.toplam),yolc:\(y.yolc),basla:\(y.basla)\(liste)})"
@@ -350,6 +355,7 @@ class AnaViewController: UIViewController, WKUIDelegate, WKScriptMessageHandler 
     override func viewDidLoad() {
         super.viewDidLoad()
         Yolculuk.ortak.bildir = { [weak self] in self?.tripGonder(tam: false) }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2) { YerAdi.ortak.doldur() }
         Yolculuk.ortak.parkHazir = { [weak self] in self?.parkGonder() }
         Pano.ortak.goster = { [weak self] j in self?.web.evaluateJavaScript("window.panoAl&&window.panoAl(\(j))", completionHandler: nil) }
         Pano.ortak.oranDegisti = { [weak self] _ in self?.aracKmGonder() }
