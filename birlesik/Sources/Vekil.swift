@@ -10,7 +10,9 @@ final class Vekil {
     static let kapi: UInt16 = 47812
     private static let izinli = ["youtube.com", "youtu.be", "youtube-nocookie.com", "googlevideo.com", "ytimg.com", "ggpht.com",
                                  "google.com", "google.com.tr", "gstatic.com", "googleapis.com", "googleusercontent.com",
-                                 "doubleclick.net", "googlesyndication.com", "googleadservices.com"]
+                                 "doubleclick.net", "googlesyndication.com", "googleadservices.com",
+                                 // Yandex Harita ekranı
+                                 "yandex.com.tr", "yandex.com", "yandex.net", "yandex.ru", "yandex.st", "yastatic.net"]
     private let q = DispatchQueue(label: "vekil")
     private var dinleyici: NWListener?
 
