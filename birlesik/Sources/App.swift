@@ -329,22 +329,27 @@ class AnaViewController: UIViewController, WKUIDelegate, WKScriptMessageHandler 
         }
     }
 
+    private var gecmisIzi = ""
     func gecmisJSON(_ y: Yolculuk) -> String {
         guard let d = try? JSONSerialization.data(withJSONObject: y.gecmis), let s = String(data: d, encoding: .utf8) else { return "[]" }
         return s
     }
 
-    func tripGonder() {
+    /// tam değilse yolculuk listesi yalnızca değişince yollanır (her konumda büyük liste taşınmasın)
+    func tripGonder(tam: Bool = true) {
         let y = Yolculuk.ortak
         y.bitisKontrol()
-        let js = "window.tripDurum&&window.tripDurum({aktif:\(y.aktif),bekle:\(y.bitisBekliyor),toplam:\(y.toplam),yolc:\(y.yolc),basla:\(y.basla),gecmis:\(gecmisJSON(y))})"
+        let g = y.gecmis, iz = "\(g.count)_\(g.last?["b"] ?? 0)"
+        let liste = tam || iz != gecmisIzi ? ",gecmis:\(gecmisJSON(y))" : ""
+        gecmisIzi = iz
+        let js = "window.tripDurum&&window.tripDurum({aktif:\(y.aktif),bekle:\(y.bitisBekliyor),toplam:\(y.toplam),yolc:\(y.yolc),basla:\(y.basla)\(liste)})"
         web.evaluateJavaScript(js, completionHandler: nil)
         parkGonder()
     }
 
     override func viewDidLoad() {
         super.viewDidLoad()
-        Yolculuk.ortak.bildir = { [weak self] in self?.tripGonder() }
+        Yolculuk.ortak.bildir = { [weak self] in self?.tripGonder(tam: false) }
         Yolculuk.ortak.parkHazir = { [weak self] in self?.parkGonder() }
         Pano.ortak.goster = { [weak self] j in self?.web.evaluateJavaScript("window.panoAl&&window.panoAl(\(j))", completionHandler: nil) }
         Pano.ortak.oranDegisti = { [weak self] _ in self?.aracKmGonder() }

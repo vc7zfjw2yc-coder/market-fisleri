@@ -28,6 +28,8 @@ jobs:
       - uses: maxim-lobanov/setup-xcode@v1
         with:
           xcode-version: latest-stable
+      - name: Rota kaydını sına
+        run: swiftc birlesik/Sources/RotaDepo.swift birlesik/test/main.swift -o "$RUNNER_TEMP/rt" && "$RUNNER_TEMP/rt"
       - run: brew install xcodegen
       - name: Projeyi hazırla (menü + iki uygulama)
         run: |

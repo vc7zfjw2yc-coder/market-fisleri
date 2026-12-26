@@ -34,41 +34,41 @@ final class Yolculuk: NSObject, CLLocationManagerDelegate {
     /// Biten yolculuklar: [{b: başlangıç sn, s: bitiş sn, m: metre}]
     var gecmis: [[String: Double]] { (ud.array(forKey: "trip_gecmis") as? [[String: Double]]) ?? [] }
 
-    var rotalar: [String: [Double]] { (ud.dictionary(forKey: "trip_rotalar") as? [String: [Double]]) ?? [:] }
-    func rotaBul(_ b: Double) -> [Double]? { rotalar[String(Int(b))] }
-    var rotaZamanlar: [String: [Double]] { (ud.dictionary(forKey: "trip_rotazaman") as? [String: [Double]]) ?? [:] }
-    func zamanBul(_ b: Double) -> [Double]? { rotaZamanlar[String(Int(b))] }
+    static let enCok = 2000                    // saklanan yolculuk sayısı
+    private let depo = RotaDepo()
+    /// Taşınamamış eski kayıt varsa oradan okur
+    private func eski(_ ad: String, _ b: Double) -> [Double]? { (ud.dictionary(forKey: ad) as? [String: [Double]])?[String(Int(b))] }
+    func rotaBul(_ b: Double) -> [Double]? { depo.oku(Int(b))?.p ?? eski("trip_rotalar", b) }
+    func zamanBul(_ b: Double) -> [Double]? { depo.oku(Int(b))?.t ?? eski("trip_rotazaman", b) }
 
     private func kaydet(bitis: Double) {
         guard yolc >= 100 else { return }   // 100 m'den kısa yolculukları kaydetme
         var g = gecmis
         g.append(["b": basla, "s": bitis, "m": yolc])
-        if g.count > 300 { g.removeFirst(g.count - 300) }
+        if g.count > Self.enCok {
+            for x in g.prefix(g.count - Self.enCok) { depo.sil(Int(x["b"] ?? 0)) }
+            g.removeFirst(g.count - Self.enCok)
+        }
         ud.set(g, forKey: "trip_gecmis")
-        var rr = rotalar
-        rr[String(Int(basla))] = rota
-        let anahtar = Set(g.map { String(Int($0["b"] ?? 0)) })
-        ud.set(rr.filter { anahtar.contains($0.key) }, forKey: "trip_rotalar")
-        var zz = rotaZamanlar
-        zz[String(Int(basla))] = rotaT
-        ud.set(zz.filter { anahtar.contains($0.key) }, forKey: "trip_rotazaman")
+        depo.yaz(Int(basla), rota, rotaT)
         ud.removeObject(forKey: "trip_rota_aktif")
         ud.removeObject(forKey: "trip_rota_t_aktif")
     }
 
     func sil(_ b: Double) {
         ud.set(gecmis.filter { abs(($0["b"] ?? 0) - b) > 0.5 }, forKey: "trip_gecmis")
-        var rr = rotalar
-        rr.removeValue(forKey: String(Int(b)))
-        ud.set(rr, forKey: "trip_rotalar")
-        var zz = rotaZamanlar
-        zz.removeValue(forKey: String(Int(b)))
-        ud.set(zz, forKey: "trip_rotazaman")
+        depo.sil(Int(b))
+        for ad in ["trip_rotalar", "trip_rotazaman"] {
+            guard var e = ud.dictionary(forKey: ad) else { continue }
+            e.removeValue(forKey: String(Int(b)))
+            ud.set(e, forKey: ad)
+        }
         bildir?()
     }
 
     override init() {
         super.init()
+        depo.tasi(ud)
         yon.delegate = self
         yon.desiredAccuracy = kCLLocationAccuracyBest
         yon.distanceFilter = 15
