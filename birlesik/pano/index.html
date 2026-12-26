@@ -91,15 +91,16 @@ const HARITA=0,YOLCULUK=1,UYGULAMA=2,AYAR=3,GERI=4,OYNAT=5,ILERI=6,KUTU=7,YAKIT=
 const ZEMIN="#05080C",KART="#141B25",KART2="#263242",YAZI="#FFFFFF",SOLUK="#A9B7C6",MAVI="#35C2FF",YESIL="#3DDC84",KIRMIZI="#FF5252";
 const cv=$("c"),x=cv.getContext("2d");let W=0,H=0,u=1,dik=false,dok=0,basili=-1,hizG=0,A=[],R={};
 const kr=(l,t,r,b)=>({l,t,r,b,w:r-l,h:b-t,cx:(l+r)/2,cy:(t+b)/2});
+let obdVar=false;
 function boyut(w,h){W=w;H=h;dik=h>w;u=dik?Math.min(w/600,h/1024):Math.min(h/600,w/1024);const g=14*u;dok=96*u;let sx,sy,sw,sh;A=[];
  if(!dik){const ust=128*u,ad=(h-ust-g)/4;for(let i=0;i<4;i++)A[i]=kr(8*u,ust+ad*i,dok-8*u,ust+ad*i+ad-8*u);
   const orta=(w-dok)*.455,cap=Math.min(orta-2*g,h-150*u),mx=dok+orta/2;let k=[mx-cap/2,g+6*u,mx+cap/2,g+6*u+cap];
   R.ozet=kr(dok+g,h-112*u,dok+orta-g/2,h-g);const bos=R.ozet.t-k[3]-g;if(bos>0){k[1]+=bos/2;k[3]+=bos/2}R.kadran=kr(...k);
-  R.sol=kr(R.ozet.l,g,R.ozet.r,R.ozet.t-g);const y=R.sol.t+R.sol.h*.48;R.yarim=kr(R.sol.l,R.sol.t,R.sol.r,y);R.hy=kr(R.sol.l,y,R.sol.r,R.sol.b);
+  R.sol=kr(R.ozet.l,g,R.ozet.r,R.ozet.t-g);const y=R.sol.t+R.sol.h*.48,se=obdVar&&E&&E.canli?48*u:0;R.yarim=kr(R.sol.l,R.sol.t,R.sol.r,y);R.hy=kr(R.sol.l,y+se,R.sol.r,R.sol.b);R.obd=se?kr(R.sol.l,y,R.sol.r,y+se):null;
   sx=dok+orta+g/2;sy=g;sw=w-g-sx;sh=h-2*g}
  else{const sol=150*u,ad=(w-sol-g)/4;for(let i=0;i<4;i++)A[i]=kr(sol+ad*i,8*u,sol+ad*i+ad-8*u,dok-8*u);
   const cap=Math.min(w-120*u,h*.28);R.kadran=kr(w/2-cap/2,dok+g,w/2+cap/2,dok+g+cap);R.ozet=kr(g,R.kadran.b,w-g,R.kadran.b+96*u);
-  R.sol=kr(g,dok,w-g,R.kadran.b-g);const o=R.sol.l+R.sol.w*.46;R.yarim=kr(R.sol.l,R.sol.t,o,R.sol.b);R.hy=kr(o,R.sol.t,R.sol.r,R.sol.b);
+  R.sol=kr(g,dok,w-g,R.kadran.b-g);const o=R.sol.l+R.sol.w*.46;R.yarim=kr(R.sol.l,R.sol.t,o,R.sol.b);R.hy=kr(o,R.sol.t,R.sol.r,R.sol.b);R.obd=obdVar?kr(R.yarim.l,R.yarim.b-56*u,R.yarim.r,R.yarim.b-8*u):null;
   sx=g;sy=R.ozet.b+g;sw=w-2*g;sh=h-g-sy}
  const b=(sh-4*g)/100,uc=(sw-2*g)*.29;R.hk=kr(sx,sy,sx+sw-2*(uc+g),sy+b*17);
  A[MUZIK]=kr(R.hk.r+g,sy,R.hk.r+g+uc,R.hk.b);A[VIDEO]=kr(sx+sw-uc,sy,sx+sw,R.hk.b);
@@ -129,26 +130,28 @@ function gosterge(yar){const Q=yar?R.yarim:R.kadran,r=yar?Math.min(Q.w*.394,Q.h*
   x.lineWidth=(yar?2.5:ana?3:2)*u;x.lineCap="round";x.strokeStyle=sn>0&&v>=sn?KIRMIZI:ana?YAZI:SOLUK;cizgi(mx+co*d1,my+si*d1,mx+co*d2,my+si*d2);
   if(yar?v%40===0:ana){const d3=r*(yar?.7:.635);yazi(v,mx+co*d3,my+si*d3+r*(yar?.04:.035),r*(yar?.11:.1)/u,SOLUK,false,"center",0)}}
  const c=canli()&&E.gps;yazi(c?Math.round(hizG):"--",mx,my+r*(yar?-.09:.16),r*(yar?.53:.5)/u,as?KIRMIZI:YAZI,true,"center",r*.92);
- yazi("km/sa",mx,my+r*(yar?.09:.35),r*(yar?.125:.115)/u,SOLUK,false,"center",0);
+ yazi(canli()&&E.hizAd||"km/sa",mx,my+r*(yar?.09:.35),r*(yar?.125:.115)/u,SOLUK,false,"center",0);
  if(!yar&&sn>0)yazi("Uyarı "+sn,mx,my+r*.82,r*.09/u,as?KIRMIZI:SOLUK,false,"center",0)}
 const saatB=new Intl.DateTimeFormat("tr-TR",{hour:"2-digit",minute:"2-digit"}),tarB=d=>d.getDate()+" "+["Oca","Şub","Mar","Nis","May","Haz","Tem","Ağu","Eyl","Eki","Kas","Ara"][d.getMonth()]+" "+["Paz","Pzt","Sal","Çar","Per","Cum","Cmt"][d.getDay()];
 function gpsYaz(a,b){const v=canli()&&E.gps,s=canli()?(v?E.gpsAd:"GPS yok"):"Bağlı değil";yazi(s,a+7*u,b,15,v?YESIL:canli()?KIRMIZI:SOLUK,false,"center",dok-22*u);const w=Math.min(x.measureText(s).width,dok-22*u);daire(a-w/2-3*u,b-5*u,4*u)}
 function aracYaz(){const Q=E.canli?R.yarim:R.sol,m=simge[4],a=E.arac||{};
  if(m){const k=Math.min(66*u/m.width,54*u/m.height);x.drawImage(m,Q.l+12*u,Q.t+10*u,m.width*k,m.height*k)}
  if(a.ad)yazi(a.ad,Q.r-14*u,Q.t+27*u,17,YAZI,true,"right",98*u);if(a.plaka)yazi(a.plaka,Q.r-14*u,Q.t+(a.ad?49:27)*u,16,SOLUK,false,"right",92*u)}
-function ciz(){if(!E||!W)return;const n=new Date(),O="center",L="left";x.fillStyle=ZEMIN;x.fillRect(0,0,W,H);
+function obdYaz(){const r=R.obd;if(!r||!E.canli)return;const l=["Devir","Su","Akü"].map((a,i)=>[E.obd[i],a,YAZI]);if(E.ariza)l.push(["!","Arıza",KIRMIZI]);const w=r.w/l.length;l.forEach(([b,a,c],i)=>{const q=r.l+w*(i+.5);yazi(b,q,r.cy+2*u,21,c,true,"center",w-8*u);yazi(a,q,r.cy+19*u,14,c===YAZI?SOLUK:c,false,"center",w-8*u)})}
+function ciz(){if(!E||!W)return;const ov=!!(canli()&&E.obd);if(ov!==obdVar){obdVar=ov;boyut(W,H)}const n=new Date(),O="center",L="left";x.fillStyle=ZEMIN;x.fillRect(0,0,W,H);
  hizG+=((canli()&&E.gps?E.hiz:0)-hizG)*.12;if(hizG<.05)hizG=0;
  if(!dik){yazi(saatB.format(n),dok/2,48*u,31,YAZI,true,O,dok-10*u);yazi(tarB(n),dok/2,74*u,17,SOLUK,false,O,dok-8*u);gpsYaz(dok/2,102*u)}
  else{yazi(saatB.format(n),75*u,42*u,32,YAZI,true,O,130*u);yazi(tarB(n),75*u,64*u,16,SOLUK,false,O,130*u);gpsYaz(75*u,86*u)}
  ["Harita","Yollar","Menü","Ayarlar"].forEach((t,i)=>{const r=A[i];if(basili===i)kart(r,KART2);sekil(i,r.cx,r.cy-11*u,21*u,i===0?YESIL:YAZI);yazi(t,r.cx,r.cy+31*u,17,SOLUK,false,O,r.w)});
- if(!E.canli)gosterge(false);else{kart(R.sol,KART);gosterge(true);harita()}aracYaz();
+ if(!E.canli)gosterge(false);else{kart(R.sol,KART);gosterge(true);harita()}aracYaz();if(obdVar)obdYaz();
  kart(R.ozet,KART);const oz=R.ozet;[["Bugün",E.bugun,.16,.27],["Bu ay",E.ay,.47,.27],["Gösterge",E.toplam,.81,.33]].forEach(([a,b,m,e])=>{yazi(a,oz.l+oz.w*m,oz.cy-15*u,17,SOLUK,false,O,oz.w*e);yazi(b+" km",oz.l+oz.w*m,oz.cy+20*u,25,YAZI,true,O,oz.w*e)});
  const h=R.hk;kart(h,basili===HARITA?"#1F6B45":"#14492F");sekil(HARITA,h.l+38*u,h.cy,Math.min(38*u,h.h*.28),YESIL);const yx=h.l+72*u;yazi("Harita",yx,h.cy+u,30,YAZI,true,L,h.r-yx-12*u);yazi(E.haritaAlt,yx,h.cy+26*u,17,"#C4E8D4",false,L,h.r-yx-12*u);
  for(const i of[MUZIK,VIDEO]){const r=A[i];kart(r,basili===i?KART2:KART);sekil(i,r.cx,r.cy-12*u,21*u,i===MUZIK?"#FFB74D":"#FF8A80");yazi(i===MUZIK?"YouTube Music":"YouTube",r.cx,r.cy+32*u,17,YAZI,false,O,r.w-12*u)}
  const y=R.yol;kart(y,basili===YOLCULUK?KART2:KART);yazi("Bu yolculuk",y.l+24*u,y.cy-32*u,19,SOLUK,false,L,0);yazi(E.yol+" km",y.l+24*u,y.cy+15*u,44,YAZI,true,L,y.w*.42);yazi(E.ham,y.l+24*u,y.cy+42*u,17,SOLUK,false,L,y.w*.44);
  [["Süre",E.sure],["Ortalama",E.ort],["En yüksek",E.enYuksek]].forEach(([a,b],i)=>{const q=y.cy+(i-1)*36*u+7*u;yazi(a,y.l+y.w*.52,q,19,SOLUK,false,L,0);yazi(b,y.r-24*u,q,21,YAZI,true,"right",y.w*.27)});
  const f=A[YAKIT];kart(f,basili===YAKIT?KART2:KART);
- for(let i=0;i<2;i++){const fx=f.l+24*u+i*f.w/2,fw=f.w/2-40*u,fy=f.cy;x.fillStyle=i?KIRMIZI:MAVI;daire(fx+6*u,fy-34*u,6*u);yazi((i?"Benzin":"LPG")+", son yakıttan beri",fx+20*u,fy-28*u,17,SOLUK,false,L,fw-20*u);
+ for(let i=0;i<2;i++){const fx=f.l+24*u+i*f.w/2,fw=f.w/2-40*u,fy=f.cy;x.fillStyle=i?KIRMIZI:MAVI;daire(fx+6*u,fy-34*u,6*u);const kl=i?E.benzin:E.lpg;yazi((i?"Benzin":"LPG")+(kl?", kalan yol":", son yakıttan beri"),fx+20*u,fy-28*u,17,SOLUK,false,L,fw-20*u);
+  if(kl){const c=(i?E.benzinAz:E.lpgAz)?KIRMIZI:YAZI;yazi(kl[0],fx,fy+12*u,36,c,true,L,fw*.62);yazi(kl[1],fx+fw,fy-3*u,20,c,true,"right",fw*.34);yazi(kl[2],fx+fw,fy+17*u,16,SOLUK,false,"right",fw*.34);yazi(kl[3],fx,fy+38*u,17,SOLUK,false,L,fw);continue}
   const k=E.yakitKm[i];yazi(k?k+" km":"Yakıt yok",fx,fy+12*u,k?36:26,YAZI,true,L,E.tuketim[i]?fw*.54:fw);yazi(E.tuketim[i],fx+fw,E.tlKm[i]?fy-3*u:fy+9*u,20,YAZI,true,"right",fw*.42);yazi(E.tlKm[i],fx+fw,fy+17*u,16,SOLUK,false,"right",fw*.42);yazi(E.yakitAlt[i],fx,fy+38*u,17,SOLUK,false,L,fw)}
  for(let i=0;i<4;i++){const r=A[KUTU+i],s=Math.min(r.w,r.h)*.25,cy=r.cy-14*u;kart(r,basili===KUTU+i?KART2:KART);
   if(simge[i])x.drawImage(simge[i],r.cx-s,cy-s,2*s,2*s);else{x.lineWidth=4*u;x.lineCap="round";x.strokeStyle=SOLUK;cizgi(r.cx-s/2,cy,r.cx+s/2,cy);cizgi(r.cx,cy-s/2,r.cx,cy+s/2)}

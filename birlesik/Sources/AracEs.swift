@@ -30,6 +30,8 @@ final class AracEs {
     }()
     var geldi: (() -> Void)?
 
+    /// Son bilinen depo durumu (JSON): {y: benzin %, dl, bl, lt, t}
+    var depo: String? { ud.string(forKey: "es_depo") }
     /// Araçtan gelip sayfanın henüz işlemediği km (JSON)
     var gelen: String? { ud.string(forKey: "es_gelen") }
     func islendi(_ s: String) { if gelen == s { ud.removeObject(forKey: "es_gelen") } }
@@ -186,6 +188,10 @@ final class AracEs {
         ud.set(adres, forKey: "es_adres")
         aracGpsYok = (o["gps"] as? Bool) == false
         acele = o["acele"] as? Bool == true
+        if var p = o["depo"] as? [String: Any] {      // kalan yakıt; benzin yüzdesi yalnızca OBD bağlıyken gelir
+            if p["y"] != nil { p["t"] = Int(Date().timeIntervalSince1970 * 1000) } else if let e = depo?.data(using: .utf8), let s = (try? JSONSerialization.jsonObject(with: e)) as? [String: Any] { p["y"] = s["y"]; p["t"] = s["t"] }
+            if let v = try? JSONSerialization.data(withJSONObject: p), let t = String(data: v, encoding: .utf8) { ud.set(t, forKey: "es_depo") }
+        }
         if let y = o["yol"] as? [String: Any] {
             YolBul.ortak.yap(y) { [weak self] s in
                 guard let self = self, let v = try? JSONSerialization.data(withJSONObject: ["app": "araclarim", "kim": self.kimlik, "yolSonuc": s] as [String: Any]) else { return }

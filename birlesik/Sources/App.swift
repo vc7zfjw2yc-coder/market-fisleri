@@ -308,6 +308,7 @@ class AnaViewController: UIViewController, WKUIDelegate, WKScriptMessageHandler 
                 if r as? String == "ok" { UserDefaults.standard.removeObject(forKey: "oran_bekleyen") }
             }
         }
+        if let p = AracEs.ortak.depo { web.evaluateJavaScript("window.aracDepo&&window.aracDepo(\(p))", completionHandler: nil) }
         let g = AracEs.ortak.gelen
         web.evaluateJavaScript("window.aracKm?window.aracKm(\(g ?? "null")):''") { r, _ in
             if g != nil, r as? String == "ok" { AracEs.ortak.islendi(g!) }
