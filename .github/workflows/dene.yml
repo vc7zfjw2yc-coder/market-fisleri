@@ -1,0 +1,14 @@
+name: Yer arama denemesi
+on: {push: {branches: [dene]}}
+jobs:
+  d:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          UA="Araclarim/1.0 (+https://github.com/vc7zfjw2yc-coder/market-fisleri)"
+          for q in "Kızılay" "aşti" "Ankara Şehir Hastanesi" "Mamak Belediyesi" "Tunalı Hilmi Caddesi" "migros" "Esenboğa" "Ankara Garı"; do
+            e=$(jq -rn --arg q "$q" '$q|@uri')
+            echo "== N $q"; curl -sS -m 15 -A "$UA" "https://nominatim.openstreetmap.org/search?q=$e&format=jsonv2&limit=6&countrycodes=tr&accept-language=tr&viewbox=32.4,40.2,33.3,39.6" | jq -c '.[]|[.name,.display_name,.lat,.lon,.type]' || true
+            echo "== P $q"; curl -sS -m 15 -A "$UA" "https://photon.komoot.io/api/?q=$e&lat=39.93&lon=32.82&limit=6&bbox=25.5,35.7,45,42.3" | jq -c '.features[]|[.properties.name,.properties.street,.properties.district,.properties.city,.properties.state,.properties.osm_value,.geometry.coordinates]' || true
+            sleep 1.5
+          done
