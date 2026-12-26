@@ -949,6 +949,7 @@ function tripEst(){if(!TR.ok)return 0;let b=trBase();if(!b){const k=lastKm();if(
  if(TR.toplam<b.tot){b.tot=TR.toplam;trSave(b)}return Math.round(b.km+(TR.toplam-b.tot)/1000*calF())}
 function tripLine(){const e=tripEst(),n=TR.aktif?" ● yolculukta":"";return`<div onclick="tripPanel()" style="margin-top:6px;font-size:.74rem;opacity:.85;cursor:pointer">📍 ${e>0?"~"+e.toLocaleString("tr-TR")+" km":"Yolculuk takibi"}${n}</div>`}
 function tripPost(d){const h=window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers.fis;if(h)h.postMessage({cmd:"trip",data:d})}
+window.trafikDurum=function(o){const e=$("trTd");if(!e||!o)return;if(!o.var&&!o.m){e.textContent="Araç Ekranı haritasında trafik için. Yalnızca bu telefonda durur.";return}e.textContent=(o.ok?"🟢 ":"🟠 ")+(o.m||"");const i=$("trT");if(i)i.placeholder=o.var?"Kayıtlı (değiştirmek için yapıştır)":"Anahtarı yapıştır";if(o.var){const s=document.createElement("span");s.textContent=" Sil";s.style.cssText="color:var(--ac);font-weight:700;cursor:pointer";s.onclick=()=>{e.textContent="";aracPost("trafik","sil");if(i)i.placeholder="Anahtarı yapıştır"};e.appendChild(s)}};
 window.tripDurum=function(o){if(o&&typeof o==="object")TR=Object.assign(TR,o,{ok:true});tripUi();aracIste()};
 // ===== Arabadaki Araç Ekranı ile eşleşme (km, düzeltme oranı, son yakıtlar) =====
 let AES="",AEG=false;
@@ -1033,6 +1034,7 @@ function tripPanel(){let o=$("trP");if(o){o.remove();return}tripPost("durum");
  <div id="trH" data-sg="${JSON.stringify(TR.gecmis||[]).replace(/"/g,"&quot;")}">${tripHist()}</div>
  <label style="font-size:.8rem;opacity:.8;display:block;margin-top:10px">Gösterge km'sini düzelt</label><div style="display:flex;gap:8px;margin:4px 0 12px"><input type="number" inputmode="numeric" id="trK" placeholder="Örn: 85400" style="flex:1;min-width:0;width:auto"><button class="btn o" id="trKb" style="width:auto;flex:none;padding:6px 16px">Ayarla</button></div>
  <label style="font-size:.8rem;opacity:.8;display:block">Düzeltme oranını elle ayarla</label><div style="display:flex;gap:8px;margin:4px 0 12px"><input type="text" inputmode="decimal" id="trO" placeholder="Örn: 1,047" style="flex:1;min-width:0;width:auto"><button class="btn o" id="trOb" style="width:auto;flex:none;padding:6px 16px">Sabitle</button></div>
+ <label style="font-size:.8rem;opacity:.8;display:block">Trafik anahtarı (TomTom)</label><div style="display:flex;gap:8px;margin:4px 0 4px"><input type="password" id="trT" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Anahtarı yapıştır" style="flex:1;min-width:0;width:auto"><button class="btn o" id="trTb" style="width:auto;flex:none;padding:6px 16px">Kaydet</button></div><div id="trTd" style="font-size:.78rem;opacity:.85;margin-bottom:12px">Araç Ekranı haritasında trafik için. Yalnızca bu telefonda durur.</div>
  <details><summary style="cursor:pointer;font-weight:600">Otomatik başlatma nasıl kurulur?</summary><div style="font-size:.85rem;line-height:1.5;margin-top:8px">
  <b>1) CarPlay bağlanınca otomatik (telefon kilitliyken de çalışır)</b><br>Kısayollar → Otomasyon → + → <i>CarPlay</i> → <i>Bağlıyken</i> → <i>Hemen Çalıştır</i> → Eylem ekle: <i>Araçlarım</i> uygulamasından <b>Yolculuğu başlat</b>.<br>Sonra <i>Bağlı Değilken</i> için aynısını yap, eylem: <b>Yolculuğu bitir</b>.<br>Kilitliyken çalışması için Ayarlar → Araçlarım → Konum → <b>Her Zaman</b> seçili olmalı.<br><br>
  <b>2) Siri ile</b><br>Kısayollar → + → Eylem: Araçlarım › <i>Yolculuğu başlat</i> → adı: <i>Sürüşü başlat</i>. Bir tane daha: <i>Yolculuğu bitir</i>. "Hey Siri, sürüşü başlat" demen yeter.<br><br><b>Eski yöntem (telefon kilitli değilken):</b> <i>URL'yi Aç</i> → aşağıdaki adresler.<br><br>
@@ -1041,6 +1043,7 @@ function tripPanel(){let o=$("trP");if(o){o.remove();return}tripPost("durum");
  document.body.appendChild(o);tripHistBind(o);
  $("trX").onclick=()=>o.remove();o.onclick=e=>{if(e.target===o)o.remove()};
  $("trB").onclick=()=>tripPost("basla");$("trE").onclick=()=>tripPost("bitir");
+ $("trTb").onclick=()=>{const v=$("trT").value.trim();if(!v)return;$("trT").value="";$("trTd").textContent="Deneniyor…";aracPost("trafik","k:"+v)};aracPost("trafik","?");
  $("trOb").onclick=()=>{if(calElle($("trO").value))$("trO").value=""};
  $("trKb").onclick=()=>{const v=Math.round(parseFloat($("trK").value));if(v>0){tripRebase(v);$("trK").value="";tripUi();toast("Km ayarlandı")}};
  o.querySelectorAll("[data-cp]").forEach(b=>b.onclick=()=>{const t=b.dataset.cp,h=window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers.fis;if(h)h.postMessage({cmd:"copy",data:t});else try{navigator.clipboard.writeText(t)}catch(e){}b.textContent="✔"})}

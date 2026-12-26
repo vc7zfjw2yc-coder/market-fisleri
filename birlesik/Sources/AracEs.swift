@@ -96,6 +96,7 @@ final class AracEs {
             o["hata"] = k.horizontalAccuracy
             if k.course >= 0 { o["yon"] = k.course }
         }
+        if Trafik.ortak.acik { o["trafik"] = 1 }
         if Pano.ortak.iste { o["pano"] = 1 }
         if let k = Pano.ortak.siradaki { o["kmd"] = k }
         guard let v = try? JSONSerialization.data(withJSONObject: o) else { return }
@@ -204,6 +205,12 @@ final class AracEs {
         Pano.ortak.aractan(o)
         if o["logoIste"] as? Bool == true { logoYolla(adres) }
         if Pano.ortak.simgeIste { simgeGetir(adres) }
+        if let k = o["trafik"] as? [String], !k.isEmpty {
+            Trafik.ortak.karolar(k) { [weak self] s in
+                guard let self = self, let s = s, let v = try? JSONSerialization.data(withJSONObject: ["app": "araclarim", "kim": self.kimlik, "trafikKaro": s] as [String: Any]) else { return }
+                self.konus(adres, v + Data([10])) { _ in }
+            }
+        }
         if let k = o["karo"] as? [String] {
             haritaIster = true
             karoGetir(k, adres, 0)

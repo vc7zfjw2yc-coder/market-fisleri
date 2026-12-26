@@ -329,6 +329,11 @@ class AnaViewController: UIViewController, WKUIDelegate, WKScriptMessageHandler 
         }
     }
 
+    private func trafikDurum(_ calisiyor: Bool, _ m: String) {
+        guard let d = try? JSONSerialization.data(withJSONObject: ["ok": calisiyor, "var": Trafik.ortak.anahtar != nil, "m": m] as [String: Any]), let t = String(data: d, encoding: .utf8) else { return }
+        web.evaluateJavaScript("window.trafikDurum&&window.trafikDurum(\(t))", completionHandler: nil)
+    }
+
     private var gecmisIzi = ""
     func gecmisJSON(_ y: Yolculuk) -> String {
         let l: [[String: Any]] = y.gecmis.map { g in
@@ -356,6 +361,7 @@ class AnaViewController: UIViewController, WKUIDelegate, WKScriptMessageHandler 
         super.viewDidLoad()
         Yolculuk.ortak.bildir = { [weak self] in self?.tripGonder(tam: false) }
         DispatchQueue.main.asyncAfter(deadline: .now() + 2) { YerAdi.ortak.doldur() }
+        YolBul.ortak.anahtar = { Trafik.ortak.acik ? Trafik.ortak.anahtar : nil }
         Yolculuk.ortak.parkHazir = { [weak self] in self?.parkGonder() }
         Pano.ortak.goster = { [weak self] j in self?.web.evaluateJavaScript("window.panoAl&&window.panoAl(\(j))", completionHandler: nil) }
         Pano.ortak.oranDegisti = { [weak self] _ in self?.aracKmGonder() }
@@ -434,6 +440,12 @@ class AnaViewController: UIViewController, WKUIDelegate, WKScriptMessageHandler 
         }
         if cmd == "panoKmd", let s = b["data"] as? String, let d = s.data(using: .utf8), let o = (try? JSONSerialization.jsonObject(with: d)) as? [String: Any] {
             Pano.ortak.yerelKomut(o)
+        }
+        if cmd == "trafik", let s = b["data"] as? String {
+            // "?": durum; "sil"; "k:" + anahtar
+            var yazildi = true
+            if s == "sil" { Trafik.ortak.kaydet("") } else if s.hasPrefix("k:") { yazildi = Trafik.ortak.kaydet(String(s.dropFirst(2))) }
+            if !yazildi { trafikDurum(false, "Bu bir TomTom anahtarına benzemiyor, yeniden kopyala.") } else { Trafik.ortak.dene { [weak self] a, m in self?.trafikDurum(a, m) } }
         }
         if cmd == "aracLogo", let s = b["data"] as? String { AracEs.ortak.logoKaydet(s) }
         if cmd == "aracEs", let s = b["data"] as? String { AracEs.ortak.kaydet(s) }

@@ -5,6 +5,8 @@ import Foundation
 final class YolBul {
     static let ortak = YolBul()
     private var mesgul = false
+    /// TomTom anahtarı; varsa yol trafiğe göre hesaplanır
+    var anahtar: () -> String? = { nil }
     private let oturum: URLSession = {
         let c = URLSessionConfiguration.ephemeral
         c.timeoutIntervalForRequest = 10
@@ -30,7 +32,11 @@ final class YolBul {
                 bitti(l == nil ? ["arama": true, "hata": "iPhone internete çıkamadı."] : ["arama": true, "l": l!])
             }
         } else if let la = sayi("lat"), let lo = sayi("lon"), let hla = sayi("hlat"), let hlo = sayi("hlon") {
-            yol(Self.yolAdresleri(la, lo, sayi("yon"), hla, hlo), nil, bitti)
+            let ucretsiz = { self.yol(Self.yolAdresleri(la, lo, sayi("yon"), hla, hlo), nil, bitti) }
+            guard let k = anahtar() else { ucretsiz(); return }
+            al(Self.tomtomAdresi(la, lo, sayi("yon"), hla, hlo, k)) { d in
+                if let s = d.flatMap(Self.tomtomOku) { bitti(s) } else { ucretsiz() }
+            }
         } else {
             mesgul = false
         }
@@ -134,6 +140,50 @@ final class YolBul {
         if let y = yon, y >= 0, y <= 360 { l.append(a[0] + n + q + "&bearings=\(Int(y) % 360),60%3B") }
         l += a.map { $0 + n + q }
         return l.compactMap { URL(string: $0) }
+    }
+
+    static func tomtomAdresi(_ la: Double, _ lo: Double, _ yon: Double?, _ hla: Double, _ hlo: Double, _ k: String) -> URL {
+        var s = String(format: "https://api.tomtom.com/routing/1/calculateRoute/%.6f,%.6f:%.6f,%.6f/json", la, lo, hla, hlo) + "?key=\(k)&traffic=true&travelMode=car&routeType=fastest&sectionType=traffic"
+        if let y = yon, y >= 0, y <= 360 { s += "&vehicleHeading=\(Int(y) % 360)" }
+        return URL(string: s)!
+    }
+
+    /// t: [başlangıç noktası, bitiş noktası, yoğunluk 1-4]; g: trafik gecikmesi (sn)
+    static func tomtomOku(_ d: Data) -> [String: Any]? {
+        guard let o = (try? JSONSerialization.jsonObject(with: d)) as? [String: Any], let r = (o["routes"] as? [[String: Any]])?.first,
+              let z = r["summary"] as? [String: Any], let m = (z["lengthInMeters"] as? NSNumber)?.doubleValue, let sn = (z["travelTimeInSeconds"] as? NSNumber)?.doubleValue,
+              let bacak = r["legs"] as? [[String: Any]] else { return nil }
+        var n: [(Double, Double)] = []
+        for b in bacak {
+            for p in b["points"] as? [[String: Any]] ?? [] {
+                if let la = (p["latitude"] as? NSNumber)?.doubleValue, let lo = (p["longitude"] as? NSNumber)?.doubleValue { n.append((la, lo)) }
+            }
+        }
+        guard n.count >= 2 else { return nil }
+        var t: [[Int]] = []
+        for s in r["sections"] as? [[String: Any]] ?? [] where (s["sectionType"] as? String)?.uppercased() == "TRAFFIC" {
+            guard let a = (s["startPointIndex"] as? NSNumber)?.intValue, let b = (s["endPointIndex"] as? NSNumber)?.intValue, a >= 0, b > a, b < n.count else { continue }
+            let kat = s["simpleCategory"] as? String ?? ""
+            let y = kat == "ROAD_CLOSURE" ? 4 : (s["magnitudeOfDelay"] as? NSNumber)?.intValue ?? 0
+            if y >= 1, y <= 4, t.count < 200 { t.append([a, b, y]) }
+        }
+        return ["p": kodla(n), "m": m, "sn": sn, "trafik": true, "g": (z["trafficDelayInSeconds"] as? NSNumber)?.intValue ?? 0, "t": t]
+    }
+
+    /// Google çizgi biçimi, 5 basamak
+    static func kodla(_ l: [(Double, Double)]) -> String {
+        var s = "", a = 0, b = 0
+        func ekle(_ f: Int) {
+            var v = f < 0 ? ~(f << 1) : f << 1
+            while v >= 32 { s.unicodeScalars.append(UnicodeScalar(UInt8((32 | (v & 31)) + 63))); v >>= 5 }
+            s.unicodeScalars.append(UnicodeScalar(UInt8(v + 63)))
+        }
+        for (x, y) in l {
+            let i = Int((x * 1e5).rounded()), j = Int((y * 1e5).rounded())
+            ekle(i - a); ekle(j - b)
+            a = i; b = j
+        }
+        return s
     }
 
     private func yol(_ l: [URL], _ son: String?, _ cb: @escaping ([String: Any]) -> Void) {

@@ -9,6 +9,10 @@ func yolSina() {
     sart("yedek arama", n.count == 1 && n[0]["alt"] as? String == "Mamak Caddesi, Mamak, Ankara")
     sart("yol yok", YolBul.yolOku(Data(#"{"code":"NoRoute"}"#.utf8))?["hata"] != nil && YolBul.yolOku(Data("x".utf8)) == nil)
     sart("adres", YolBul.yolAdresleri(39.9, 32.8, 370, 39.8, 32.7).count == 2 && YolBul.yolAdresleri(39.9, 32.8, 90, 39.8, 32.7).count == 3)
+    sart("cizgi kodlama", YolBul.kodla([(38.5, -120.2), (40.7, -120.95), (43.252, -126.453)]) == "_p~iF~ps|U_ulLnnqC_mqNvxq`@")
+    let tt = #"{"routes":[{"summary":{"lengthInMeters":3042,"travelTimeInSeconds":420,"trafficDelayInSeconds":90},"legs":[{"points":[{"latitude":39.9,"longitude":32.8},{"latitude":39.91,"longitude":32.81},{"latitude":39.92,"longitude":32.82}]}],"sections":[{"startPointIndex":0,"endPointIndex":2,"sectionType":"TRAVEL_MODE"},{"startPointIndex":1,"endPointIndex":2,"sectionType":"TRAFFIC","simpleCategory":"JAM","magnitudeOfDelay":3},{"startPointIndex":1,"endPointIndex":9,"sectionType":"TRAFFIC","magnitudeOfDelay":2}]}]}"#
+    let to = YolBul.tomtomOku(Data(tt.utf8))
+    sart("trafikli yol", to?["sn"] as? Double == 420 && to?["g"] as? Int == 90 && (to?["t"] as? [[Int]]) == [[1, 2, 3]] && YolBul.tomtomOku(Data("{}".utf8)) == nil)
     guard CommandLine.arguments.contains("canli") else { return }
     for (a, o) in [("arama", ["no": 1, "ara": "aşti", "lat": 39.93, "lon": 32.82]), ("olmayan", ["no": 2, "ara": "qqzzxxyy"]), ("yol", ["no": 3, "lat": 39.933, "lon": 32.825, "yon": 60, "hlat": 39.922, "hlon": 32.8511]),
                    ("yolsuz", ["no": 4, "lat": 39.933, "lon": 32.825, "hlat": 35.2, "hlon": 33.4])] as [(String, [String: Any])] {
