@@ -29,7 +29,7 @@ jobs:
         with:
           xcode-version: latest-stable
       - name: Rota kaydını sına
-        run: swiftc birlesik/Sources/RotaDepo.swift birlesik/test/main.swift -o "$RUNNER_TEMP/rt" && "$RUNNER_TEMP/rt"
+        run: swiftc birlesik/Sources/RotaDepo.swift birlesik/Sources/YolBul.swift birlesik/test/yol.swift birlesik/test/main.swift -o "$RUNNER_TEMP/rt" && "$RUNNER_TEMP/rt"
       - run: brew install xcodegen
       - name: Projeyi hazırla (menü + iki uygulama)
         run: |
