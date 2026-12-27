@@ -135,7 +135,7 @@ final class YolBul {
     static func yolAdresleri(_ la: Double, _ lo: Double, _ yon: Double?, _ hla: Double, _ hlo: Double) -> [URL] {
         let n = String(format: "%.6f,%.6f;%.6f,%.6f", lo, la, hlo, hla)
         let a = ["https://routing.openstreetmap.de/routed-car/route/v1/driving/", "https://router.project-osrm.org/route/v1/driving/"]
-        let q = "?overview=full&geometries=polyline&steps=false"
+        let q = "?overview=full&geometries=polyline&steps=true"
         var l: [String] = []
         if let y = yon, y >= 0, y <= 360 { l.append(a[0] + n + q + "&bearings=\(Int(y) % 360),60%3B") }
         l += a.map { $0 + n + q }
@@ -143,7 +143,7 @@ final class YolBul {
     }
 
     static func tomtomAdresi(_ la: Double, _ lo: Double, _ yon: Double?, _ hla: Double, _ hlo: Double, _ k: String) -> URL {
-        var s = String(format: "https://api.tomtom.com/routing/1/calculateRoute/%.6f,%.6f:%.6f,%.6f/json", la, lo, hla, hlo) + "?key=\(k)&traffic=true&travelMode=car&routeType=fastest&sectionType=traffic"
+        var s = String(format: "https://api.tomtom.com/routing/1/calculateRoute/%.6f,%.6f:%.6f,%.6f/json", la, lo, hla, hlo) + "?key=\(k)&traffic=true&travelMode=car&routeType=fastest&sectionType=traffic&instructionsType=coded"
         if let y = yon, y >= 0, y <= 360 { s += "&vehicleHeading=\(Int(y) % 360)" }
         return URL(string: s)!
     }
@@ -167,7 +167,7 @@ final class YolBul {
             let y = kat == "ROAD_CLOSURE" ? 4 : (s["magnitudeOfDelay"] as? NSNumber)?.intValue ?? 0
             if y >= 1, y <= 4, t.count < 200 { t.append([a, b, y]) }
         }
-        return ["p": kodla(n), "m": m, "sn": sn, "trafik": true, "g": (z["trafficDelayInSeconds"] as? NSNumber)?.intValue ?? 0, "t": t]
+        return ["p": kodla(n), "m": m, "sn": sn, "trafik": true, "g": (z["trafficDelayInSeconds"] as? NSNumber)?.intValue ?? 0, "t": t, "d": tomtomDonus(r["guidance"] as? [String: Any], n)]
     }
 
     /// Google çizgi biçimi, 5 basamak
@@ -198,6 +198,54 @@ final class YolBul {
         guard let o = (try? JSONSerialization.jsonObject(with: d)) as? [String: Any], let k = o["code"] as? String else { return nil }
         guard k == "Ok", let r = (o["routes"] as? [[String: Any]])?.first, let p = r["geometry"] as? String,
               let m = (r["distance"] as? NSNumber)?.doubleValue, let sn = (r["duration"] as? NSNumber)?.doubleValue else { return ["hata": "Yol bulunamadı"] }
-        return ["p": p, "m": m, "sn": sn]
+        return ["p": p, "m": m, "sn": sn, "d": osrmDonus(r["legs"] as? [[String: Any]] ?? [])]
+    }
+
+    // MARK: Dönüşler
+    // [enlem, boylam, tür, kavşak çıkışı, girilecek yol]; tür: ±1 hafif, ±2 tam, ±3 keskin (artı sağ), 4 geri, 5 dönel kavşak, 6 varış
+
+    static func tomtomDonus(_ g: [String: Any]?, _ n: [(Double, Double)]) -> [[Any]] {
+        var r: [[Any]] = []
+        for s in g?["instructions"] as? [[String: Any]] ?? [] where r.count < 400 {
+            guard let i = (s["pointIndex"] as? NSNumber)?.intValue, i >= 0, i < n.count, let k = s["maneuver"] as? String else { continue }
+            let tur: Int
+            switch k {
+            case "KEEP_RIGHT", "BEAR_RIGHT", "MOTORWAY_EXIT_RIGHT", "TAKE_EXIT": tur = 1
+            case "KEEP_LEFT", "BEAR_LEFT", "MOTORWAY_EXIT_LEFT": tur = -1
+            case "TURN_RIGHT": tur = 2
+            case "TURN_LEFT": tur = -2
+            case "SHARP_RIGHT": tur = 3
+            case "SHARP_LEFT": tur = -3
+            case "MAKE_UTURN", "TRY_MAKE_UTURN": tur = 4
+            case "ARRIVE", "ARRIVE_LEFT", "ARRIVE_RIGHT": tur = 6
+            case let x where x.hasPrefix("ROUNDABOUT_"): tur = 5
+            default: continue
+            }
+            r.append([n[i].0, n[i].1, tur, tur == 5 ? (s["roundaboutExitNumber"] as? NSNumber)?.intValue ?? 0 : 0, yolAdi(s["street"], (s["roadNumbers"] as? [String])?.first)])
+        }
+        return r
+    }
+
+    static func osrmDonus(_ bacak: [[String: Any]]) -> [[Any]] {
+        let yon = ["slight right": 1, "right": 2, "sharp right": 3, "slight left": -1, "left": -2, "sharp left": -3, "uturn": 4]
+        var r: [[Any]] = []
+        for s in bacak.flatMap({ $0["steps"] as? [[String: Any]] ?? [] }) where r.count < 400 {
+            guard let m = s["maneuver"] as? [String: Any], let k = m["location"] as? [Double], k.count == 2, let t = m["type"] as? String else { continue }
+            var tur = yon[m["modifier"] as? String ?? ""] ?? 0
+            switch t {
+            case "arrive": tur = 6
+            case "roundabout", "rotary": tur = 5
+            case "depart", "merge", "notification", "exit roundabout", "exit rotary": continue
+            case "new name" where abs(tur) == 1: continue          // yol kıvrılıp ad değiştirmiş, dönüş yok
+            default: if tur == 0 { continue }
+            }
+            r.append([k[1], k[0], tur, tur == 5 ? (m["exit"] as? NSNumber)?.intValue ?? 0 : 0, tur == 6 ? "" : yolAdi(s["name"], s["ref"] as? String)])
+        }
+        return r
+    }
+
+    private static func yolAdi(_ a: Any?, _ no: String?) -> String {
+        let s = (a as? String) ?? ""
+        return String((s.isEmpty ? no ?? "" : s).prefix(60))
     }
 }
