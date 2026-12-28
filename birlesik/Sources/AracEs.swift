@@ -29,6 +29,13 @@ final class AracEs {
         return URLSession(configuration: c)
     }()
     var geldi: (() -> Void)?
+    /// Araçta kaydedilen yerler (JSON dizi); sayfa listesine ekler, sonra "yerler" ile geri gider
+    var yerGeldi: ((String) -> Void)?
+    func yerler(_ s: String) {
+        guard s.count < 20000, let d = s.data(using: .utf8), (try? JSONSerialization.jsonObject(with: d)) is [Any], s != ud.string(forKey: "es_yerler") else { return }
+        ud.set(s, forKey: "es_yerler")
+        gonder(hemen: true)
+    }
 
     /// Son bilinen depo durumu (JSON): {y: benzin %, dl, bl, lt, t}
     var depo: String? { ud.string(forKey: "es_depo") }
@@ -99,6 +106,7 @@ final class AracEs {
             if k.course >= 0 { o["yon"] = k.course }
         }
         if Trafik.ortak.acik { o["trafik"] = 1 }
+        if let d = ud.string(forKey: "es_yerler")?.data(using: .utf8), let l = try? JSONSerialization.jsonObject(with: d) { o["yerler"] = l }
         if Pano.ortak.iste { o["pano"] = 1 }
         if let k = Pano.ortak.siradaki { o["kmd"] = k }
         guard let v = try? JSONSerialization.data(withJSONObject: o) else { return }
@@ -208,6 +216,7 @@ final class AracEs {
         let g: [String: Any] = ["km": km, "tot": gonderilenTot, "t": Int(Date().timeIntervalSince1970 * 1000)]
         if let v = try? JSONSerialization.data(withJSONObject: g), let t = String(data: v, encoding: .utf8) { ud.set(t, forKey: "es_gelen") }
         geldi?()
+        if let l = o["yerYeni"] as? [[String: Any]], let v = try? JSONSerialization.data(withJSONObject: l), let t = String(data: v, encoding: .utf8) { yerGeldi?(t) }
         Pano.ortak.aractan(o)
         if o["logoIste"] as? Bool == true { logoYolla(adres) }
         if Pano.ortak.simgeIste { simgeGetir(adres) }

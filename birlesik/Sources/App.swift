@@ -392,6 +392,7 @@ class AnaViewController: UIViewController, WKUIDelegate, WKScriptMessageHandler 
         }
         Pano.ortak.oranDegisti = { [weak self] _ in self?.aracKmGonder() }
         Pano.ortak.baglantiAyarla()
+        AracEs.ortak.yerGeldi = { [weak self] j in self?.web.evaluateJavaScript("window.yerGelen&&window.yerGelen(\(j))", completionHandler: nil) }
         AracEs.ortak.geldi = { [weak self] in self?.aracKmGonder() }
         if let url = Bundle.main.url(forResource: "index", withExtension: "html", subdirectory: "www") {
             web.loadFileURL(url, allowingReadAccessTo: url.deletingLastPathComponent())
@@ -473,6 +474,7 @@ class AnaViewController: UIViewController, WKUIDelegate, WKScriptMessageHandler 
             if s == "sil" { Trafik.ortak.kaydet("") } else if s.hasPrefix("k:") { yazildi = Trafik.ortak.kaydet(String(s.dropFirst(2))) }
             if !yazildi { trafikDurum(false, "Bu bir TomTom anahtarına benzemiyor, yeniden kopyala.") } else { Trafik.ortak.dene { [weak self] a, m in self?.trafikDurum(a, m) } }
         }
+        if cmd == "yerler", let s = b["data"] as? String { AracEs.ortak.yerler(s) }
         if cmd == "hedefAra", let s = b["data"] as? String { hedefAra(s) }
         if cmd == "hedefGonder", let s = b["data"] as? String, let d = s.data(using: .utf8), let o = (try? JSONSerialization.jsonObject(with: d)) as? [String: Any],
            let la = (o["lat"] as? NSNumber)?.doubleValue, let lo = (o["lon"] as? NSNumber)?.doubleValue {
