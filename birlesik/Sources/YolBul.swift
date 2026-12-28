@@ -1,4 +1,5 @@
 import Foundation
+import MapKit
 
 /// Araç Ekranı'ndaki "Nereye?" için yer arar ve yolu hesaplatır. Veri OpenStreetMap'ten:
 /// arama Photon (olmazsa Nominatim), yol OSRM (olmazsa yedeği). Araçtan istek gelmedikçe internete çıkmaz.
@@ -53,25 +54,113 @@ final class YolBul {
     // MARK: Arama
 
     func ara(_ m: String, _ la: Double?, _ lo: Double?, _ cb: @escaping ([[String: Any]]?) -> Void) {
+        if let no = Self.sokakNo(m) { numarali(Self.duzelt(m), no, la, lo, cb); return }
         al(Self.photonAdresi(m, la, lo)) { d in
             let l = d.flatMap(Self.photonOku)
-            if let l = l, !l.isEmpty, Self.sayiTutar(m, l) { cb(l); return }
+            if let l = l, !l.isEmpty { cb(l); return }
             self.al(Self.nominatimAdresi(m, la, lo)) { d2 in
-                let n = d2.flatMap(Self.nominatimOku)
-                cb(n == nil && l == nil ? nil : Self.birlestir(n ?? [], l ?? []))
+                if let n = d2.flatMap(Self.nominatimOku), !n.isEmpty { cb(n); return }
+                DispatchQueue.main.async { self.appleAra(m, la, lo) { a in cb(a.isEmpty && d == nil && d2 == nil ? nil : a) } }
             }
         }
     }
 
-    /// "645 Sokak" yazıldıysa sonuçlardan en az birinde 645 geçmeli
-    static func sayiTutar(_ m: String, _ l: [[String: Any]]) -> Bool {
-        let s = sayilar(m)
-        return s.isEmpty || l.contains { x in !s.isDisjoint(with: sayilar((x["ad"] as? String ?? "") + " " + (x["alt"] as? String ?? ""))) }
+    /// Numaralı sokak: hiçbir harita hepsini bilmez, dördüne birden sorulur; yalnız aynı numara, yakından uzağa
+    private func numarali(_ m: String, _ no: String, _ la: Double?, _ lo: Double?, _ cb: @escaping ([[String: Any]]?) -> Void) {
+        let g = DispatchGroup(), kilit = NSLock()
+        var hepsi: [[String: Any]] = [], cevap = false
+        let koy: ([[String: Any]]?) -> Void = { l in
+            kilit.lock()
+            if let l = l { hepsi += l; cevap = true }
+            kilit.unlock()
+            g.leave()
+        }
+        if let k = anahtar() { g.enter(); al(Self.tomtomAra(m, la, lo, k)) { koy($0.flatMap(Self.tomtomAraOku)) } }
+        g.enter(); al(Self.photonAdresi(m, la, lo)) { koy($0.flatMap(Self.photonOku)) }
+        g.enter(); al(Self.nominatimAdresi(m, la, lo, yakin: true)) { koy($0.flatMap(Self.nominatimOku)) }
+        g.enter(); DispatchQueue.main.async { self.appleAra(m, la, lo) { koy($0.isEmpty ? nil : $0) } }
+        g.notify(queue: .main) { cb(cevap ? Self.ayniNo(hepsi, no, la, lo) : nil) }
     }
-    private static func sayilar(_ s: String) -> Set<String> {
-        Set(s.components(separatedBy: CharacterSet.decimalDigits.inverted).filter { $0.count >= 2 })
+
+    /// "645 Sokak", "645. sk", "1012 cadde no 5": sokağın numarası
+    static func sokakNo(_ m: String) -> String? {
+        guard let r = m.range(of: "[0-9]{2,5}\\.?\\s*(sokağı|sokak|sok|sk|caddesi|cadde|cad|cd)(?![a-zçğıöşü])", options: [.regularExpression, .caseInsensitive]) else { return nil }
+        return String(m[r].prefix { $0.isNumber })
     }
-    static func birlestir(_ a: [[String: Any]], _ b: [[String: Any]]) -> [[String: Any]] { seyrelt(a + b) }
+    /// Haritalardaki yazılışı: "645. Sokak"
+    static func duzelt(_ m: String) -> String {
+        var s = m
+        for (a, b) in [("sokağı|sokak|sok|sk", "Sokak"), ("caddesi|cadde|cad|cd", "Cadde")] {
+            s = s.replacingOccurrences(of: "([0-9]{2,5})\\.?\\s*(\(a))(?![a-zçğıöşü])\\.?", with: "$1. \(b)", options: [.regularExpression, .caseInsensitive])
+        }
+        return s
+    }
+    /// Aynı numaralı olanlar yakından uzağa; hiç yoksa en yakın benzerler (sayfa bunu söyler)
+    static func ayniNo(_ l: [[String: Any]], _ no: String, _ la: Double?, _ lo: Double?) -> [[String: Any]] {
+        let uzak: ([String: Any]) -> Double = { x in
+            guard let la = la, let lo = lo, let a = x["lat"] as? Double, let b = x["lon"] as? Double else { return 0 }
+            let c = (b - lo) * cos(la * .pi / 180)
+            return (a - la) * (a - la) + c * c
+        }
+        // Numara yerin adında ya da adresin sokak kısmında geçmeli; "645/1" ayrı sokaktır
+        let tam = l.filter { x in
+            ((x["ad"] as? String ?? "") + ", " + (x["alt"] as? String ?? "")).range(of: "(^|[^0-9/])\(no)\\.?\\s*(sokağı|sokak|sok|sk|caddesi|cadde|cad|cd)", options: [.regularExpression, .caseInsensitive]) != nil
+        }
+        let s = (tam.isEmpty ? l : tam).enumerated().sorted { a, b in
+            let x = uzak(a.element), y = uzak(b.element)
+            return x == y ? a.offset < b.offset : x < y
+        }.map { $0.element }
+        return seyrelt(s)
+    }
+
+    static func tomtomAra(_ m: String, _ la: Double?, _ lo: Double?, _ k: String) -> URL {
+        var h = CharacterSet.urlPathAllowed
+        h.remove(charactersIn: "/;")
+        var q = [("key", k), ("countrySet", "TR"), ("language", "tr-TR"), ("limit", "20")]
+        if let la = la, let lo = lo { q += [("lat", String(la)), ("lon", String(lo)), ("radius", "60000")] }
+        return adres("https://api.tomtom.com/search/2/search/" + (m.addingPercentEncoding(withAllowedCharacters: h) ?? "") + ".json", q)
+    }
+    static func tomtomAraOku(_ d: Data) -> [[String: Any]]? {
+        guard let o = (try? JSONSerialization.jsonObject(with: d)) as? [String: Any], let l = o["results"] as? [[String: Any]] else { return nil }
+        return l.compactMap { x in
+            guard let k = x["position"] as? [String: Any], let la = (k["lat"] as? NSNumber)?.doubleValue, let lo = (k["lon"] as? NSNumber)?.doubleValue,
+                  let a = x["address"] as? [String: Any] else { return nil }
+            let y: (String) -> String? = { (a[$0] as? String).flatMap { $0.isEmpty ? nil : $0 } }
+            let sokak = [y("streetName"), y("streetNumber").map { "No " + $0 }].compactMap { $0 }.joined(separator: " ")
+            guard let ad = ((x["poi"] as? [String: Any])?["name"] as? String) ?? (sokak.isEmpty ? y("freeformAddress") : sokak) else { return nil }
+            return ["ad": ad, "alt": tekil([sokak, y("municipalitySubdivision"), y("municipality"), y("countrySubdivision")], haric: ad), "lat": la, "lon": lo]
+        }
+    }
+
+    private var aramalar: [MKLocalSearch] = []
+    /// Apple Haritalar araması; ana iş parçacığında
+    private func appleAra(_ m: String, _ la: Double?, _ lo: Double?, _ cb: @escaping ([[String: Any]]) -> Void) {
+        let r = MKLocalSearch.Request()
+        r.naturalLanguageQuery = m
+        if let la = la, let lo = lo {
+            r.region = MKCoordinateRegion(center: CLLocationCoordinate2D(latitude: la, longitude: lo), span: MKCoordinateSpan(latitudeDelta: 0.4, longitudeDelta: 0.5))
+        }
+        let s = MKLocalSearch(request: r)
+        aramalar.append(s)
+        var bitti = false
+        let son: ([[String: Any]]) -> Void = { l in
+            guard !bitti else { return }
+            bitti = true
+            self.aramalar.removeAll { $0 === s }
+            cb(l)
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 10) { s.cancel(); son([]) }
+        s.start { c, _ in
+            let l: [[String: Any]] = (c?.mapItems ?? []).compactMap { i in
+                let p = i.placemark, k = p.coordinate
+                guard k.latitude > 35, k.latitude < 43, k.longitude > 25, k.longitude < 46 else { return nil }
+                let sokak = [p.thoroughfare, p.subThoroughfare.map { "No " + $0 }].compactMap { $0 }.joined(separator: " ")
+                guard let ad = i.name ?? (sokak.isEmpty ? nil : sokak) else { return nil }
+                return ["ad": ad, "alt": Self.tekil([sokak, p.subLocality, p.locality, p.administrativeArea], haric: ad), "lat": k.latitude, "lon": k.longitude]
+            }
+            DispatchQueue.main.async { son(l) }
+        }
+    }
 
     static func adres(_ s: String, _ q: [(String, String)]) -> URL {
         var c = URLComponents(string: s)!
@@ -86,9 +175,9 @@ final class YolBul {
         return adres("https://photon.komoot.io/api/", q)
     }
 
-    static func nominatimAdresi(_ m: String, _ la: Double?, _ lo: Double?) -> URL {
+    static func nominatimAdresi(_ m: String, _ la: Double?, _ lo: Double?, yakin: Bool = false) -> URL {
         var q = [("q", m), ("format", "jsonv2"), ("limit", "8"), ("countrycodes", "tr"), ("accept-language", "tr")]
-        if let la = la, let lo = lo { q.append(("viewbox", "\(lo - 0.5),\(la + 0.4),\(lo + 0.5),\(la - 0.4)")) }
+        if let la = la, let lo = lo { q.append(("viewbox", "\(lo - 0.5),\(la + 0.4),\(lo + 0.5),\(la - 0.4)")); if yakin { q.append(("bounded", "1")) } }
         return adres("https://nominatim.openstreetmap.org/search", q)
     }
 

@@ -7,7 +7,14 @@ func yolSina() {
     let nm = #"[{"lat":"39.93","lon":"32.91","name":"Mamak Belediyesi","display_name":"Mamak Belediyesi, Mamak Caddesi, Mamak, Ankara, İç Anadolu Bölgesi, 06260, Türkiye"}]"#
     let n = YolBul.nominatimOku(Data(nm.utf8))!
     sart("yedek arama", n.count == 1 && n[0]["alt"] as? String == "Mamak Caddesi, Mamak, Ankara")
-    sart("sokak numarası", !YolBul.sayiTutar("645 Sokak", l) && YolBul.sayiTutar("aşti", l) && YolBul.sayiTutar("645 Sokak", [["ad": "645. Sokak", "alt": "Mamak"]]) && YolBul.birlestir(n, l + l).count == 3)
+    sart("sokak numarası", YolBul.sokakNo("645 sokak") == "645" && YolBul.sokakNo("1012. Cd. no 5") == "1012" && YolBul.sokakNo("aşti") == nil && YolBul.sokakNo("29 Ekim Mahallesi") == nil)
+    sart("sokak yazılışı", YolBul.duzelt("645 sokak") == "645. Sokak" && YolBul.duzelt("645.sk mamak") == "645. Sokak mamak" && YolBul.duzelt("638 cadde") == "638. Cadde")
+    let sk: [[String: Any]] = [["ad": "642. Sokak", "alt": "Mamak", "lat": 39.92, "lon": 32.92], ["ad": "645. Sokak", "alt": "Çankaya", "lat": 39.8, "lon": 32.7], ["ad": "645. Sokak", "alt": "Mamak", "lat": 39.93, "lon": 32.93], ["ad": "Bakkal", "alt": "645. Sk., Mamak", "lat": 39.94, "lon": 32.93], ["ad": "1645. Sokak", "alt": "", "lat": 39.92, "lon": 32.92]]
+    sart("yalnız aynı numara, yakından uzağa", YolBul.ayniNo(sk, "645", 39.92, 32.92).map { $0["alt"] as? String ?? "" } == ["Mamak", "645. Sk., Mamak", "Çankaya"])
+    sart("numara yoksa benzerler", YolBul.ayniNo(sk, "777", 39.92, 32.92).count == 5)
+    let ta = #"{"results":[{"type":"Street","address":{"streetName":"645. Sokak","municipalitySubdivision":"Misket","municipality":"Mamak","countrySubdivision":"Ankara"},"position":{"lat":39.93,"lon":32.93}}]}"#
+    let ts = YolBul.tomtomAraOku(Data(ta.utf8)) ?? []
+    sart("TomTom arama", ts.count == 1 && ts[0]["ad"] as? String == "645. Sokak" && ts[0]["alt"] as? String == "Misket, Mamak, Ankara" && YolBul.tomtomAra("645. Sokak", 39.9, 32.9, "K").absoluteString.contains("/search/645.%20Sokak.json?key=K"))
     sart("yol yok", YolBul.yolOku(Data(#"{"code":"NoRoute"}"#.utf8))?["hata"] != nil && YolBul.yolOku(Data("x".utf8)) == nil)
     sart("adres", YolBul.yolAdresleri(39.9, 32.8, 370, 39.8, 32.7).count == 2 && YolBul.yolAdresleri(39.9, 32.8, 90, 39.8, 32.7).count == 3)
     sart("cizgi kodlama", YolBul.kodla([(38.5, -120.2), (40.7, -120.95), (43.252, -126.453)]) == "_p~iF~ps|U_ulLnnqC_mqNvxq`@")
