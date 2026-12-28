@@ -52,13 +52,26 @@ final class YolBul {
 
     // MARK: Arama
 
-    private func ara(_ m: String, _ la: Double?, _ lo: Double?, _ cb: @escaping ([[String: Any]]?) -> Void) {
+    func ara(_ m: String, _ la: Double?, _ lo: Double?, _ cb: @escaping ([[String: Any]]?) -> Void) {
         al(Self.photonAdresi(m, la, lo)) { d in
             let l = d.flatMap(Self.photonOku)
-            if let l = l, !l.isEmpty { cb(l); return }
-            self.al(Self.nominatimAdresi(m, la, lo)) { d2 in cb(d2.flatMap(Self.nominatimOku) ?? l) }
+            if let l = l, !l.isEmpty, Self.sayiTutar(m, l) { cb(l); return }
+            self.al(Self.nominatimAdresi(m, la, lo)) { d2 in
+                let n = d2.flatMap(Self.nominatimOku)
+                cb(n == nil && l == nil ? nil : Self.birlestir(n ?? [], l ?? []))
+            }
         }
     }
+
+    /// "645 Sokak" yazıldıysa sonuçlardan en az birinde 645 geçmeli
+    static func sayiTutar(_ m: String, _ l: [[String: Any]]) -> Bool {
+        let s = sayilar(m)
+        return s.isEmpty || l.contains { x in !s.isDisjoint(with: sayilar((x["ad"] as? String ?? "") + " " + (x["alt"] as? String ?? ""))) }
+    }
+    private static func sayilar(_ s: String) -> Set<String> {
+        Set(s.components(separatedBy: CharacterSet.decimalDigits.inverted).filter { $0.count >= 2 })
+    }
+    static func birlestir(_ a: [[String: Any]], _ b: [[String: Any]]) -> [[String: Any]] { seyrelt(a + b) }
 
     static func adres(_ s: String, _ q: [(String, String)]) -> URL {
         var c = URLComponents(string: s)!

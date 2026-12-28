@@ -78,7 +78,7 @@ final class AracEs {
 
     /// Ana iş parçacığından çağrılır. Yolculukta 15 saniyede bir, araç harita istiyorsa 5 saniyede bir.
     func gonder(hemen: Bool = false) {
-        guard !mesgul, Date().timeIntervalSince(sonDeneme) > (Pano.ortak.izleniyor || Pano.ortak.siradaki != nil ? 1.8 : aracGpsYok || acele ? 1.5 : hemen ? 2 : haritaIster ? 5 : 15), var o = durum() else { return }
+        guard !mesgul, Date().timeIntervalSince(sonDeneme) > (Pano.ortak.izleniyor || Pano.ortak.acele ? 1.8 : aracGpsYok || acele ? 1.5 : hemen ? 2 : haritaIster ? 5 : 15), var o = durum() else { return }
         let tot = Yolculuk.ortak.toplam
         let km = (o["km"] as? NSNumber)?.doubleValue ?? 0
         let oran = (o["oran"] as? NSNumber)?.doubleValue ?? 1

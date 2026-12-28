@@ -293,6 +293,27 @@ class AnaViewController: UIViewController, WKUIDelegate, WKScriptMessageHandler 
         view = web
     }
 
+    /// "Araca hedef gönder": telefonun yakınındaki yerler önce
+    func hedefAra(_ m: String) {
+        var basladi = false
+        let ara: (Double?, Double?) -> Void = { [weak self] la, lo in
+            guard !basladi else { return }
+            basladi = true
+            YolBul.ortak.ara(String(m.prefix(100)), la, lo) { l in
+                DispatchQueue.main.async {
+                    var o: [String: Any] = ["q": m]
+                    if let l = l { o["l"] = l } else { o["hata"] = "İnternete çıkılamadı." }
+                    if let la = la, let lo = lo { o["lat"] = la; o["lon"] = lo }
+                    guard let v = try? JSONSerialization.data(withJSONObject: o), let t = String(data: v, encoding: .utf8) else { return }
+                    self?.web.evaluateJavaScript("window.hedefSonuc&&window.hedefSonuc(\(t))", completionHandler: nil)
+                }
+            }
+        }
+        if let k = Yolculuk.ortak.sonKonum, Date().timeIntervalSince(k.timestamp) < 600 { ara(k.coordinate.latitude, k.coordinate.longitude); return }
+        Yolculuk.ortak.konumAl { d in DispatchQueue.main.async { ara(d["lat"] as? Double, d["lon"] as? Double) } }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 6) { ara(nil, nil) }
+    }
+
     func parkIste() {
         Yolculuk.ortak.konumAl { [weak self] d in
             guard let j = try? JSONSerialization.data(withJSONObject: d), let t = String(data: j, encoding: .utf8) else { return }
@@ -365,6 +386,10 @@ class AnaViewController: UIViewController, WKUIDelegate, WKScriptMessageHandler 
         YolBul.ortak.anahtar = { Trafik.ortak.acik ? Trafik.ortak.anahtar : nil }
         Yolculuk.ortak.parkHazir = { [weak self] in self?.parkGonder() }
         Pano.ortak.goster = { [weak self] j in self?.web.evaluateJavaScript("window.panoAl&&window.panoAl(\(j))", completionHandler: nil) }
+        Pano.ortak.hedefSonuc = { [weak self] m in
+            guard let v = try? JSONSerialization.data(withJSONObject: [m]), let t = String(data: v, encoding: .utf8) else { return }
+            self?.web.evaluateJavaScript("window.hedefGitti&&window.hedefGitti(\(t)[0])", completionHandler: nil)
+        }
         Pano.ortak.oranDegisti = { [weak self] _ in self?.aracKmGonder() }
         Pano.ortak.baglantiAyarla()
         AracEs.ortak.geldi = { [weak self] in self?.aracKmGonder() }
@@ -447,6 +472,11 @@ class AnaViewController: UIViewController, WKUIDelegate, WKScriptMessageHandler 
             var yazildi = true
             if s == "sil" { Trafik.ortak.kaydet("") } else if s.hasPrefix("k:") { yazildi = Trafik.ortak.kaydet(String(s.dropFirst(2))) }
             if !yazildi { trafikDurum(false, "Bu bir TomTom anahtarına benzemiyor, yeniden kopyala.") } else { Trafik.ortak.dene { [weak self] a, m in self?.trafikDurum(a, m) } }
+        }
+        if cmd == "hedefAra", let s = b["data"] as? String { hedefAra(s) }
+        if cmd == "hedefGonder", let s = b["data"] as? String, let d = s.data(using: .utf8), let o = (try? JSONSerialization.jsonObject(with: d)) as? [String: Any],
+           let la = (o["lat"] as? NSNumber)?.doubleValue, let lo = (o["lon"] as? NSNumber)?.doubleValue {
+            Pano.ortak.hedefGonder(["ad": o["ad"] as? String ?? "", "alt": o["alt"] as? String ?? "", "lat": la, "lon": lo])
         }
         if cmd == "aracLogo", let s = b["data"] as? String { AracEs.ortak.logoKaydet(s) }
         if cmd == "aracEs", let s = b["data"] as? String { AracEs.ortak.kaydet(s) }

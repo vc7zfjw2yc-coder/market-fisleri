@@ -102,15 +102,44 @@ final class Pano {
 
     var izleniyor: Bool { Date().timeIntervalSince(max(yerelIzle, uzakIzle)) < 45 }
     /// Araçtan ekran bilgisi istenecek mi: izleyen varsa her seferinde, yoksa PC için dakikada bir
-    var iste: Bool { izleniyor || !bekleyen.isEmpty || son == nil || Date().timeIntervalSince(sonAlinan) > 50 }
+    var iste: Bool { izleniyor || acele || son == nil || Date().timeIntervalSince(sonAlinan) > 50 }
     private var sonAlinan = Date.distantPast
     var siradaki: [String: Any]? {
-        while let k = bekleyen.first, let id = k["id"] as? String, let t = bekleT[id], Date().timeIntervalSince(t) > 60 {
-            bekleyen.removeFirst()
+        // Hedef evde yazılabilir: araca binilene kadar 3 saat bekler
+        let eski = bekleyen.filter { k in
+            guard let id = k["id"] as? String, let t = bekleT[id] else { return true }
+            return Date().timeIntervalSince(t) > (k["ad"] as? String == "hedef" ? 3 * 3600 : 60)
+        }.compactMap { $0["id"] as? String }
+        bekleyen.removeAll { eski.contains($0["id"] as? String ?? "") }
+        for id in eski {
             bekleT[id] = nil
             sonuc(id, "Araca ulaşılamadı, değiştirilmedi.")
         }
         return bekleyen.first
+    }
+    /// Sık denemeye değer komut var mı (bekleyen hedef için araç bütün ağda sürekli aranmasın)
+    var acele: Bool {
+        guard let id = siradaki?["id"] as? String, let t = bekleT[id] else { return false }
+        return Date().timeIntervalSince(t) < 60
+    }
+
+    /// Telefonda seçilen yer araca gider; öncekini geçersiz kılar
+    var hedefSonuc: ((String) -> Void)?       // boş: araca ulaştı
+    func hedefGonder(_ y: [String: Any]) {
+        let id = "hdf" + String(UUID().uuidString.prefix(12))
+        let eski = bekleyen.filter { $0["ad"] as? String == "hedef" }.compactMap { $0["id"] as? String }
+        bekleyen.removeAll { $0["ad"] as? String == "hedef" }
+        eski.forEach { bekleT[$0] = nil }
+        let k: [String: Any] = ["id": id, "ad": "hedef", "deger": y]
+        bekleyen.append(k)
+        bekleT[id] = Date()
+        AracEs.ortak.gonder(hemen: true)
+        // Yolculuk başlamamışsa kendiliğinden konuşulmaz; ilk yarım dakika birkaç kez dene
+        for s in [2.5, 5, 9, 15, 25] {
+            DispatchQueue.main.asyncAfter(deadline: .now() + s) { [weak self] in
+                if self?.bekleT[id] != nil { AracEs.ortak.gonder(hemen: true) }
+            }
+        }
     }
 
     func aractan(_ o: [String: Any]) {
@@ -175,6 +204,7 @@ final class Pano {
     }
 
     private func sonuc(_ id: String, _ mesaj: String) {
+        if id.hasPrefix("hdf") { hedefSonuc?(mesaj); return }
         var s = son ?? [:]
         s["ok"] = ["id": id, "mesaj": mesaj]
         son = s
