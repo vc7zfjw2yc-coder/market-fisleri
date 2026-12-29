@@ -132,6 +132,7 @@ function gecmis(){if(!S.kayit.length)return`<div class="bos"><b>Henüz kayıt yo
 function ciz(){document.querySelectorAll("[data-t]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.t===tab));$("#ek").style.display=tab==="i"&&S.ilac.length?"":"none";
  let h="";if(izinYok&&S.ilac.length)h+=`<div class="uyari"><b>Bildirimler kapalı.</b> Hatırlatma gelmesi için izin vermen gerekiyor.<button data-izin>Ayarları aç</button></div>`;
  if(tab==="i"){const l=[...S.ilac].sort((a,b)=>!!a.durdu-!!b.durdu||(sonraki(a)+a.saat).localeCompare(sonraki(b)+b.saat));
+  if(N&&l.some(m=>!m.durdu))h+=`<div class="cip" style="margin-bottom:12px"><button data-saat style="background:var(--ana);color:#fff">⌚ Saate aktar</button></div>`;
   h+=l.length?l.map(kart).join(""):`<div class="bos"><b>İlacını ekle</b>Adını ve kaç günde bir içtiğini yaz; günü gelince hatırlatayım.<br><button class="p" data-yeni>+ İlaç ekle</button></div>`}
  else h+=gecmis();
  h+=`<h2>${N?"Bildirim ve yedek":"Yedek"}</h2><div class="cip">${N?"<button data-test>Deneme bildirimi</button>":""}<button data-yk>Yedeği kopyala</button><button data-yy>Yedekten yükle</button></div>`;
@@ -174,6 +175,9 @@ function form(m){const y=!m,v=m||{ad:"",doz:"",not:"",aralik:5,saat:"09:00",stok
   if(!s){x.ilk=F.sira.value;x.sira=null}else if(elle||y||a!==v0)x.sira=F.sira.value===ekle(s,a)?null:F.sira.value;
   D.close();kaydet();toast("Kaydedildi. Hatırlatma: "+uzun(sonraki(x))+" "+x.saat)};
  const v0=v.aralik;if(!y){$("#dur").onclick=()=>{m.durdu=!m.durdu;D.close();kaydet()};$("#sil").onclick=()=>sor(m.ad+" silinsin mi?","Hatırlatmalar durur. İçtiğin tarihler Geçmiş'te kalır.","İlacı sil",()=>{S.ilac=S.ilac.filter(x=>x!==m);kaydet()},1)}}
+// Kadran Atölyesi'ne yalnız gün, saat ve aralık gider; ilaç adı gitmez
+function saateAktar(){const l=S.ilac.filter(m=>!m.durdu).map(m=>({t:ms(sonraki(m),m.saat),a:m.aralik})).sort((a,b)=>a.t-b.t).slice(0,4);
+ try{N.postMessage({cmd:"kadran",host:"ilac",data:JSON.stringify(l)})}catch(e){}}
 function kopyala(){const s=JSON.stringify(S);if(N){yolla("copy",s);toast("Yedek kopyalandı. Notlar'a yapıştırıp sakla")}else navigator.clipboard.writeText(s).then(()=>toast("Yedek kopyalandı"),()=>toast("Kopyalanamadı"))}
 function yukle(){ac(`<form><h3>Yedekten yükle</h3><p class="y">Kopyaladığın yedeği buraya yapıştır. Şu anki kayıtların yerine geçer.</p><textarea name="y" rows="5" aria-label="Yedek metni"></textarea><p class="hata" role="alert"></p><div class="bt"><button class="p">Yükle</button><button type="button" data-kapat>Vazgeç</button></div></form>`);
  const F=D.querySelector("form");F.onsubmit=e=>{e.preventDefault();let o=null;try{o=JSON.parse(F.y.value)}catch(x){}if(!gecerli(o)){D.querySelector(".hata").textContent="Bu metin bir İlaç Takip yedeği değil.";return}S=o;D.close();kaydet();toast("Yedek yüklendi")}}
@@ -181,7 +185,7 @@ document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b||
  if(d.t){tab=d.t;ciz();scrollTo(0,0)}else if(b.id==="ek"||"yeni"in d)form();else if(d.duz)form(bul(d.duz));else if(d.ic)ictim(bul(d.ic),Date.now());
  else if(d.bas){const m=bul(d.bas);gunSec(m.ad+": ne zaman içtin?",Date.now(),t=>ictim(m,t))}
  else if("suz"in d){suz=d.suz;ciz()}else if(d.kay){const k=S.kayit.find(x=>x.id===d.kay);gunSec("Kaydı düzelt",k.t,t=>{k.t=t;kaydet();toast("Kayıt düzeltildi")},()=>{kaydSil(k.id);kaydet();toast("Kayıt silindi")})}
- else if("izin"in d)yolla("ilacAyar");else if("test"in d){yolla("ilacTest");toast("5 saniye içinde gelecek")}else if("yk"in d)kopyala();else if("yy"in d)yukle()});
+ else if("izin"in d)yolla("ilacAyar");else if("test"in d){yolla("ilacTest");toast("5 saniye içinde gelecek")}else if("saat"in d)saateAktar();else if("yk"in d)kopyala();else if("yy"in d)yukle()});
 document.addEventListener("visibilitychange",()=>{if(!document.hidden){ciz();ilacAl()}});
 ciz();ilacAl();
 </script>
