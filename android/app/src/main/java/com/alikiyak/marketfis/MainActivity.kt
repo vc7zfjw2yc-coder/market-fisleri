@@ -24,7 +24,7 @@ import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.Toast
 
-// Market Fişlerim (Android) — Design: Ali Kıyak
+// Market Fişlerim (Android) — Yönetici: Ali Kıyak
 // İnternetsiz çalışır; fişler telefonda saklanır.
 class MainActivity : Activity() {
     private lateinit var web: WebView

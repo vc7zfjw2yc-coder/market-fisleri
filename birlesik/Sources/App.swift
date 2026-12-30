@@ -11,7 +11,7 @@ import AppIntents
 import AlarmKit
 #endif
 
-// Araçlarım (iPhone): Vardiya Takvimi + Market Fişlerim — Design: Ali Kıyak
+// Araçlarım (iPhone): Vardiya Takvimi + Market Fişlerim — Yönetici: Ali Kıyak
 // İnternetsiz çalışır; kayıtlar telefonda saklanır.
 
 #if canImport(AlarmKit)

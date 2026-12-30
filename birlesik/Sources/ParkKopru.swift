@@ -6,7 +6,7 @@ import Foundation
 @_silgen_name("notify_post") private func nPost(_ name: UnsafePointer<CChar>) -> UInt32
 
 /// Arabanın park yeri Araçlarım'dan Kadran Atölyesi'ne telefonun içinde geçer (internet yok, düğme yok). iOS'un uygulamalar arası
-/// bildirimindeki 64 bitlik sayıya enlem ve boylam yazılır; sayı, iki uygulamadan biri açık kaldıkça durur. Design: Ali Kıyak
+/// bildirimindeki 64 bitlik sayıya enlem ve boylam yazılır; sayı, iki uygulamadan biri açık kaldıkça durur. Yönetici: Ali Kıyak
 enum ParkKopru {
     static let ad = "com.alikiyak.parkyeri"
     private static let token: Int32 = { var t: Int32 = -1; return nRegister(ad, &t) == 0 ? t : -1 }()

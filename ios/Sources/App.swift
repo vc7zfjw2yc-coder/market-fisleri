@@ -1,7 +1,7 @@
 import UIKit
 import WebKit
 
-// Market Fişlerim (iPhone) — Design: Ali Kıyak
+// Market Fişlerim (iPhone) — Yönetici: Ali Kıyak
 // İnternetsiz çalışır; fişler telefonda saklanır.
 
 @main

@@ -198,7 +198,7 @@ function ayarlar(){const an=(k,b,t)=>`<div class="st"><div>${b}${t?`<small>${t}<
  <div class="st"><div><label for="aOr">Düzeltme oranı</label><small>Şimdi ×${E.oran.toLocaleString("tr-TR",{minimumFractionDigits:3})}. Kaydedince sabit kalır.</small></div><input id="aOr" inputmode="decimal" placeholder="1,047"><button class="a" id="bOr">Kaydet</button></div>
  <div class="st"><div><label for="aSn">Hız uyarısı</label><small>Bu hızı geçince gösterge kırmızı olur</small></div><select id="aSn">${sn.map(v=>`<option value="${v}"${v===E.sinir?" selected":""}>${v?v+" km/sa":"Kapalı"}</option>`).join("")}</select></div>
  ${an("canli","Canlı harita","Kapalıysa büyük yuvarlak gösterge görünür")}${an("kuzey","Harita kuzeye dönük","Kapalıysa gittiğin yön üstte olur")}${an("balon","CarPlay üstünde küçük hız",E.ust?"":"Araçta “üzerinde göster” izni kapalı")}${an("acilis","Araç açılınca kendiliğinden başla",E.ust?"":"Araçta “üzerinde göster” izni kapalı")}
- <p class="gz">Araç Ekranı ${esc(E.surum)} · Design: Ali Kıyak</p>`,"ayar");
+ <p class="gz">Araç Ekranı ${esc(E.surum)} · Yönetici: Ali Kıyak</p>`,"ayar");
  $("bKm").onclick=()=>{const v=parseInt($("aKm").value.replace(/\D/g,""),10);if(!(v>0&&v<1e7)){mesaj("Km'yi rakamla yaz.");return}if(Math.abs(v-E.km)>100&&!confirm(`Şimdiki km ${kmY(E.km)}. ${kmY(v)} yapılsın mı?`))return;if(komut("km",v,"Gösterge "+kmY(v)+" km oldu."))$("aKm").value=""};
  $("bOr").onclick=()=>{const v=parseFloat($("aOr").value.replace(",","."));if(!(v>=.9&&v<=1.15)){mesaj("Oran 0,900 ile 1,150 arasında olmalı.");return}if(komut("oran",v,"Oran ×"+v.toLocaleString("tr-TR",{minimumFractionDigits:3})+" olarak sabitlendi."))$("aOr").value=""};
  $("aSn").onchange=e=>{if(!komut("sinir",+e.target.value))e.target.value=E.sinir};
@@ -216,7 +216,7 @@ function panel(){let h="";
  if(YEREL)h=LINK?`<div class="st"><div><b>PC'de görüntüleme açık</b><small>Bağlantıyı bilen herkes aracın yerini görür ve ayarlarını değiştirebilir. Yalnızca kendine gönder.</small></div></div><div class="dz"><button class="a" id="pP">Bağlantıyı gönder</button><button id="pK">Kopyala</button><button id="pY">Bağlantıyı yenile</button><button class="t" id="pX">Kapat</button></div><p class="nt">Yenilersen eski bağlantı artık çalışmaz. Kapatırsan PC'ye bilgi gitmez.</p>`
   :`<p class="nt">Aracın ekranını bilgisayarda da açabilirsin. Bilgiler telefonda şifrelenir ve ücretsiz bir internet sunucusu üzerinden gider; çözmek için gereken anahtar yalnızca sana verilen bağlantıdadır.</p><div class="dz"><button class="a" id="pA">PC bağlantısı oluştur</button></div>`;
  else h=`<p class="nt">Bu sayfayı yer imlerine ekle, sonra hep oradan aç. iPhone'daki Araçlarım yoldayken ya da açıkken bilgiler canlı gelir, öbür zamanlarda son hâli görünür.</p><div class="dz"><button class="t" id="pU">Bu bilgisayardan çıkar</button></div>`;
- ac("Panel",h+'<p class="gz">Design: Ali Kıyak</p>',"panel");
+ ac("Panel",h+'<p class="gz">Yönetici: Ali Kıyak</p>',"panel");
  const t=(i,f)=>{if($(i))$(i).onclick=f};
  t("pA",()=>{gonder("pano","ac");setTimeout(panel,400)});t("pP",()=>gonder("pano","paylas"));t("pK",()=>{gonder("copy",LINK);mesaj("Bağlantı kopyalandı.")});
  t("pY",()=>{if(confirm("Yeni bağlantı oluşturulsun mu? Eskisi çalışmaz olur.")){gonder("pano","yeni");setTimeout(panel,400);mesaj("Yeni bağlantı hazır, PC'ye yeniden gönder.")}});

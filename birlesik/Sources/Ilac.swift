@@ -1,7 +1,7 @@
 import UIKit
 import UserNotifications
 
-/// İlaç Takip hatırlatmaları (il- önekli bildirimler). Design: Ali Kıyak
+/// İlaç Takip hatırlatmaları (il- önekli bildirimler). Yönetici: Ali Kıyak
 /// Sayfa ilaç listesini gönderir; bildirimdeki "İçtim" uygulama açılmadan kaydedilir ve sıradaki gün yeniden kurulur.
 enum Ilac {
     static let kategori = "ILAC"
