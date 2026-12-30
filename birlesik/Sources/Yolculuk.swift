@@ -197,6 +197,7 @@ final class Yolculuk: NSObject, CLLocationManagerDelegate {
                 var x = d
                 x["t"] = bitisT
                 self.ud.set(x, forKey: "park_bekleyen")
+                ParkKopru.yaz(la, lo)   // Kadran Atölyesi'nin "Yön bul"u kendiliğinden alır
             }
             self.parkAday = nil
             self.kaydet(bitis: bitisT)

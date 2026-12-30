@@ -443,6 +443,7 @@ class AnaViewController: UIViewController, WKUIDelegate, WKScriptMessageHandler 
         if cmd == "ilacTest" { Ilac.deneme() }
         if cmd == "ilacAyar" { Ilac.ayarlariAc() }
         if cmd == "park" { parkIste() }
+        if cmd == "parkyeri", let la = (b["lat"] as? NSNumber)?.doubleValue, let lo = (b["lon"] as? NSNumber)?.doubleValue { ParkKopru.yaz(la, lo) }
         if cmd == "imza" {
             let ms = Imza.kur()
             web.evaluateJavaScript("window.imzaSonuc&&window.imzaSonuc(\(ms))", completionHandler: nil)
