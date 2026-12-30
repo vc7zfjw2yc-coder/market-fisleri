@@ -1,5 +1,6 @@
 import Foundation
 import Network
+import CoreLocation
 import UIKit
 
 /// Arabadaki "Araç Ekranı" (Android) ile yerel ağdan eşleşme. İnternete çıkmaz.
@@ -107,6 +108,7 @@ final class AracEs {
         }
         if Trafik.ortak.acik { o["trafik"] = 1 }
         if let d = ud.string(forKey: "es_yerler")?.data(using: .utf8), let l = try? JSONSerialization.jsonObject(with: d) { o["yerler"] = l }
+        o["yolIz"] = yolIzi()
         if Pano.ortak.iste { o["pano"] = 1 }
         if let k = Pano.ortak.siradaki { o["kmd"] = k }
         guard let v = try? JSONSerialization.data(withJSONObject: o) else { return }
@@ -219,6 +221,7 @@ final class AracEs {
         if let l = o["yerYeni"] as? [[String: Any]], let v = try? JSONSerialization.data(withJSONObject: l), let t = String(data: v, encoding: .utf8) { yerGeldi?(t) }
         Pano.ortak.aractan(o)
         if o["logoIste"] as? Bool == true { logoYolla(adres) }
+        if o["yolIste"] as? Bool == true { yolYolla(adres) }
         if Pano.ortak.simgeIste { simgeGetir(adres) }
         if let k = o["trafik"] as? [String], !k.isEmpty {
             Trafik.ortak.karolar(k) { [weak self] s in
@@ -230,6 +233,47 @@ final class AracEs {
             haritaIster = true
             karoGetir(k, adres, 0)
         }
+    }
+
+    // MARK: Yolculukların başlangıç ve bitiş yeri: araçtaki Yolculuklarım ekranı da göstersin
+
+    private static let yolSayi = 120
+    /// Liste değişince değişir; araç elindekiyle farklıysa listeyi ister
+    private func yolIzi() -> String {
+        let g = Yolculuk.ortak.gecmis.suffix(Self.yolSayi), y = YerAdi.ortak.yerler
+        let adli = g.filter { y[String(Int($0["b"] ?? 0))] != nil }.count
+        return "\(g.count)_\(Int(g.last?["b"] ?? 0))_\(adli)_\(ud.string(forKey: "es_yerler")?.count ?? 0)"
+    }
+
+    private var yolMesgul = false
+    private func yolYolla(_ adres: String) {
+        guard !yolMesgul else { return }
+        var kayitli: [(String, CLLocation)] = []
+        if let d = ud.string(forKey: "es_yerler")?.data(using: .utf8), let l = (try? JSONSerialization.jsonObject(with: d)) as? [[String: Any]] {
+            for x in l {
+                if let ad = x["ad"] as? String, !ad.isEmpty, let la = (x["lat"] as? NSNumber)?.doubleValue, let lo = (x["lon"] as? NSNumber)?.doubleValue {
+                    kayitli.append((ad, CLLocation(latitude: la, longitude: lo)))
+                }
+            }
+        }
+        // Kayıtlı bir yerin (Ev, İş) yakınındaysa onun adı, değilse semt ve sokak
+        func ad(_ la: Double, _ lo: Double, _ semt: String, _ sokak: String) -> [String] {
+            let k = CLLocation(latitude: la, longitude: lo)
+            let y = kayitli.map { ($0.0, $0.1.distance(from: k)) }.min { $0.1 < $1.1 }
+            if let y = y, y.1 < 150 { return [y.0, ""] }
+            return [semt, sokak]
+        }
+        var l: [[Any]] = []
+        for g in Yolculuk.ortak.gecmis.suffix(Self.yolSayi) {
+            guard let b = g["b"], let s = g["s"], var a = YerAdi.ortak.yerler[String(Int(b))], a.count == 4 else { continue }
+            if !kayitli.isEmpty, let p = Yolculuk.ortak.rotaBul(b), p.count >= 4 {
+                a = ad(p[0], p[1], a[0], a[1]) + ad(p[p.count - 2], p[p.count - 1], a[2], a[3])
+            }
+            l.append([Int(b), Int(s), a[0], a[1], a[2], a[3]])
+        }
+        guard let v = try? JSONSerialization.data(withJSONObject: ["app": "araclarim", "kim": kimlik, "yolYer": l, "yolIz": yolIzi()] as [String: Any]) else { return }
+        yolMesgul = true
+        konus(adres, v + Data([10])) { [weak self] _ in self?.yolMesgul = false }
     }
 
     private var simgeMesgul = false
