@@ -24,6 +24,17 @@ enum GunKopru {
     }
 }
 
+/// Sıradaki bakım Kadran Atölyesi'ne geçer: işaret 7 bit, kalan km + 500000 20 bit (0: yok), gün 16 bit (1 Ocak 2020'den beri, 0: yok)
+enum BakimKopru {
+    private static let ad = "com.alikiyak.aracbakim"
+    private static let token: Int32 = { var t: Int32 = -1; return nRegister(ad, &t) == 0 ? t : -1 }()
+    static func yaz(_ gun: Int, _ km: Int?) {
+        guard token >= 0 else { return }
+        let k = km.map { max(1, min(1_048_575, $0 + 500_000)) } ?? 0
+        _ = nSet(token, UInt64(94) << 57 | UInt64(k) << 16 | UInt64(max(0, min(65535, gun)))); _ = nPost(ad)
+    }
+}
+
 /// Bu ayın yakıtı ve masrafı iki 64 bitlik sayıyla geçer; düzen Kadran Atölyesi'ndeki YakitKopru ile aynı:
 /// 1: işaret 7 bit, dolum 5, kalan km 11, ₺/km kuruş 11, yol km 14, gün 16 · 2: işaret 7, öbür masraf 20, yakıt ₺ 20, gün 16
 enum YakitKopru {
