@@ -1088,7 +1088,7 @@ const CARSVG='<svg class="ci" viewBox="0 0 24 24"><path d="M5 16V11l1.7-4.2A2 2 
 function carLoad(){if(CAR&&CAR._p===pid)return CAR;let o=null;try{o=JSON.parse(localStorage.getItem("dg_car_"+pid))}catch(e){}
  if(!o)o=pid==="p1"?{name:"Fiat Fiorino",km:216149,mu:"2027-08-08",si:"2027-08-12"}:{name:"Aracım"};
  o.exp=Array.isArray(o.exp)?o.exp:[];o._p=pid;CAR=o;return o}
-function carSave(){const c=Object.assign({},CAR);delete c._p;try{localStorage.setItem("dg_car_"+pid,JSON.stringify(c))}catch(e){}setTimeout(()=>{try{nativeSync()}catch(e){}parkVer()},0)}
+function carSave(){const c=Object.assign({},CAR);delete c._p;try{localStorage.setItem("dg_car_"+pid,JSON.stringify(c))}catch(e){}setTimeout(()=>{try{nativeSync()}catch(e){}parkVer();gunVer()},0)}
 const carLg=()=>{try{return localStorage.getItem("dg_carlg_"+pid)||""}catch(e){return ""}};
 const logoNo=()=>{const s=carLg();if(!s)return 0;let h=7;for(let i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))|0;return(h>>>1)||1};
 // Logo: kenar boşluğu kırpılır, küçültülür; koyu ve şeffafsa beyaz zemin alır ki koyu ekranda görünsün
@@ -1311,6 +1311,9 @@ function parkNat(){return window.webkit&&window.webkit.messageHandlers&&window.w
 // Park yeri Kadran Atölyesi'ne kendiliğinden geçer: açılışta ve her değişince
 function parkVer(){const h=parkNat();let p=null;try{p=carLoad().park}catch(e){}if(h&&p&&typeof p.lat==="number")try{h.postMessage({cmd:"parkyeri",lat:p.lat,lon:p.lon})}catch(e){}}
 setTimeout(parkVer,1500);
+// Muayene, sigorta ve kasko günleri Kadran Atölyesi'ne kendiliğinden geçer
+function gunVer(){const h=parkNat();if(!h)return;try{const c=carLoad(),g=["mu","si","ka"].map(k=>{const p=String(c[k]||"").split("-").map(Number);return p.length===3&&p[0]>2019?Math.round((Date.UTC(p[0],p[1]-1,p[2])-Date.UTC(2020,0,1))/864e5):0});if(g.some(x=>x>0))h.postMessage({cmd:"aracgun",g})}catch(e){}}
+setTimeout(gunVer,1600);
 // Kadran Atölyesi'nin "Yön bul" kadranı: ok saatte arabayı gösterir
 function parkSaat(){const p=carLoad().park,h=parkNat();if(p&&h)h.postMessage({cmd:"kadran",host:"yon",data:JSON.stringify({t:p.t,lat:p.lat,lon:p.lon})})}
 function parkNow(){const h=window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers.fis;if(h){h.postMessage({cmd:"park"});toast("Konum alınıyor…")}
