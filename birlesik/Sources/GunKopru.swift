@@ -23,3 +23,21 @@ enum GunKopru {
         return (0..<3).map { Int(v >> UInt64($0 * 16) & 0xffff) }
     }
 }
+
+/// Bu ayın yakıtı ve masrafı iki 64 bitlik sayıyla geçer; düzen Kadran Atölyesi'ndeki YakitKopru ile aynı:
+/// 1: işaret 7 bit, dolum 5, kalan km 11, ₺/km kuruş 11, yol km 14, gün 16 · 2: işaret 7, öbür masraf 20, yakıt ₺ 20, gün 16
+enum YakitKopru {
+    private static let ad = ["com.alikiyak.aracyakit1", "com.alikiyak.aracyakit2"]
+    private static let token: [Int32] = ad.map { var t: Int32 = -1; return nRegister($0, &t) == 0 ? t : -1 }
+    static func yaz(_ d: (String) -> Int) {
+        guard token[0] >= 0, token[1] >= 0 else { return }
+        func s(_ k: String, _ bit: UInt64) -> UInt64 { UInt64(max(0, min(Int(1) << Int(bit) - 1, d(k)))) }
+        let gun = s("gun", 16)
+        var a = UInt64(92) << 57 | gun, b = UInt64(93) << 57 | gun
+        a |= s("km", 14) << 16 | s("kurus", 11) << 30
+        a |= s("kalan", 11) << 41 | s("dolum", 5) << 52
+        b |= s("tl", 20) << 16 | s("diger", 20) << 36
+        _ = nSet(token[0], a); _ = nSet(token[1], b)
+        for n in ad { _ = nPost(n) }
+    }
+}

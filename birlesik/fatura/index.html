@@ -1088,7 +1088,7 @@ const CARSVG='<svg class="ci" viewBox="0 0 24 24"><path d="M5 16V11l1.7-4.2A2 2 
 function carLoad(){if(CAR&&CAR._p===pid)return CAR;let o=null;try{o=JSON.parse(localStorage.getItem("dg_car_"+pid))}catch(e){}
  if(!o)o=pid==="p1"?{name:"Fiat Fiorino",km:216149,mu:"2027-08-08",si:"2027-08-12"}:{name:"Aracım"};
  o.exp=Array.isArray(o.exp)?o.exp:[];o._p=pid;CAR=o;return o}
-function carSave(){const c=Object.assign({},CAR);delete c._p;try{localStorage.setItem("dg_car_"+pid,JSON.stringify(c))}catch(e){}setTimeout(()=>{try{nativeSync()}catch(e){}parkVer();gunVer()},0)}
+function carSave(){const c=Object.assign({},CAR);delete c._p;try{localStorage.setItem("dg_car_"+pid,JSON.stringify(c))}catch(e){}setTimeout(()=>{try{nativeSync()}catch(e){}parkVer();gunVer();yakitVer()},0)}
 const carLg=()=>{try{return localStorage.getItem("dg_carlg_"+pid)||""}catch(e){return ""}};
 const logoNo=()=>{const s=carLg();if(!s)return 0;let h=7;for(let i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))|0;return(h>>>1)||1};
 // Logo: kenar boşluğu kırpılır, küçültülür; koyu ve şeffafsa beyaz zemin alır ki koyu ekranda görünsün
@@ -1314,6 +1314,14 @@ setTimeout(parkVer,1500);
 // Muayene, sigorta ve kasko günleri Kadran Atölyesi'ne kendiliğinden geçer
 function gunVer(){const h=parkNat();if(!h)return;try{const c=carLoad(),g=["mu","si","ka"].map(k=>{const p=String(c[k]||"").split("-").map(Number);return p.length===3&&p[0]>2019?Math.round((Date.UTC(p[0],p[1]-1,p[2])-Date.UTC(2020,0,1))/864e5):0});if(g.some(x=>x>0))h.postMessage({cmd:"aracgun",g})}catch(e){}}
 setTimeout(gunVer,1600);
+// Bu ayın yakıtı, yolu, km başına ücreti ve öbür masrafı da geçer (Kadran Atölyesi: Yakıt ve masraf)
+let YKV="";
+function yakitVer(){const h=parkNat();if(!h||pid!=="p1")return;try{const n=new Date(),a=dstr(new Date(n.getFullYear(),n.getMonth(),1)),b=dstr(new Date(n.getFullYear(),n.getMonth()+1,1)),ic=d=>d>=a&&d<b,
+  F=fuelRecs().filter(r=>ic(fkey(r))),tl=F.reduce((q,r)=>q+(+r.tl||0),0),di=(carLoad().exp||[]).filter(e=>ic(e.d)).reduce((q,e)=>q+(+e.tl||0),0),bk=ayBasKm(),km=bk>0?Math.max(0,carKm()-bk):0,L=sinceFuel();
+ let m=null;for(const k of["lpg","benzin","dizel"]){const s=L.find(x=>x.k===k);if(s&&(m=kmTl(s)))break}
+ const lp=L.find(x=>x.k==="lpg"),kl=lp&&kalanYakit(lp),y={tl:Math.round(tl),diger:Math.round(di),km:Math.round(km),kurus:m?Math.round(m.t*100):0,kalan:kl&&kl.km>0?Math.round(kl.km):0,dolum:F.length,gun:Math.round((Date.UTC(n.getFullYear(),n.getMonth(),n.getDate())-Date.UTC(2020,0,1))/864e5)},j=JSON.stringify(y);
+ if(j===YKV||!(tl>0||di>0||km>0))return;YKV=j;h.postMessage({cmd:"aracyakit",y})}catch(e){}}
+setTimeout(yakitVer,1900);setInterval(yakitVer,60000);
 // Kadran Atölyesi'nin "Yön bul" kadranı: ok saatte arabayı gösterir
 function parkSaat(){const p=carLoad().park,h=parkNat();if(p&&h)h.postMessage({cmd:"kadran",host:"yon",data:JSON.stringify({t:p.t,lat:p.lat,lon:p.lon})})}
 function parkNow(){const h=window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers.fis;if(h){h.postMessage({cmd:"park"});toast("Konum alınıyor…")}
