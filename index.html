@@ -23,7 +23,8 @@ button,input,select,textarea{font:inherit;font-size:16px;color:inherit}
 button{min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--paper);padding:0 16px;cursor:pointer;font-weight:600}
 button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--mus);outline-offset:2px}
 .pri{background:var(--red);border-color:var(--red);color:#fff}
-input,select,textarea{min-height:44px;border:1px solid var(--line);border-radius:8px;background:light-dark(#fff,#1b1612);padding:8px 10px;width:100%}
+input,select,textarea{min-height:44px;border:1px solid var(--line);border-radius:8px;background:light-dark(#fff,#1b1612);padding:8px 10px;width:100%;min-width:0;max-width:100%}
+input[type=date]{-webkit-appearance:none;appearance:none}
 h2{font-size:22px;line-height:1.15;margin:0 0 12px}h3{font-size:17px;margin:18px 0 8px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
@@ -301,7 +302,7 @@ function readQR(f){const m=$('#qrMsg');m.className='msg';m.textContent='Karekod 
       const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(img,0,0,c.width,c.height);const d=x.getImageData(0,0,c.width,c.height);
       code=jsQR(d.data,c.width,c.height,{inversionAttempts:'attemptBoth'});if(code)break}
     URL.revokeObjectURL(url);
-    if(!code){ocrImage(img);return}
+    if(!code||NATIVE){ocrKare=code?code.data:'';ocrImage(img);return}
     gotCode(code.data)};
   img.onerror=()=>{m.className='msg bad';m.textContent='Fotoğraf açılamadı.'};img.src=url}
 /* ---- karekodsuz fiş: fotoğraftaki yazıyı oku ---- */
@@ -309,8 +310,8 @@ let ocrBusy=false;
 function toCanvas(img,max){const k=Math.min(1,max/Math.max(img.width,img.height));const c=document.createElement('canvas');c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);c.getContext('2d').drawImage(img,0,0,c.width,c.height);return c}
 async function ocrImage(img){const m=$('#qrMsg');if(ocrBusy)return;
   const say=(t,c)=>{m.className='msg'+(c?' '+c:'');m.textContent=t};
-  if(NATIVE){ocrBusy=true;say('Karekod yok; fişteki yazılar okunuyor…');
-    const b64=toCanvas(img,2200).toDataURL('image/jpeg',.88).split(',')[1];
+  if(NATIVE){ocrBusy=true;say('Fişteki yazılar okunuyor…');
+    const b64=toCanvas(img,3000).toDataURL('image/jpeg',.88).split(',')[1];
     try{if(window.FisAndroid)FisAndroid.ocr(b64);else webkit.messageHandlers.fis.postMessage({cmd:'ocr',data:b64})}catch(e){ocrBusy=false;say('Yazı okuma başlatılamadı; bilgileri elle gir.','bad')}
     return}
   let s=null;try{if(window.claude)s=await claude.use('sample')}catch(e){}
@@ -325,48 +326,87 @@ async function ocrImage(img){const m=$('#qrMsg');if(ocrBusy)return;
       items:(Array.isArray(v.items)?v.items:[]).map(i=>({n:String(i&&i.n||'').slice(0,80),c:CATS.includes(i&&i.c)?i.c:guessCat(i&&i.n),q:num(i&&i.q)||1,p:num(i&&i.p)})).filter(i=>i.n&&i.p>0)})}
   catch(e){say(e&&e.code==='rate_limited'?'Şu an çok istek var, biraz sonra tekrar dene.':'Fotoğraf okunamadı; bilgileri elle gir.','bad')}
   finally{ocrBusy=false}}
-window.ocrSonuc=t=>{ocrBusy=false;const p=parseReceiptText(String(t||''));
+let ocrKare='';
+window.ocrSonuc=t=>{ocrBusy=false;t=String(t||'');let kare=ocrKare;ocrKare='';
+  if(t[0]==='{')try{const o=JSON.parse(t);if(o.parca){kare=kare||o.qr||'';t=satirla(o.parca)}}catch(e){}
+  const p=parseReceiptText(t);
+  // Karekoddaki tutar ve tarih hatasızdır, yazıdan okunanın yerine geçer
+  if(kare){const k=parseQR(kare);if(k.total&&(k.date||/^\s*\{/.test(kare))){p.total=k.total;p.tahmin=false;p.date=k.date||p.date;p.vat=k.vat||p.vat;p.no=k.no||p.no;p.vkn=k.vkn;p.raw=kare}}
   if(!p.total&&!p.date&&!p.items.length){const m=$('#qrMsg');m.className='msg bad';m.textContent='Fişteki yazı okunamadı. Fişi düz ve aydınlık bir yerde, tamamı görünecek şekilde çek.';return}
   applyOcr(p)};
-window.ocrHata=t=>{ocrBusy=false;const m=$('#qrMsg');m.className='msg bad';m.textContent='Yazı okunamadı: '+String(t||'')+'. Bilgileri elle gir.'};
+window.ocrHata=t=>{ocrBusy=false;if(ocrKare){const k=ocrKare;ocrKare='';gotCode(k);return}const m=$('#qrMsg');m.className='msg bad';m.textContent='Yazı okunamadı: '+String(t||'')+'. Bilgileri elle gir.'};
 function applyOcr(p){const m=$('#qrMsg');
-  if(p.date)$('#fDate').value=p.date;if(p.total)$('#fTotal').value=p.total.toLocaleString('tr-TR',{minimumFractionDigits:2});
-  if(p.vat)$('#fVat').value=p.vat.toLocaleString('tr-TR',{minimumFractionDigits:2});if(p.no)$('#fNo').value=p.no;
-  if(p.store&&!$('#fStore').value)$('#fStore').value=p.store;
+  if(p.date)$('#fDate').value=p.date;const yaz=(k,x)=>$(k).value=x?x.toLocaleString('tr-TR',{minimumFractionDigits:2}):'';
+  yaz('#fTotal',p.total);yaz('#fVat',p.vat);$('#fNo').value=p.no||'';
+  if(p.vkn){$('#form').dataset.vkn=p.vkn;const old=[...recs].reverse().find(r=>r.vkn===p.vkn);if(old)$('#fStore').value=old.store}
+  const fs=$('#fStore');if(p.store&&(!fs.value||fs.value===fs.dataset.oku))fs.value=fs.dataset.oku=p.store;
   if(p.items&&p.items.length){$('#items').innerHTML='';p.items.forEach(i=>{const old=lastCat(i.n);itemRow({...i,c:old||i.c})})}
-  itSum();$('#form').dataset.raw='';
+  itSum();$('#form').dataset.raw=p.raw||'';
   const got=[p.date&&'tarih',p.store&&'market',p.total&&'toplam',p.items&&p.items.length&&p.items.length+' ürün'].filter(Boolean);
-  m.className='msg ok';m.textContent='Fişten okundu: '+(got.join(', ')||'az bilgi')+'. Fotoğraftan okuma hata yapabilir; tutarları kontrol edip kaydet.'}
+  const tp=(p.items||[]).reduce((s,i)=>s+i.p,0),tam=!p.tahmin&&p.items&&p.items.length&&Math.abs(tp-p.total)<.015;
+  m.className='msg ok';m.textContent='Fişten okundu: '+(got.join(', ')||'az bilgi')+'. '+(p.tahmin?'Toplam satırı okunamadı, tutar tahmindir; kontrol et.':tam?'Ürünlerin toplamı fişle aynı.':p.items&&p.items.length&&p.total?'Ürünlerin toplamı '+tl(tp)+', fiş '+tl(p.total)+'. Eksik ya da yanlış satır olabilir, kontrol et.':'Fotoğraftan okuma hata yapabilir; tutarları kontrol edip kaydet.')}
 function lastCat(n){n=normName(n);for(const r of [...recs].reverse())for(const i of r.items||[])if(normName(i.n)===n)return i.c;return''}
 const CATW=[['Süt-kahvaltılık','süt yoğurt peynir yumurta tereyağ kaymak zeytin reçel bal ayran kefir labne margarin'],['Fırın','ekmek simit poğaça lavaş pide bazlama'],
   ['Meyve-sebze','domates biber salatalık patates soğan sarımsak elma muz portakal mandalina limon havuç marul maydanoz üzüm armut çilek patlıcan kabak ıspanak'],
-  ['Et-tavuk-balık','tavuk kıyma et dana kuzu balık sucuk salam sosis pastırma hindi but kanat'],['İçecek','su soda kola çay kahve meyve suyu gazoz şalgam limonata'],
+  ['Et-tavuk-balık','tavuk kıyma et dana kuzu balık sucuk salam sosis pastırma hindi but kanat'],['İçecek','nektar su soda kola çay kahve meyve suyu gazoz şalgam limonata'],
   ['Atıştırmalık','çikolata cips bisküvi gofret kek kraker dondurma şeker lokum kuruyemiş fındık fıstık'],['Temizlik','deterjan çamaşır bulaşık yumuşatıcı çamaşır suyu temizleyici sıvı sabun yüzey'],
   ['Kişisel bakım','şampuan diş macun deodorant tıraş ped bebek bezi krem duş jeli losyon'],['Ev','peçete kağıt havlu tuvalet kağıdı poşet folyo streç pil ampul'],
   ['Gıda','makarna pirinç bulgur un şeker yağ salça mercimek nohut fasulye tuz baharat sos konserve']];
-function guessCat(n){n=normName(n);for(const [c,w] of CATW)if(w.split(' ').some(k=>k.length>2&&n.includes(k)))return c;return'Gıda'}
+// Fişler Türkçe harfsiz de yazar (SEFTALI, ODENECEK): karşılaştırma harf farkına bakmaz
+const duz=s=>String(s||'').toLocaleUpperCase('tr-TR').replace(/[İÎI]/g,'I').replace(/Ş/g,'S').replace(/Ğ/g,'G').replace(/[ÜÛ]/g,'U').replace(/Ö/g,'O').replace(/Ç/g,'C').replace(/Â/g,'A');
+function guessCat(n){const W=duz(n).split(/[^A-Z0-9]+/);let en=null;     // en baştaki, eşitse en uzun eşleşen kelime
+  for(const [c,w] of CATW)for(const k of duz(w).split(' '))if(k.length>2){const i=W.findIndex(x=>x.startsWith(k));if(i>=0&&(!en||i<en.i||i===en.i&&k.length>en.k))en={c,i,k:k.length}}
+  return en?en.c:'Gıda'}
 const STORES=['MİGROS','BİM','A101','ŞOK','CARREFOURSA','CARREFOUR','METRO','FİLE','HAKMAR','ONUR','MACROCENTER','TARIM KREDİ','BİZİM TOPTAN','GRATİS','WATSONS','ROSSMANN','KİPA','ÇAĞDAŞ','YUNUS'];
-function parseReceiptText(t){const L=t.split(/\n+/).map(x=>x.replace(/\s+/g,' ').trim()).filter(Boolean),r={items:[]};
-  const up=s=>s.toLocaleUpperCase('tr-TR'),AM=/(-?\d{1,3}(?:[.\s]\d{3})*,\s?\d{2}|-?\d+[.,]\d{2})(?!\d)/g;
-  const amts=s=>(s.match(AM)||[]).map(a=>num(a.replace(/\s/g,'')));
-  for(const l of L){const d=l.match(/(\d{2})[./-](\d{2})[./-](\d{4}|\d{2})\b/);if(d){const y=d[3].length===2?'20'+d[3]:d[3];if(+d[2]>=1&&+d[2]<=12){r.date=`${y}-${d[2]}-${d[1]}`;break}}}
-  const all=up(t);r.store=(STORES.find(s=>all.includes(s))||'');
+/* Yazı parçalarını [yazı, solX, solY, sağX, sağY, boy] fişin satırlarına ayırır. Kâğıt eğik ya da kıvrıksa
+   sağdaki fiyatlar kayar: önce kayma bulunur (eğim + aşağı indikçe değişen eğim), sonra aynı hizadakiler birleşir. */
+function satirla(P){P=P.map(p=>({t:String(p[0]).trim(),x0:+p[1],y0:+p[2],x1:+p[3],y1:+p[4],h:+p[5]||1})).filter(p=>p.t);if(!P.length)return'';
+  const ort=a=>{a=[...a].sort((x,y)=>x-y);return a[a.length>>1]},H=ort(P.map(p=>p.h)),yy=P.map(p=>(p.y0+p.y1)/2),a=Math.min(...yy),b=Math.max(...yy),v=y=>b>a?(y-a)/(b-a)*2-1:0;
+  const uzun=P.filter(p=>p.x1-p.x0>6*p.h),e0=uzun.length?ort(uzun.map(p=>(p.y1-p.y0)/(p.x1-p.x0))):0,C=[];
+  for(const p of P)for(const q of P)if(q.x0>p.x1-H*.3&&q!==p&&Math.abs(q.y0-p.y1)<H*8)C.push([q.x0-p.x1,q.y0-p.y1,v((q.y0+p.y1)/2)]);
+  let en=[-1,e0,0];
+  for(let i=-24;i<=24;i++)for(let k=-8;k<=8;k++){const s=e0+i*.004,d=k*.008;let n=0;for(const c of C){const r=(c[1]-c[0]*(s+d*c[2]))/(H*.35);if(r<3&&r>-3)n+=Math.exp(-r*r)}
+    n*=Math.exp(-(((s-e0)/.05)**2)-(d/.06)**2);if(n>en[0])en=[n,s,d]}
+  // Soldan sağa: her parça, satırın sonundaki parçadan beklenen yüksekliğe en yakın olana eklenir
+  const S=[];
+  for(const p of [...P].sort((x,y)=>x.x0-y.x0)){let iyi=null,uz=.75*H;
+    for(const r of S){const q=r[r.length-1];if(p.x0<q.x1-H*.6)continue;const m=(p.y0+q.y1)/2,f=Math.abs(p.y0-q.y1-(p.x0-q.x1)*(en[1]+en[2]*v(m)));if(f<uz){uz=f;iyi=r}}
+    iyi?iyi.push(p):S.push([p])}
+  const bas=r=>r[0].y0-r[0].x0*(en[1]+en[2]*v(r[0].y0));
+  return S.sort((x,y)=>bas(x)-bas(y)).map(r=>r.map(p=>p.t).join('  ')).join('\n')}
+function parseReceiptText(t){const L=t.split(/\n+/).map(x=>x.replace(/\s+/g,' ').replace(/(\d) ?, ?(\d{2})(?!\d)/g,'$1,$2').trim()).filter(Boolean),r={items:[]},U=L.map(duz);
+  const AM=/(-?\d{1,3}(?:[.\s]\d{3})*,\s?\d{2}|-?\d+[.,]\s?\d{2})(?![\d.,/])/g,harf=s=>/[A-ZÇĞİÖŞÜ]{2}/i.test(s);
+  const amts=s=>(String(s||'').replace(/\d{2}[./-]\d{2}[./-]\d{2,4}/g,' ').match(AM)||[]).map(a=>num(a.replace(/\s/g,'')));
+  // Satırın tutarı; satırda yoksa ve alttaki satır yalnız rakamsa oradaki
+  const tut=i=>{let a=amts(L[i]);if(!a.length&&L[i+1]&&!harf(L[i+1]))a=amts(L[i+1]);return a.length?Math.abs(a[a.length-1]):0},bul=(re,yok)=>{for(let i=0;i<L.length;i++)if(re.test(U[i])&&!(yok&&yok.test(U[i]))){const x=tut(i);if(x)return x}return 0};
+  for(const l of L){const d=l.match(/(\d{2})\s?[./-]\s?(\d{2})\s?[./-]\s?(\d{4}|\d{2})\b/);if(d){const y=d[3].length===2?'20'+d[3]:d[3];if(+d[2]>=1&&+d[2]<=12&&+d[1]>=1&&+d[1]<=31){r.date=`${y}-${d[2]}-${d[1]}`;break}}}
+  const all=duz(t);r.store=(STORES.find(s=>new RegExp('(^|[^A-Z0-9])'+duz(s)).test(all))||'');
   if(r.store)r.store=r.store.charAt(0)+r.store.slice(1).toLocaleLowerCase('tr-TR');
   if(!r.store){const f=L.find(l=>/[A-Za-zÇĞİÖŞÜçğıöşü]{3}/.test(l)&&!/\d{2}[./]\d{2}/.test(l));if(f)r.store=f.slice(0,40)}
-  let totIdx=-1;
-  for(let i=0;i<L.length;i++){const u=up(L[i]);
-    if(/TOPKDV|TOP\.?\s?KDV|KDV\s?TOPLAM|TOPLAM\s?KDV/.test(u)){const a=amts(L[i]).concat(amts(L[i+1]||''));if(a.length&&!r.vat)r.vat=Math.abs(a[0]);continue}
-    if(/(^|\s)(GENEL\s)?TOPLAM|^TOP\b|ÖDENECEK|TUTAR/.test(u)&&!/ARA\s?TOPLAM|KDV|PUAN|İNDİRİM/.test(u)){const a=amts(L[i]).concat(amts(L[i+1]||''));if(a.length&&!r.total){r.total=Math.abs(a[0]);totIdx=i}}}
-  const nm=t.match(/F[İIi1]Ş\s*NO\s*[:.]?\s*(\d{1,8})/i);if(nm)r.no=nm[1];
-  const end=totIdx<0?L.length:totIdx;let q=1;
-  for(let i=0;i<end;i++){const l=L[i],u=up(l);
-    const qm=l.match(/^(\d+(?:[.,]\d+)?)\s*(?:AD|ADET|KG|X|x)\b.*?[Xx*]\s*\d/);if(qm&&!/[A-Za-zÇĞİÖŞÜçğıöşü]{4}/.test(l.replace(/\b(AD|ADET|KG)\b/gi,''))){q=num(qm[1])||1;continue}
-    if(/TOPLAM|KDV|NAK[İI]T|KRED[İI]|KART|PARA ÜSTÜ|ARA TOP|TARİH|SAAT|FİŞ|VERGİ|V\.D|MERSİS|TEL|Z NO|EKÜ|PUAN|BANKA|ONAY/.test(u)){q=1;continue}
-    const a=l.match(/^(.*?[A-Za-zÇĞİÖŞÜçğıöşü]{2}.*?)\s+(?:%\s?\d{1,2}\s+)?\*?\s?(-?\d{1,3}(?:\.\d{3})*,\d{2})\s*$/);
-    if(a){let n=a[1].replace(/\s*%\s?\d{1,2}\s*$/,'').replace(/\*+$/,'').trim();const p=num(a[2]);
-      if(/İND[İI]R[İI]M|INDIRIM/.test(up(n))&&r.items.length){r.items[r.items.length-1].p=Math.max(0,r.items[r.items.length-1].p-Math.abs(p))}
-      else if(p>0&&n.length>1)r.items.push({n:n.slice(0,80),c:guessCat(n),q,p});q=1}}
-  if(!r.total){const a=L.flatMap(amts);if(a.length)r.total=Math.max(...a)}
+  const nm=duz(t).match(/(?:FI[S5]|FATURA|BELGE)\s*NO\s*[:.]?\s*([A-Z]{0,3}\d{1,16})/);if(nm)r.no=nm[1];
+  // Ürünler: ilk toplam satırına kadar
+  const SON=/TOPLAM|^TOP\b|TOPKDV|ODENECEK|^NAKIT|PARA ?USTU|KREDI KART|BANKA KART/,ATLA=/KDV|NAKIT|KREDI KART|KART NO|PARA ?USTU|TARIH|SAAT|\bFIS\b|FATURA|VERGI|V\.D|MERSIS|\bTEL\b|Z NO|EKU|PUAN|BANKA|ONAY|KASIYER/;
+  let q=1,ad='';
+  for(let i=0;i<L.length;i++){const l=L[i],u=U[i];if(SON.test(u)&&(r.items.length||/TOPLAM|ODENECEK|TOPKDV/.test(u)))break;
+    const qm=l.match(/^(\d+(?:[.,]\d+)?)\s*(?:ADET|AD|KG|X)\b.*?[Xx*]\s*\d/i);if(qm&&!/[A-Za-zÇĞİÖŞÜçğıöşü]{4}/.test(l.replace(/\b(AD|ADET|KG)\b/gi,''))){q=num(qm[1])||1;continue}
+    if(ATLA.test(u)){q=1;ad='';continue}
+    // Yıldız kimi zaman başka işaret okunur
+    const a=l.match(/^(.*?)\s*(?:[%&]\s?[\dOo]{1,2}\s*)?(?:^|[\s*+★•"'#xX])\s*(-?\d{1,3}(?:\.\d{3})*[.,]\s?\d{2})\s*(?:TL|₺)?\s*$/);
+    if(!a){ad=harf(l)?l:'';continue}
+    let n=a[1];if(!harf(n)){if(!ad)continue;n=ad}ad='';
+    n=n.replace(/[\s*+★•"'#]+$/,'').replace(/\s*[%&]\s?[\dOo]{1,2}\s*$/,'').trim();const p=num(a[2].replace(/\s/g,''));
+    if(/INDIRIM|ISKONTO/.test(duz(n))||p<0){if(r.items.length){const o=r.items[r.items.length-1];o.p=Math.max(0,+(o.p-Math.abs(p)).toFixed(2))}}
+    else if(p>0&&n.length>1)r.items.push({n:n.slice(0,80),c:guessCat(n),q,p});q=1}
+  // Toplam: fişteki sayılar birbirini doğrular; nakit verilen para toplam sayılmaz
+  const kr=x=>Math.round(x*100),oy=new Map(),ver=(x,w)=>{if(x>0)oy.set(kr(x),(oy.get(kr(x))||0)+w)};
+  const urun=r.items.reduce((s,i)=>s+i.p,0),mal=bul(/MAL.{0,3}HIZMET|MATRAH/),nakit=bul(/NAKIT/),ust=bul(/PARA ?USTU/);
+  let vat=bul(/TOP\.?\s?KDV|KDV\s?TOPLAM|TOPLAM\s?KDV/);
+  ver(bul(/ODENECEK/),4);ver(bul(/(^|\s)(GENEL\s)?TOPLAM|^TOP\b|TUTAR/,/ARA\s?TOP|KDV|PUAN|INDIRIM|MAL.{0,3}HIZMET|ODENECEK|MATRAH/),3);ver(bul(/ARA\s?TOP/),1.5);ver(urun,1.6);
+  if(nakit)ver(nakit-ust,ust?2:1);ver(bul(/KREDI KART|BANKA KART/),2);if(mal&&vat)ver(mal+vat,2);
+  const sec=[...oy].sort((x,y)=>y[1]-x[1])[0];
+  if(sec&&!(sec[1]===1.6&&sec[0]===kr(urun)))r.total=sec[0]/100;else{r.tahmin=true;const a=L.flatMap((l,i)=>/NAKIT|PARA ?USTU/.test(U[i])?[]:amts(l));if(a.length)r.total=Math.max(...a)}
+  if(mal&&r.total>mal&&r.total-mal<=r.total*.17)vat=kr(r.total-mal)/100;
+  if(vat&&r.total&&vat<=r.total*.17)r.vat=vat;
   return r}
 function parseQR(t){const r={};
   try{const j=JSON.parse(t);const k={};for(const key in j)k[key.toLowerCase().replace(/[\s_]/g,'')]=j[key];

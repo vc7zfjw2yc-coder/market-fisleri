@@ -7,12 +7,9 @@ enum FisOCR {
         guard let d = Data(base64Encoded: b64), let img = UIImage(data: d), let cg = img.cgImage else {
             bitti(cagri("ocrHata", "fotoğraf açılamadı")); return
         }
-        let istek = VNRecognizeTextRequest { req, hata in
-            if let hata = hata { DispatchQueue.main.async { bitti(cagri("ocrHata", hata.localizedDescription)) }; return }
-            let gozlem = (req.results as? [VNRecognizedTextObservation]) ?? []
-            let metin = satirla(gozlem)
-            DispatchQueue.main.async { bitti(cagri("ocrSonuc", metin)) }
-        }
+        let istek = VNRecognizeTextRequest()
+        let kare = VNDetectBarcodesRequest()       // e-fişin karekodunda toplam, KDV ve tarih hatasız yazar
+        kare.symbologies = [.qr]
         istek.recognitionLevel = .accurate
         istek.usesLanguageCorrection = true
         if let destek = try? istek.supportedRecognitionLanguages() {
@@ -20,7 +17,14 @@ enum FisOCR {
             if !iste.isEmpty { istek.recognitionLanguages = iste }
         }
         DispatchQueue.global(qos: .userInitiated).async {
-            do { try VNImageRequestHandler(cgImage: cg, options: [:]).perform([istek]) }
+            do {
+                let i = VNImageRequestHandler(cgImage: cg, options: [:])
+                try i.perform([istek])
+                try? i.perform([kare])
+                let qr = (kare.results as? [VNBarcodeObservation])?.compactMap { $0.payloadStringValue }.first ?? ""
+                let metin = parcalar((istek.results as? [VNRecognizedTextObservation]) ?? [], CGFloat(cg.width), CGFloat(cg.height), qr)
+                DispatchQueue.main.async { bitti(cagri("ocrSonuc", metin)) }
+            }
             catch { DispatchQueue.main.async { bitti(cagri("ocrHata", error.localizedDescription)) } }
         }
     }
@@ -41,24 +45,17 @@ enum FisOCR {
         }
     }
 
-    // Aynı hizadaki yazıları (ürün adı ve fiyatı) tek satırda birleştirir
-    private static func satirla(_ g: [VNRecognizedTextObservation]) -> String {
-        struct S { let yazi: String; let y: CGFloat; let h: CGFloat; let x: CGFloat }
-        let hepsi = g.compactMap { o -> S? in
+    // Yazıların yeri ve eğimi de sayfaya gider: buruşuk ya da eğik fişte ürün adıyla fiyatı orada eşlenir (index.html satirla)
+    private static func parcalar(_ g: [VNRecognizedTextObservation], _ en: CGFloat, _ boy: CGFloat, _ qr: String) -> String {
+        let l: [[Any]] = g.compactMap { o in
             guard let t = o.topCandidates(1).first?.string else { return nil }
-            let b = o.boundingBox
-            return S(yazi: t, y: 1 - b.midY, h: b.height, x: b.minX)
-        }.sorted { $0.y < $1.y }
-        var gruplar: [[S]] = []
-        for s in hepsi {
-            if var son = gruplar.last {
-                let gy = son.map { $0.y }.reduce(0, +) / CGFloat(son.count)
-                let gh = son.map { $0.h }.max() ?? s.h
-                if abs(s.y - gy) < 0.5 * max(s.h, gh) { son.append(s); gruplar[gruplar.count - 1] = son; continue }
-            }
-            gruplar.append([s])
+            let sol = CGPoint(x: (o.topLeft.x + o.bottomLeft.x) / 2 * en, y: (1 - (o.topLeft.y + o.bottomLeft.y) / 2) * boy)
+            let sag = CGPoint(x: (o.topRight.x + o.bottomRight.x) / 2 * en, y: (1 - (o.topRight.y + o.bottomRight.y) / 2) * boy)
+            let h = max(1, hypot((o.topLeft.x - o.bottomLeft.x) * en, (o.topLeft.y - o.bottomLeft.y) * boy))
+            return [t, Double(sol.x), Double(sol.y), Double(sag.x), Double(sag.y), Double(h)]
         }
-        return gruplar.map { $0.sorted { $0.x < $1.x }.map { $0.yazi }.joined(separator: "  ") }.joined(separator: "\n")
+        guard let v = try? JSONSerialization.data(withJSONObject: ["parca": l, "qr": qr] as [String: Any]) else { return "" }
+        return String(data: v, encoding: .utf8) ?? ""
     }
 
     private static func cagri(_ fn: String, _ metin: String) -> String {
