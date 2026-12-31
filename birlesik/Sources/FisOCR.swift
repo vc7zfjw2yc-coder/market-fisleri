@@ -39,8 +39,22 @@ enum FisOCR {
     static func kareOku(_ cg: CGImage) -> String {
         let k = VNDetectBarcodesRequest()
         k.symbologies = [.qr]
-        try? VNImageRequestHandler(cgImage: cg, options: [:]).perform([k])
-        return (k.results as? [VNBarcodeObservation])?.compactMap { $0.payloadStringValue }.first ?? ""
+        let bak = { (g: CGImage) -> String in
+            try? VNImageRequestHandler(cgImage: g, options: [:]).perform([k])
+            return (k.results as? [VNBarcodeObservation])?.compactMap { $0.payloadStringValue }.first ?? ""
+        }
+        let ilk = bak(cg)
+        if !ilk.isEmpty { return ilk }
+        // Karekod fotoğrafta küçük kaldıysa yarım yarım, büyütülerek aranır
+        let W = cg.width, H = cg.height, cx = CIContext()
+        for (x, y) in [(1, 2), (0, 2), (2, 2), (1, 1), (0, 1), (2, 1), (1, 0), (0, 0), (2, 0)] {
+            guard let p = cg.cropping(to: CGRect(x: x * W / 4, y: y * H / 4, width: W / 2, height: H / 2)) else { continue }
+            let c = CIImage(cgImage: p).applyingFilter("CILanczosScaleTransform", parameters: ["inputScale": 1.6, "inputAspectRatio": 1])
+            guard let g = cx.createCGImage(c, from: c.extent.integral) else { continue }
+            let m = bak(g)
+            if !m.isEmpty { return m }
+        }
+        return ""
     }
 
     // MARK: Yazı
@@ -71,7 +85,10 @@ enum FisOCR {
         let boy = orta(iyi.map { $0.boy }) * o
         let pay = boy * 2.5
         let x0 = max(0, iyi.map { min($0.sol.x, $0.sag.x) }.min()! * o - pay), x1 = min(W, iyi.map { max($0.sol.x, $0.sag.x) }.max()! * o + pay)
-        let y0 = max(0, iyi.map { min($0.sol.y, $0.sag.y) }.min()! * o - pay), y1 = min(H, iyi.map { max($0.sol.y, $0.sag.y) }.max()! * o + pay)
+        // Fişin başı ve sonu küçük resimde seçilememiş olabilir (tarih, fiş no): yukarı ve aşağı bolca pay bırakılır
+        let ilkY = iyi.map { min($0.sol.y, $0.sag.y) }.min()! * o, sonY = iyi.map { max($0.sol.y, $0.sag.y) }.max()! * o
+        let ek = max(boy * 8, (sonY - ilkY) * 0.25)
+        let y0 = max(0, ilkY - ek), y1 = min(H, sonY + ek)
         let en1 = x1 - x0, bin = max(boy * 5, en1 * 0.08)
         let n = min(8, max(1, Int(((y1 - y0) / max(en1 * 0.9, boy * 14)).rounded(.up))))
         let dilim = (y1 - y0) / CGFloat(n)

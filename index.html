@@ -327,9 +327,9 @@ async function ocrImage(img){const m=$('#qrMsg');if(ocrBusy)return;
   catch(e){say(e&&e.code==='rate_limited'?'Şu an çok istek var, biraz sonra tekrar dene.':'Fotoğraf okunamadı; bilgileri elle gir.','bad')}
   finally{ocrBusy=false}}
 let ocrKare='';
-window.ocrSonuc=t=>{ocrBusy=false;t=String(t||'');let kare=ocrKare;ocrKare='';
-  if(t[0]==='{')try{const o=JSON.parse(t);if(o.parca){kare=kare||o.qr||'';t=satirla(o.parca)}}catch(e){}
-  const p=parseReceiptText(t);
+window.ocrSonuc=t=>{ocrBusy=false;let P=null;t=String(t||'');let kare=ocrKare;ocrKare='';
+  if(t[0]==='{')try{const o=JSON.parse(t);if(o.parca){kare=kare||o.qr||'';P=o.parca}}catch(e){}
+  const p=P?fisOku(P):parseReceiptText(t);
   // Karekoddaki tutar ve tarih hatasızdır, yazıdan okunanın yerine geçer
   if(kare){const k=parseQR(kare);if(k.total&&(k.date||/^\s*\{/.test(kare))){p.total=k.total;p.tahmin=false;p.date=k.date||p.date;p.vat=k.vat||p.vat;p.no=k.no||p.no;p.vkn=k.vkn;p.raw=kare}}
   if(!p.total&&!p.date&&!p.items.length){const m=$('#qrMsg');m.className='msg bad';m.textContent='Fişteki yazı okunamadı. Fişi düz ve aydınlık bir yerde, tamamı görünecek şekilde çek.';return}
@@ -347,26 +347,26 @@ function applyOcr(p){const m=$('#qrMsg');
   m.className='msg ok';m.textContent='Fişten okundu: '+(got.join(', ')||'az bilgi')+'. '+(p.tahmin?'Toplam satırı okunamadı, tutar tahmindir; kontrol et.':p.bulunan?'“'+p.bulunan+'” fiyatı okunamadı, toplamdan hesaplandı; kontrol et.':tam?'Ürünlerin toplamı fişle aynı.':p.items&&p.items.length&&p.total?'Ürünlerin toplamı '+tl(tp)+', fiş '+tl(p.total)+'. Eksik ya da yanlış satır olabilir, kontrol et.':'Fotoğraftan okuma hata yapabilir; tutarları kontrol edip kaydet.')}
 function lastCat(n){n=normName(n);for(const r of [...recs].reverse())for(const i of r.items||[])if(normName(i.n)===n)return i.c;return''}
 const CATW=[['Süt-kahvaltılık','süt yoğurt peynir yumurta tereyağ kaymak zeytin reçel bal ayran kefir labne margarin'],['Fırın','ekmek simit poğaça lavaş pide bazlama'],
-  ['Meyve-sebze','domates biber salatalık patates soğan sarımsak elma muz portakal mandalina limon havuç marul maydanoz üzüm armut çilek patlıcan kabak ıspanak'],
-  ['Et-tavuk-balık','tavuk kıyma et dana kuzu balık sucuk salam sosis pastırma hindi but kanat'],['İçecek','nektar su soda kola çay kahve meyve suyu gazoz şalgam limonata'],
-  ['Atıştırmalık','çikolata cips bisküvi gofret kek kraker dondurma şeker lokum kuruyemiş fındık fıstık'],['Temizlik','deterjan çamaşır bulaşık yumuşatıcı çamaşır suyu temizleyici sıvı sabun yüzey'],
+  ['Meyve-sebze','domates biber salatalık patates soğan sarımsak elma muz portakal mandalina limon havuç marul maydanoz üzüm armut çilek patlıcan kabak ıspanak ayva mantar mandalina kivi nar kiraz karpuz kavun şeftali kayısı lahana'],
+  ['Et-tavuk-balık','tavuk kıyma et dana kuzu balık sucuk salam sosis pastırma hindi but kanat'],['İçecek','nektar su soda kola çay kahve meyve suyu gazoz şalgam limonata cola gazlı ayran'],
+  ['Atıştırmalık','çikol çikolata biscolata puding gof cips bisküvi gofret kek kraker dondurma şeker lokum kuruyemiş fındık fıstık'],['Temizlik','deterjan çamaşır bulaşık yumuşatıcı çamaşır suyu temizleyici sıvı sabun yüzey'],
   ['Kişisel bakım','şampuan diş macun deodorant tıraş ped bebek bezi krem duş jeli losyon'],['Ev','peçete kağıt havlu tuvalet kağıdı poşet folyo streç pil ampul'],
   ['Gıda','makarna pirinç bulgur un şeker yağ salça mercimek nohut fasulye tuz baharat sos konserve']];
 // Fişler Türkçe harfsiz de yazar (SEFTALI, ODENECEK): karşılaştırma harf farkına bakmaz
 const duz=s=>String(s||'').toLocaleUpperCase('tr-TR').replace(/[İÎI]/g,'I').replace(/Ş/g,'S').replace(/Ğ/g,'G').replace(/[ÜÛ]/g,'U').replace(/Ö/g,'O').replace(/Ç/g,'C').replace(/Â/g,'A');
-function guessCat(n){const W=duz(n).split(/[^A-Z0-9]+/);let en=null;     // en baştaki, eşitse en uzun eşleşen kelime
+function guessCat(n){const W=duz(n).split(/[^A-Z0-9]+/).filter(w=>!/^YAGLI|^YAGSIZ/.test(w));if(W.some(w=>/^CIPS/.test(w)))return'Atıştırmalık';let en=null;     // en baştaki, eşitse en uzun eşleşen kelime
   for(const [c,w] of CATW)for(const k of duz(w).split(' '))if(k.length>2){const i=W.findIndex(x=>x.startsWith(k));if(i>=0&&(!en||i<en.i||i===en.i&&k.length>en.k))en={c,i,k:k.length}}
   return en?en.c:'Gıda'}
 const STORES=['MİGROS','BİM','A101','ŞOK','CARREFOURSA','CARREFOUR','METRO','FİLE','HAKMAR','ONUR','MACROCENTER','TARIM KREDİ','BİZİM TOPTAN','GRATİS','WATSONS','ROSSMANN','KİPA','ÇAĞDAŞ','YUNUS'];
 /* Yazı parçalarını [yazı, solX, solY, sağX, sağY, boy] fişin satırlarına ayırır. Kâğıt eğik ya da kıvrıksa
    sağdaki fiyatlar kayar: önce kayma bulunur (eğim + aşağı indikçe değişen eğim), sonra aynı hizadakiler birleşir. */
-function satirla(P){P=P.map(p=>({t:String(p[0]).trim(),x0:+p[1],y0:+p[2],x1:+p[3],y1:+p[4],h:+p[5]||1})).filter(p=>p.t);if(!P.length)return'';
+function satirla(P,kay){P=P.map(p=>({t:String(p[0]).trim(),x0:+p[1],y0:+p[2],x1:+p[3],y1:+p[4],h:+p[5]||1})).filter(p=>p.t);if(!P.length)return'';
   const ort=a=>{a=[...a].sort((x,y)=>x-y);return a[a.length>>1]},H=ort(P.map(p=>p.h)),yy=P.map(p=>(p.y0+p.y1)/2),a=Math.min(...yy),b=Math.max(...yy),v=y=>b>a?(y-a)/(b-a)*2-1:0;
   const uzun=P.filter(p=>p.x1-p.x0>6*p.h),e0=uzun.length?ort(uzun.map(p=>(p.y1-p.y0)/(p.x1-p.x0))):0,C=[];
   for(const p of P)for(const q of P)if(q.x0>p.x1-H*.3&&q!==p&&Math.abs(q.y0-p.y1)<H*8)C.push([q.x0-p.x1,q.y0-p.y1,v((q.y0+p.y1)/2)]);
   let en=[-1,e0,0];
   for(let i=-24;i<=24;i++)for(let k=-8;k<=8;k++){const s=e0+i*.004,d=k*.008;let n=0;for(const c of C){const r=(c[1]-c[0]*(s+d*c[2]))/(H*.35);if(r<3&&r>-3)n+=Math.exp(-r*r)}
-    n*=Math.exp(-(((s-e0)/.05)**2)-(d/.06)**2);if(n>en[0])en=[n,s,d]}
+    n*=Math.exp(-(kay===undefined?((s-e0)/.05)**2:((s-e0-kay)/.007)**2)-(d/.06)**2);if(n>en[0])en=[n,s,d]}
   // Soldan sağa: her parça, satırın sonundaki parçadan beklenen yüksekliğe en yakın olana eklenir
   const S=[];
   for(const p of [...P].sort((x,y)=>x.x0-y.x0)){let iyi=null,uz=.75*H;
@@ -374,12 +374,20 @@ function satirla(P){P=P.map(p=>({t:String(p[0]).trim(),x0:+p[1],y0:+p[2],x1:+p[3
     iyi?iyi.push(p):S.push([p])}
   const bas=r=>r[0].y0-r[0].x0*(en[1]+en[2]*v(r[0].y0));
   return S.sort((x,y)=>bas(x)-bas(y)).map(r=>r.map(p=>p.t).join('  ')).join('\n')}
-function parseReceiptText(t){const L=t.split(/\n+/).map(x=>x.replace(/\s+/g,' ').replace(/(\d)[ )\]|]*, ?(\d{2})(?!\d)/g,'$1,$2').replace(/(,\d{2})\s?[-–.]+$/,'$1').trim()).filter(Boolean),r={items:[]},U=L.map(duz);
+/* Sık satırlı eğik fişte fiyatlar bir satır kaymış da eşleşebilir. Ürünlerin toplamı fişle tutmuyorsa başka kaymalar
+   denenir; en tutarlı okuma seçilir. */
+function fisOku(P){const puan=t=>{const p=parseReceiptText(t),u=p.items.reduce((a,i)=>a+i.p,0),L=t.split('\n'),tam=!p.tahmin&&!p.bulunan&&p.items.length>0&&Math.abs(u-p.total)<.015;
+    return{p,tam,n:(tam?1000:0)-L.filter(l=>/^\W*[\d., ]+$/.test(l)).length*2-p.items.filter(i=>!i.p||i.n==='Okunamayan ürün').length*3-(p.total?Math.min(40,Math.abs(u-p.total)/p.total*40):40)-(p.tahmin?20:0)}};
+  let en=puan(satirla(P));if(en.tam||P.length<8)return en.p;
+  for(let k=1;k<=8;k++)for(const y of[1,-1]){const a=puan(satirla(P,y*k*.008));if(a.n>en.n+.5)en=a;if(en.tam)return en.p}
+  return en.p}
+function parseReceiptText(t){// BİM gibi marketler 1,041.26 yazar: önce Türkçe yazıma çevrilir
+  const L=t.split(/\n+/).map(x=>x.replace(/\s+/g,' ').replace(/(^|[^\d.,])(\d{1,3}(?:\s?,\s?\d{3})+)\s?\.\s?(\d{2})(?!\d)/g,(_,a,b,c)=>a+b.replace(/\D/g,'')+','+c).replace(/(\d)[ )\]|]*, ?(\d{2})(?!\d)/g,'$1,$2').replace(/(,\d{2})\s?[-–.]+$/,'$1').trim()).filter(Boolean),r={items:[]},U=L.map(duz);
   const AM=/(-?\d{1,3}(?:[.\s]\d{3})*,\s?\d{2}|-?\d+[.,]\s?\d{2})(?![\d.,/])/g,harf=s=>/[A-ZÇĞİÖŞÜ]{2}/i.test(s);
   const amts=s=>(String(s||'').replace(/\d{2}[./-]\d{2}[./-]\d{2,4}/g,' ').match(AM)||[]).map(a=>num(a.replace(/\s/g,'')));
   // Satırın tutarı; satırda yoksa ve alttaki satır yalnız rakamsa oradaki
   const tut=i=>{let a=amts(L[i]);if(!a.length&&L[i+1]&&!harf(L[i+1]))a=amts(L[i+1]);return a.length?Math.abs(a[a.length-1]):0},bul=(re,yok)=>{for(let i=0;i<L.length;i++)if(re.test(U[i])&&!(yok&&yok.test(U[i]))){const x=tut(i);if(x)return x}return 0};
-  for(const l of L){const d=l.match(/(\d{2})\s?[./-]\s?(\d{2})\s?[./-]\s?(\d{4}|\d{2})\b/);if(d){const y=d[3].length===2?'20'+d[3]:d[3];if(+d[2]>=1&&+d[2]<=12&&+d[1]>=1&&+d[1]<=31){r.date=`${y}-${d[2]}-${d[1]}`;break}}}
+  for(const l of L){const d=l.match(/(\d{2})\s?[.,/-]\s?(\d{2})\s?[.,/-]\s?(20\d{2}|\d{2}(?!\d))/);if(d){const y=d[3].length===2?'20'+d[3]:d[3];if(+d[2]>=1&&+d[2]<=12&&+d[1]>=1&&+d[1]<=31){r.date=`${y}-${d[2]}-${d[1]}`;break}}}
   const all=duz(t);r.store=(STORES.find(s=>new RegExp('(^|[^A-Z0-9])'+duz(s)).test(all))||'');
   if(r.store)r.store=r.store.charAt(0)+r.store.slice(1).toLocaleLowerCase('tr-TR');
   if(!r.store){const f=L.find(l=>/[A-Za-zÇĞİÖŞÜçğıöşü]{3}/.test(l)&&!/\d{2}[./]\d{2}/.test(l));if(f)r.store=f.slice(0,40)}
@@ -400,19 +408,19 @@ function parseReceiptText(t){const L=t.split(/\n+/).map(x=>x.replace(/\s+/g,' ')
     else if(p>0&&n.length!==1)r.items.push({n,c:'',q,p});q=1}
   if(ad)bos(ad);
   // Adı ya da fiyatı okunamayan satır da kalır; tek fiyat eksikse aşağıda toplamdan bulunur
-  function ad_(x){return x.replace(/[\s*+★•"'#]+$/,'').replace(/\s*[%&]\s?[\dOo]{1,2}\s*$/,'').trim().slice(0,80)}
+  function ad_(x){return x.replace(/[\s*+★•"'#]+$/,'').replace(/\s*[%&]\s?[\dOoIl]{1,2}[\s.,–-]*$/,'').trim().slice(0,80)}
   function bos(x){if(r.items.length&&/[A-ZÇĞİÖŞÜ]{3}/i.test(x))r.items.push({n:ad_(x),c:'',q:1,p:0})}
   // Adıyla fiyatı ayrı satırlara düşmüş komşular birleşir
   for(let i=0;i<r.items.length;i++){const o=r.items[i];if(o.p)continue;const j=[i-1,i+1,i-2,i+2].find(k=>r.items[k]&&!r.items[k].n);if(j!==undefined){r.items[j].n=o.n;r.items.splice(i--,1)}}
   for(const o of r.items){if(!o.n)o.n='Okunamayan ürün';o.c=guessCat(o.n)}
   // Toplam: fişteki sayılar birbirini doğrular; nakit verilen para toplam sayılmaz
   const kr=x=>Math.round(x*100),oy=new Map(),ver=(x,w)=>{if(x>0)oy.set(kr(x),(oy.get(kr(x))||0)+w)};
-  const urun=r.items.reduce((s,i)=>s+i.p,0),mal=bul(/MAL.{0,3}HIZMET|MATRAH/),nakit=bul(/NAKIT/),ust=bul(/PARA ?USTU/);
+  const urun=r.items.reduce((s,i)=>s+i.p,0),mal=bul(/MAL.{0,3}HIZMET|MATRAH/,/KDV/),uA=r.items.length>2?2.6:1.6,nakit=bul(/NAKIT/),ust=bul(/PARA ?USTU/);
   let vat=bul(/TOP\.?\s?KDV|KDV\s?TOPLAM|TOPLAM\s?KDV/);
-  ver(bul(/ODENECEK/),4);ver(bul(/(^|\s)(GENEL\s)?TOPLAM|^TOP\b|TUTAR/,/ARA\s?TOP|KDV|\bPUAN|INDIRIM|MAL.{0,3}HIZMET|ODENECEK|MATRAH/),3);ver(bul(/ARA\s?TOP/),1.5);ver(urun,1.6);
+  ver(bul(/ODENECEK/),4);ver(bul(/(^|\s)(GENEL\s)?TOPLAM|^TOP\b|TUTAR/,/ARA\s?TOP|KDV|\bPUAN|INDIRIM|MAL.{0,3}HIZMET|ODENECEK|MATRAH/),3);ver(bul(/ARA\s?TOP/),1.5);ver(urun,uA);
   if(nakit)ver(nakit-ust,ust?2:1);ver(bul(/KREDI KART|BANKA KART/),2);if(mal&&vat)ver(mal+vat,2);
   const sec=[...oy].sort((x,y)=>y[1]-x[1])[0];
-  if(sec&&!(sec[1]===1.6&&sec[0]===kr(urun)))r.total=sec[0]/100;else{r.tahmin=true;const a=L.flatMap((l,i)=>/NAKIT|PARA ?USTU/.test(U[i])?[]:amts(l));if(a.length)r.total=Math.max(...a)}
+  if(sec&&!(sec[1]===uA&&sec[0]===kr(urun)))r.total=sec[0]/100;else{r.tahmin=true;const a=L.flatMap((l,i)=>/NAKIT|PARA ?USTU/.test(U[i])?[]:amts(l));if(a.length)r.total=Math.max(...a)}
   const eks=r.items.filter(i=>!i.p),fark=r.total?kr(r.total-urun)/100:0;
   if(eks.length&&fark<=0)r.items=r.items.filter(i=>i.p);
   else if(eks.length===1&&!r.tahmin&&urun){eks[0].p=fark;r.bulunan=eks[0].n}
