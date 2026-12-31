@@ -21,6 +21,9 @@ final class AracEs {
     private var karoMesgul = false
     private var aracGpsYok = false         // araç ekranının GPS'i yoksa konumu sık yolla
     private var acele = false              // araçta "Nereye?" sonucu bekleniyor
+    private var kacan = 0                  // bilinen adres üst üste kaç kez cevap vermedi
+    private var sonBulunan = Date.distantPast
+    private var sonTarama = Date.distantPast
     private var haritaIster = false        // araç harita istiyorsa daha sık konuş
     private lazy var karoOturum: URLSession = {
         let c = URLSessionConfiguration.default
@@ -121,7 +124,7 @@ final class AracEs {
         bitti = false
         acik = 0
         tekDeneme = kuyruk[0] == ud.string(forKey: "es_adres")
-        if tekDeneme { sonraki() } else { for _ in 0..<32 { sonraki() } }
+        if tekDeneme { sonraki() } else { sonTarama = sonDeneme; for _ in 0..<12 { sonraki() } }
     }
 
     private func sonraki() {
@@ -152,8 +155,17 @@ final class AracEs {
                 self.haritaIster = false
                 self.aracGpsYok = false
                 self.acele = false
+                self.kacan += 1
                 Pano.ortak.kapandi()
-                for _ in 0..<32 { self.sonraki() }
+                // Bütün ağı aramak kablosuz CarPlay'in sesini kesebilir: araç bir iki kez cevap vermediyse yalnız bekle
+                let ara = Date().timeIntervalSince(self.sonTarama)
+                if (self.sonBulunan.timeIntervalSinceNow > -1800 && self.kacan < 4) || ara < 120 {
+                    self.kuyruk = []
+                    if self.acik == 0 { self.mesgul = false }
+                } else {
+                    self.sonTarama = Date()
+                    for _ in 0..<12 { self.sonraki() }
+                }
             } else {
                 self.sonraki()
             }
@@ -196,6 +208,8 @@ final class AracEs {
         bitti = true
         kuyruk = []
         ud.set(adres, forKey: "es_adres")
+        kacan = 0
+        sonBulunan = Date()
         aracGpsYok = (o["gps"] as? Bool) == false
         acele = o["acele"] as? Bool == true
         if var p = o["depo"] as? [String: Any] {      // kalan yakıt; benzin yüzdesi yalnızca OBD bağlıyken gelir
