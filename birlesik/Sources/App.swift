@@ -330,6 +330,7 @@ class AnaViewController: UIViewController, WKUIDelegate, WKScriptMessageHandler 
             }
         }
         if let p = AracEs.ortak.depo { web.evaluateJavaScript("window.aracDepo&&window.aracDepo(\(p))", completionHandler: nil) }
+        if let l = AracEs.ortak.gecmis { web.evaluateJavaScript("window.aracGec&&window.aracGec(\(l))", completionHandler: nil) }
         let g = AracEs.ortak.gelen
         web.evaluateJavaScript("window.aracKm?window.aracKm(\(g ?? "null")):''") { r, _ in
             if g != nil, r as? String == "ok" { AracEs.ortak.islendi(g!) }

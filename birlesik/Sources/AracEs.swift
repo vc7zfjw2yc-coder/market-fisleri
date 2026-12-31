@@ -43,6 +43,8 @@ final class AracEs {
 
     /// Son bilinen depo durumu (JSON): {y: benzin %, dl, bl, lt, t}
     var depo: String? { ud.string(forKey: "es_depo") }
+    /// Araçta biten yolculuklar (JSON): [başlangıç, bitiş, metre, süre, trafikte (-1: ölçülmedi)], saniye
+    var gecmis: String? { ud.string(forKey: "es_gec") }
     /// Araçtan gelip sayfanın henüz işlemediği km (JSON)
     var gelen: String? { ud.string(forKey: "es_gelen") }
     func islendi(_ s: String) { if gelen == s { ud.removeObject(forKey: "es_gelen") } }
@@ -112,6 +114,7 @@ final class AracEs {
         if Trafik.ortak.acik { o["trafik"] = 1 }
         if let d = ud.string(forKey: "es_yerler")?.data(using: .utf8), let l = try? JSONSerialization.jsonObject(with: d) { o["yerler"] = l }
         o["yolIz"] = yolIzi()
+        o["gecIz"] = ud.string(forKey: "es_gec_iz") ?? ""
         if Pano.ortak.iste { o["pano"] = 1 }
         if let k = Pano.ortak.siradaki { o["kmd"] = k }
         guard let v = try? JSONSerialization.data(withJSONObject: o) else { return }
@@ -215,6 +218,10 @@ final class AracEs {
         if var p = o["depo"] as? [String: Any] {      // kalan yakıt; benzin yüzdesi yalnızca OBD bağlıyken gelir
             if p["y"] != nil { p["t"] = Int(Date().timeIntervalSince1970 * 1000) } else if let e = depo?.data(using: .utf8), let s = (try? JSONSerialization.jsonObject(with: e)) as? [String: Any] { p["y"] = s["y"]; p["t"] = s["t"] }
             if let v = try? JSONSerialization.data(withJSONObject: p), let t = String(data: v, encoding: .utf8) { ud.set(t, forKey: "es_depo") }
+        }
+        if let l = o["gec"] as? [[Any]], let iz = o["gecIz"] as? String, let v = try? JSONSerialization.data(withJSONObject: l), let t = String(data: v, encoding: .utf8) {
+            ud.set(t, forKey: "es_gec")
+            ud.set(iz, forKey: "es_gec_iz")
         }
         if let y = o["yol"] as? [String: Any] {
             YolBul.ortak.yap(y) { [weak self] s in
