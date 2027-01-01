@@ -63,11 +63,30 @@ p.y{color:var(--mut);margin:0 0 16px}
 #ts{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(76px + env(safe-area-inset-bottom));background:var(--ink);color:var(--bg);padding:11px 16px;border-radius:14px;z-index:9;display:none;gap:12px;align-items:center;font-size:15px;width:max-content;max-width:calc(100vw - 32px)}
 #ts button{background:none;min-height:32px;padding:2px 6px;text-decoration:underline;flex:none}
 footer{text-align:center;color:var(--mut);font-size:13px;padding-top:24px}
+/* Apple cam */
+.tabs svg{display:none}
+:root[data-cam]{--bg:light-dark(#eceffa,#0f1122);--card:var(--cg);--ink:light-dark(#14142b,#f4f3ff);--mut:light-dark(#55566f,#b4b5cd);--line:light-dark(rgba(30,25,80,.18),rgba(255,255,255,.2));--ana:#6d4aef;--link:light-dark(#6a45f0,#b9a6ff);--gec:light-dark(#c0342b,#ff9a8f);--iyi:light-dark(#0b7a4b,#5fe0a0);--soft:var(--cg2);--cg:light-dark(rgba(255,255,255,.6),rgba(255,255,255,.1));--cg2:light-dark(rgba(255,255,255,.72),rgba(255,255,255,.15));--ce:light-dark(rgba(255,255,255,.95),rgba(255,255,255,.24));--cs:0 8px 24px -10px light-dark(rgba(40,30,110,.28),rgba(0,0,0,.65)),inset 0 1px 0 light-dark(#fff,rgba(255,255,255,.28));--cn:light-dark(rgba(250,250,255,.84),rgba(30,32,54,.84));--mor:light-dark(#6a45f0,#b9a6ff);--md:linear-gradient(180deg,#8265ff,#6340ea)}
+:root[data-cam] body{background:none;padding-bottom:calc(170px + env(safe-area-inset-bottom))}:root[data-cam]{background:light-dark(#eceffa,#090b18)}
+:root[data-cam] body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(75% 42% at 0% 0%,light-dark(rgba(122,104,255,.42),rgba(104,72,255,.5)),transparent 72%),radial-gradient(70% 38% at 105% 20%,light-dark(rgba(56,176,255,.42),rgba(0,132,255,.36)),transparent 72%),radial-gradient(75% 40% at 100% 88%,light-dark(rgba(255,120,190,.34),rgba(214,50,150,.32)),transparent 72%),radial-gradient(75% 40% at -5% 75%,light-dark(rgba(70,214,180,.34),rgba(0,160,140,.28)),transparent 72%),light-dark(#eceffa,#090b18)}
+:root[data-cam] h1{font-size:31px;font-weight:800;letter-spacing:-.02em}
+:root[data-cam] button{border-radius:24px;min-height:48px;border:1px solid var(--ce);box-shadow:var(--cs);transition:transform .12s}:root[data-cam] button:active{transform:scale(.97);opacity:1}
+:root[data-cam] button.p,:root[data-cam] .cip button[aria-pressed=true]{background:var(--md)!important;border-color:rgba(255,255,255,.35);color:#fff}
+:root[data-cam] .k,:root[data-cam] .liste,:root[data-cam] .uyari{border-radius:24px;background:var(--cg);border:1px solid var(--ce);box-shadow:var(--cs)}:root[data-cam] .uyari{border-left:5px solid var(--gec)}
+:root[data-cam] .liste button{border:0;border-radius:0;box-shadow:none}:root[data-cam] .liste button+button{border-top:1px solid var(--line)}
+:root[data-cam] body>a[aria-label="Menü"]{position:absolute!important;left:auto!important;right:16px!important;top:calc(12px + env(safe-area-inset-top))!important;bottom:auto!important;width:44px!important;height:44px!important;color:var(--ink)!important;background:var(--cg2)!important;border:1px solid var(--ce);box-shadow:var(--cs)!important}
+:root[data-cam] .ek{bottom:calc(88px + env(safe-area-inset-bottom)*.6)}:root[data-cam] #ts{bottom:calc(150px + env(safe-area-inset-bottom)*.6);border-radius:22px;background:light-dark(#14142b,#f4f3ff);color:light-dark(#fff,#14142b)}:root[data-cam] #ts button{border:0;box-shadow:none}
+:root[data-cam] dialog{border-radius:30px 30px 0 0;background:light-dark(#f2f2ff,#1a1c31)}
+:root[data-cam] :is(label.a input,label.a textarea,textarea){border-radius:16px;background:light-dark(rgba(255,255,255,.75),rgba(0,0,0,.22))}
+:root[data-cam] .tabs{position:fixed;left:12px;right:12px;top:auto;bottom:calc(10px + env(safe-area-inset-bottom)*.6);z-index:8;max-width:340px;margin:0 auto;display:flex;gap:0;padding:5px;border-radius:33px;overflow:visible;background:var(--cn);border:1px solid var(--ce);box-shadow:0 14px 34px -12px rgba(10,8,50,.5),inset 0 1px 0 var(--ce);-webkit-backdrop-filter:blur(26px) saturate(1.8);backdrop-filter:blur(26px) saturate(1.8)}
+:root[data-cam] .tabs button{flex:1 1 0;min-width:0;min-height:54px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:0;border:0;border-radius:28px;background:none;box-shadow:none;color:var(--ink);font-size:11.5px;font-weight:600;line-height:1.1;white-space:nowrap}
+:root[data-cam] .tabs button svg{display:block;width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+:root[data-cam] .tabs button[aria-pressed=true]{background:light-dark(rgba(90,60,230,.13),rgba(255,255,255,.16));color:var(--mor);font-weight:700}
 </style>
+<script>try{if(localStorage.getItem("cam_menu")!=="0")document.documentElement.dataset.cam="1"}catch(e){document.documentElement.dataset.cam="1"}</script>
 </head>
 <body>
 <header><h1>İlaç Takip</h1>
-<div class="tabs"><button data-t="i" aria-pressed="true">İlaçlarım</button><button data-t="g" aria-pressed="false">Geçmiş</button></div></header>
+<div class="tabs"><button data-t="i" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><g transform="rotate(-45 12 12)"><rect x="3" y="7.5" width="18" height="9" rx="4.5"/><path d="M12 7.5v9"/></g></svg><span>İlaçlarım</span></button><button data-t="g" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3.5 2"/></svg><span>Geçmiş</span></button></div></header>
 <main id="m"></main>
 <footer>Yönetici: Ali Kıyak</footer>
 <button class="ek p" id="ek">+ İlaç ekle</button>

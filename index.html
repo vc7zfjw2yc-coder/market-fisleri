@@ -195,6 +195,33 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
 :root:not([data-eski]) .bars i{border-radius:6px}
 :root:not([data-eski]) .ur{border-bottom:1px solid var(--line)}
 :root:not([data-eski]) .gt{border-radius:14px}
+/* Apple cam: Kadran Atölyesi'nin buzlu cam düğmeleri, alttaki yüzen sekme çubuğu */
+:root[data-theme=cam]{color-scheme:light dark;--bg:light-dark(#eceffa,#090b18);--paper:light-dark(#fff,#1c1e33);--ink:light-dark(#14142b,#f4f3ff);--mute:light-dark(#55566f,#b4b5cd);--line:light-dark(rgba(30,25,80,.13),rgba(255,255,255,.14));--red:#6d4aef;--red2:light-dark(#c0342b,#ff9a8f);--mus:#f5a524;--ok:light-dark(#0b7a4b,#5fe0a0);--card:var(--cg);--cg:light-dark(rgba(255,255,255,.6),rgba(255,255,255,.1));--cg2:light-dark(rgba(255,255,255,.72),rgba(255,255,255,.15));--ce:light-dark(rgba(255,255,255,.95),rgba(255,255,255,.24));--cs:0 8px 24px -10px light-dark(rgba(40,30,110,.28),rgba(0,0,0,.65)),inset 0 1px 0 light-dark(#fff,rgba(255,255,255,.28));--cn:light-dark(rgba(250,250,255,.84),rgba(30,32,54,.84));--mor:light-dark(#6a45f0,#b9a6ff);--md:linear-gradient(180deg,#8265ff,#6340ea)}
+:root[data-theme=cam] body::before{background:radial-gradient(75% 42% at 0% 0%,light-dark(rgba(122,104,255,.42),rgba(104,72,255,.5)),transparent 72%),radial-gradient(70% 38% at 105% 20%,light-dark(rgba(56,176,255,.42),rgba(0,132,255,.36)),transparent 72%),radial-gradient(75% 40% at 100% 88%,light-dark(rgba(255,120,190,.34),rgba(214,50,150,.32)),transparent 72%),radial-gradient(75% 40% at -5% 75%,light-dark(rgba(70,214,180,.34),rgba(0,160,140,.28)),transparent 72%),light-dark(#eceffa,#090b18)!important}
+:root[data-theme=cam] .top{background:none;color:var(--ink);padding-bottom:0;border-radius:0;z-index:auto}
+:root[data-theme=cam] .top h1{font-size:31px;font-weight:800;letter-spacing:-.02em;opacity:1;padding-right:60px}
+:root[data-theme=cam] .ayt{margin:16px 0 0;padding:15px 18px;border-radius:24px;background:var(--cg);border:1px solid var(--ce);box-shadow:var(--cs)}
+:root[data-theme=cam] .ayt :is(span,small){opacity:1;color:var(--mute)}
+:root[data-theme=cam] main{padding-top:14px;padding-bottom:130px;position:static}
+:root[data-theme=cam] .paper{border-radius:24px;background:var(--cg);border:1px solid var(--ce);box-shadow:var(--cs)}
+:root[data-theme=cam] body>a[aria-label="Menü"]{position:absolute!important;left:auto!important;right:68px!important;top:calc(14px + env(safe-area-inset-top))!important;bottom:auto!important;width:44px!important;height:44px!important;color:var(--ink)!important;background:var(--cg2)!important;border:1px solid var(--ce);box-shadow:var(--cs)!important}
+:root[data-theme=cam] .top h1{padding-right:112px!important;font-size:28px!important}
+:root[data-theme=cam] #gBtn{background:var(--cg2)!important;border:1px solid var(--ce)!important;box-shadow:var(--cs)!important}
+:root[data-theme=cam] button:not(.sil,.gt){border-radius:24px;min-height:48px;background:var(--cg2);border:1px solid var(--ce);box-shadow:var(--cs);transition:transform .12s}
+:root[data-theme=cam] button:active{transform:scale(.97)}
+:root[data-theme=cam] button.pri{background:var(--md);border-color:rgba(255,255,255,.35);color:#fff}
+:root[data-theme=cam] :is(input,select,textarea){border-radius:16px;border-color:var(--line);background:light-dark(rgba(255,255,255,.6),rgba(0,0,0,.22))}
+:root[data-theme=cam] .scan{background:none;padding:2px 0}
+:root[data-theme=cam] .rc{border-radius:20px;background:var(--cg);border-color:var(--ce)}
+:root[data-theme=cam] :is(.koz,.kpi div){border-radius:18px;background:light-dark(rgba(106,69,240,.09),rgba(255,255,255,.08))}
+:root[data-theme=cam] .rc .dt{background:light-dark(rgba(106,69,240,.13),rgba(185,166,255,.2));color:var(--mor)}
+:root[data-theme=cam] .rc .ed{color:var(--mor)}
+:root[data-theme=cam] .tot{border-radius:20px;background:var(--md)}
+:root[data-theme=cam] #gv .in,:root[data-theme=cam] dialog{border-radius:28px;background:light-dark(rgba(248,248,255,.9),rgba(28,30,50,.92))}
+:root[data-theme=cam][data-theme=cam] .top .tabs{position:fixed;left:12px;right:12px;top:auto;bottom:calc(10px + env(safe-area-inset-bottom)*.6);z-index:8;max-width:620px;margin:0 auto;display:flex;gap:0;padding:5px;border-radius:33px;overflow:visible;background:var(--cn);border:1px solid var(--ce);box-shadow:0 14px 34px -12px rgba(10,8,50,.5),inset 0 1px 0 var(--ce);-webkit-backdrop-filter:blur(26px) saturate(1.8);backdrop-filter:blur(26px) saturate(1.8)}
+:root[data-theme=cam][data-theme=cam] .top .tabs button:not(.sil){flex:1 1 0;min-width:0;min-height:54px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:0;border:0;border-radius:28px;background:none;box-shadow:none;color:var(--ink);font-size:11.5px;font-weight:600;line-height:1.1;white-space:nowrap}
+:root[data-theme=cam][data-theme=cam] .top .tabs button:not(.sil) svg{display:block;width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+:root[data-theme=cam][data-theme=cam] .top .tabs button[aria-selected=true]:not(.sil){background:light-dark(rgba(90,60,230,.13),rgba(255,255,255,.16));color:var(--mor);font-weight:700}
 </style>
 <section id="fisler" hidden>
   <div class="paper">
@@ -317,7 +344,9 @@ const pTxt=p=>p==null?'—':(p>0?'▲ %':'▼ %')+Math.abs(p).toLocaleString('tr
 const pCls=p=>p==null?'':p>0?'up':'dn';
 /* Fişteki ürün satırına karışan barkod ve alttaki ürünün "1 AD x 26,25-B" satırı ada girmez */
 const KUYRUK=/\s+(\d+(?:[.,]\d+)?)\s*(?:ADET|AD|KG)\.?\s*[xX*×]\s*(\d[\d.,]*).*$/i;
-function adTemiz(x){const s=String(x||''),t=s.replace(/^\s*([\dOoBSIl]{8,14})\s+(?=\S)/,(a,b)=>b.replace(/\D/g,'').length>6?'':a).replace(KUYRUK,'').replace(/\s*[%&]\s?[\dOoIl]{1,2}[\s.,–-]*$/,'').trim();return/[A-ZÇĞİÖŞÜ]{2}/i.test(t)?t:s.trim()}
+function adTemiz(x){const s=String(x||''),t=s.replace(KUYRUK,'').replace(/^\s*([\dOoBSIl]{8,14})\s+(?=\S)/,(a,b)=>b.replace(/\D/g,'').length>6?'':a)
+  .replace(/(^|[\s.,:;*#-])\d{6,14}(?=$|[\s.,:;*#-])/g,'$1').replace(/(^|[\s.,:;*#-])\d{6,14}(?=$|[\s.,:;*#-])/g,'$1')      // barkod ve tartı kodu adın başında, ortasında ya da sonunda olabilir
+  .replace(/\s*[%&]\s?[\dOoIl]{1,2}[\s.,–-]*$/,'').replace(/^[\s.,:;*#'"-]+|[\s,:;*#'"-]+$/g,'').replace(/\s{2,}/g,' ').trim();return/[A-ZÇĞİÖŞÜ]{2}/i.test(t)?t:s.trim()}
 // Eski kayıtların adları da temizlenir; karışan satırdaki adet, ait olduğu alttaki ürüne yazılır
 function kayitTemiz(){let d=false;for(const r of recs)(r.items||[]).forEach((i,x,A)=>{const k=String(i.n||'').match(KUYRUK),y=A[x+1],t=adTemiz(i.n);if(i.q>=500){i.q=1;d=true}if(t===i.n)return;
   if(k&&y){const q=+k[1].replace(',','.'),u=num(k[2]);if(q>0&&q!==1&&(y.q||1)===1&&Math.abs(q*u-y.p)<.02)y.q=q}
@@ -684,8 +713,8 @@ $('#fDate').value=today();itemRow();itSum();render();
 
 
 // Görünüm (tema) seçici — Fatura Takip'teki gibi
-(function(){const TK='mf_theme',TM=[['taze','Ferah','linear-gradient(135deg,#0f7a55 50%,#eff4ee 50%)'],['auto','Fiş kağıdı','linear-gradient(135deg,#efebe4 50%,#16120f 50%)'],['light','Aydınlık','linear-gradient(135deg,#e0f2fe,#fde68a)'],['dark','Karanlık','linear-gradient(135deg,#16120f,#3a322b)'],['fire','Ateş','linear-gradient(0deg,#ffd54a,#f97316 30%,#dc2626 55%,#12070a 85%)'],['ocean','Okyanus','linear-gradient(180deg,#03121d,#0b4a66 70%,#22d3ee)'],['forest','Orman','linear-gradient(180deg,#06130c,#14532d 70%,#4ade80)'],['sunset','Gün batımı','linear-gradient(180deg,#1a0b2e,#7e22ce 40%,#fb7185 70%,#fbbf24)'],['aurora','Aurora','radial-gradient(60% 60% at 30% 30%,rgba(52,211,153,.8),transparent),radial-gradient(60% 60% at 75% 25%,rgba(167,139,250,.7),transparent),#050b1a'],['space','Uzay','radial-gradient(circle,#fff 1px,transparent 1.6px) 0 0/22px 22px,#120a2a'],['oled','OLED','#000'],['paper','Sade kağıt','#f4efe3'],['pastel','Pastel','linear-gradient(135deg,#fbcfe8,#bae6fd)']];
- let tm='taze';try{const t=localStorage.getItem(TK);if(TM.some(x=>x[0]===t))tm=t}catch(e){}
+(function(){const TK='mf_theme',TM=[['cam','Apple cam','linear-gradient(135deg,#8f7bff,#4fb4ff 55%,#ff8ac4)'],['taze','Ferah','linear-gradient(135deg,#0f7a55 50%,#eff4ee 50%)'],['auto','Fiş kağıdı','linear-gradient(135deg,#efebe4 50%,#16120f 50%)'],['light','Aydınlık','linear-gradient(135deg,#e0f2fe,#fde68a)'],['dark','Karanlık','linear-gradient(135deg,#16120f,#3a322b)'],['fire','Ateş','linear-gradient(0deg,#ffd54a,#f97316 30%,#dc2626 55%,#12070a 85%)'],['ocean','Okyanus','linear-gradient(180deg,#03121d,#0b4a66 70%,#22d3ee)'],['forest','Orman','linear-gradient(180deg,#06130c,#14532d 70%,#4ade80)'],['sunset','Gün batımı','linear-gradient(180deg,#1a0b2e,#7e22ce 40%,#fb7185 70%,#fbbf24)'],['aurora','Aurora','radial-gradient(60% 60% at 30% 30%,rgba(52,211,153,.8),transparent),radial-gradient(60% 60% at 75% 25%,rgba(167,139,250,.7),transparent),#050b1a'],['space','Uzay','radial-gradient(circle,#fff 1px,transparent 1.6px) 0 0/22px 22px,#120a2a'],['oled','OLED','#000'],['paper','Sade kağıt','#f4efe3'],['pastel','Pastel','linear-gradient(135deg,#fbcfe8,#bae6fd)']];
+ let tm='cam';try{if(!localStorage.getItem('mf_cam')){localStorage.setItem('mf_cam','1');localStorage.setItem(TK,'cam')}const t=localStorage.getItem(TK);if(TM.some(x=>x[0]===t))tm=t}catch(e){}
  const ap=()=>{const r=document.documentElement;r.toggleAttribute('data-eski',tm==='auto'||tm==='paper');tm==='auto'?r.removeAttribute('data-theme'):r.setAttribute('data-theme',tm)};ap();
  const g=document.createElement('div');g.id='gv';g.innerHTML='<div class="in"><div class="gvh"><h2>Görünüm</h2><button class="x" id="gvx">Kapat</button></div><div id="gbg"></div></div>';document.body.appendChild(g);
  const rd=()=>{$('#gbg').innerHTML=TM.map(t=>`<button class="gt${t[0]===tm?' on':''}" data-v="${t[0]}"><i style="background:${t[2]}"></i>${t[1]}</button>`).join('')};

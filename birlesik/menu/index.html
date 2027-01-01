@@ -19,7 +19,15 @@ p{margin:0 4px 22px;color:var(--mut)}
 .i{flex:none;width:64px;height:64px}
 footer{margin-top:auto;text-align:center;color:var(--mut);font-size:13px;padding-top:20px}
 @media (prefers-reduced-motion:reduce){.c{transition:none}}
+/* Apple cam */
+:root[data-cam]{--bg:light-dark(#eceffa,#090b18);--ink:light-dark(#14142b,#f4f3ff);--mut:light-dark(#55566f,#b4b5cd);--cg:light-dark(rgba(255,255,255,.6),rgba(255,255,255,.1));--cg2:light-dark(rgba(255,255,255,.72),rgba(255,255,255,.15));--ce:light-dark(rgba(255,255,255,.95),rgba(255,255,255,.24));--cs:0 8px 24px -10px light-dark(rgba(40,30,110,.28),rgba(0,0,0,.65)),inset 0 1px 0 light-dark(#fff,rgba(255,255,255,.28));--cn:light-dark(rgba(250,250,255,.84),rgba(30,32,54,.84));--mor:light-dark(#6a45f0,#b9a6ff);--md:linear-gradient(180deg,#8265ff,#6340ea);background:var(--bg)}
+:root[data-cam] body{background:none}:root[data-cam] body::before{content:"";position:fixed;inset:0;z-index:-1;background:radial-gradient(75% 42% at 0% 0%,light-dark(rgba(122,104,255,.42),rgba(104,72,255,.5)),transparent 72%),radial-gradient(70% 38% at 105% 20%,light-dark(rgba(56,176,255,.42),rgba(0,132,255,.36)),transparent 72%),radial-gradient(75% 40% at 100% 88%,light-dark(rgba(255,120,190,.34),rgba(214,50,150,.32)),transparent 72%),radial-gradient(75% 40% at -5% 75%,light-dark(rgba(70,214,180,.34),rgba(0,160,140,.28)),transparent 72%),light-dark(#eceffa,#090b18)}
+:root[data-cam] .c{min-height:104px;padding:16px;border-radius:26px;margin-bottom:12px;color:var(--ink);background:var(--cg);border:1px solid var(--ce);box-shadow:var(--cs)}:root[data-cam] .c span{color:var(--mut);opacity:1}:root[data-cam] .c b{font-size:21px}
+:root[data-cam] .i{padding:10px;border-radius:17px;box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 6px 14px -8px rgba(0,0,0,.6)}
+:root[data-cam] .v .i{background:linear-gradient(#22c3ab,#0b8f7c)}:root[data-cam] .f .i{background:linear-gradient(#ff6a5c,#d6382b)}:root[data-cam] .fa .i{background:linear-gradient(#ff9a45,#e8590c)}:root[data-cam] .il .i{background:linear-gradient(#5b8dff,#2459c4)}:root[data-cam] .pa .i{background:linear-gradient(#4a6c92,#22384f)}
+#cm{align-self:center;margin-top:14px;min-height:44px;padding:0 20px;border:1px solid rgba(127,127,127,.3);border-radius:22px;background:rgba(127,127,127,.14);color:inherit;font:600 15px -apple-system,system-ui,sans-serif}:root[data-cam] #cm{background:var(--cg2);border-color:var(--ce);box-shadow:var(--cs)}
 </style>
+<script>try{if(localStorage.getItem("cam_menu")!=="0")document.documentElement.dataset.cam="1"}catch(e){document.documentElement.dataset.cam="1"}</script>
 </head>
 <body>
 <h1>Araçlarım</h1>
@@ -45,8 +53,12 @@ footer{margin-top:auto;text-align:center;color:var(--mut);font-size:13px;padding
   <div><b>İlaç Takip</b><span>Günü gelince hatırlatır, içtiğin tarihleri kaydeder</span></div>
 </a>
 <div id="imza" style="display:none;margin:4px 4px 0;padding:12px 14px;border-radius:16px;font-size:15px;background:rgba(127,127,127,.14)"></div>
+<button id="cm"></button>
 <footer>Yönetici: Ali Kıyak</footer>
 <script>
+// Cam görünüm: menü ve İlaç buradan, öbürleri kendi görünüm düğmesinden değişir
+(function(){var r=document.documentElement,b=document.getElementById("cm"),y=function(){b.textContent=r.dataset.cam?"Görünüm: Apple cam":"Görünüm: Eski"};y();
+ b.onclick=function(){var a=!r.dataset.cam;if(a)r.dataset.cam="1";else delete r.dataset.cam;try{localStorage.setItem("cam_menu",a?"1":"0")}catch(e){}y()}})();
 window.imzaSonuc=function(ms){var e=document.getElementById("imza");if(!ms){e.style.display="none";return}
  var d=new Date(ms),g=Math.ceil((ms-Date.now())/864e5),A=["Oca","Şub","Mar","Nis","May","Haz","Tem","Ağu","Eyl","Eki","Kas","Ara"],
  s=d.getDate()+" "+A[d.getMonth()]+" "+String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0");
