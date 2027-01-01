@@ -218,6 +218,7 @@ class AppDelegate: UIResponder, UIApplicationDelegate, UNUserNotificationCenterD
                      didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
         UNUserNotificationCenter.current().delegate = self
         Ilac.kategoriKur()
+        _ = PcPano.ortak
         return true
     }
 
@@ -259,10 +260,10 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         w.rootViewController = AnaViewController()
         w.makeKeyAndVisible()
         window = w
-        for c in options.urlContexts { Yolculuk.ortak.url(c.url) }
+        for c in options.urlContexts { if !PcPano.ortak.url(c.url) { Yolculuk.ortak.url(c.url) } }
     }
     func scene(_ scene: UIScene, openURLContexts ctxs: Set<UIOpenURLContext>) {
-        for c in ctxs { Yolculuk.ortak.url(c.url) }
+        for c in ctxs { if !PcPano.ortak.url(c.url) { Yolculuk.ortak.url(c.url) } }
     }
 }
 
@@ -450,9 +451,10 @@ class AnaViewController: UIViewController, WKUIDelegate, WKScriptMessageHandler 
         if cmd == "park" { parkIste() }
         if cmd == "parkyeri", let la = (b["lat"] as? NSNumber)?.doubleValue, let lo = (b["lon"] as? NSNumber)?.doubleValue { ParkKopru.yaz(la, lo) }
         // muayene, sigorta, kasko: 1 Ocak 2020'den beri gün
-        if cmd == "aracgun", let g = b["g"] as? [NSNumber] { GunKopru.yaz(g.map { $0.intValue }) }
-        if cmd == "aracbakim" { BakimKopru.yaz((b["gun"] as? NSNumber)?.intValue ?? 0, (b["km"] as? NSNumber)?.intValue, (b["lt"] as? NSNumber)?.intValue, (b["yz"] as? NSNumber)?.intValue) }
-        if cmd == "aracyakit", let y = b["y"] as? [String: Any] { YakitKopru.yaz { (y[$0] as? NSNumber)?.intValue ?? 0 } }
+        if cmd == "aracgun", let g = b["g"] as? [NSNumber] { GunKopru.yaz(g.map { $0.intValue }); PcPano.ortak.gunler(g.map { $0.intValue }) }
+        if cmd == "aracbakim" { BakimKopru.yaz((b["gun"] as? NSNumber)?.intValue ?? 0, (b["km"] as? NSNumber)?.intValue, (b["lt"] as? NSNumber)?.intValue, (b["yz"] as? NSNumber)?.intValue)
+            PcPano.ortak.bakim((b["gun"] as? NSNumber)?.intValue ?? 0, (b["km"] as? NSNumber)?.intValue, (b["lt"] as? NSNumber)?.intValue, (b["yz"] as? NSNumber)?.intValue) }
+        if cmd == "aracyakit", let y = b["y"] as? [String: Any] { YakitKopru.yaz { (y[$0] as? NSNumber)?.intValue ?? 0 }; PcPano.ortak.yakit { (y[$0] as? NSNumber)?.intValue ?? 0 } }
         if cmd == "imza" {
             let ms = Imza.kur()
             web.evaluateJavaScript("window.imzaSonuc&&window.imzaSonuc(\(ms))", completionHandler: nil)
