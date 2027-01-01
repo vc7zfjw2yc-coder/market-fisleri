@@ -50,10 +50,10 @@ public static class Program
             }
             try { tek = new Mutex(true, Tek); } catch { }
         }
-        var app = new Application { ShutdownMode = ShutdownMode.OnMainWindowClose };
-        var w = new Pencere();
+        var app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
         var bekle = new Thread(() => { kapan.WaitOne(); app.Dispatcher.BeginInvoke(() => app.Shutdown()); }) { IsBackground = true }; bekle.Start();
-        app.Run(w);
+        Pano.Baslat();
+        app.Run();
         return 0;
     }
     const string Run = @"Software\Microsoft\Windows\CurrentVersion\Run";
@@ -64,16 +64,58 @@ public static class Program
     }
 }
 
-public sealed class Pencere : Window
+/// İki pano, tek ayar dosyası ve tek anahtar
+static class Pano
 {
-    readonly Ayar ayar = Ayar.Yukle();
+    public static readonly Ayar Ayar = Ayar.Yukle();
+    public static Anahtar Anahtar = null!;
+    static readonly Dictionary<bool, Pencere> acik = new();
+    public static void Baslat()
+    {
+        var k = AracPanosu.Anahtar.Coz(Ayar.Anahtar);
+        Anahtar = k ?? AracPanosu.Anahtar.Yeni();
+        if (k == null) { Ayar.Anahtar = Anahtar.Metin; Ayar.Son = null; Ayar.SaatSon = null; }
+        if (!Ayar.Kuruldu) { Ayar.Kuruldu = true; Program.Acilista = true; }
+        if (Ayar.AracGizli && Ayar.SaatGizli) Ayar.AracGizli = false;
+        Ayar.Kaydet();
+        Goster();
+    }
+    public static bool Gizli(bool saat) => saat ? Ayar.SaatGizli : Ayar.AracGizli;
+    public static void Cevir(bool saat)
+    {
+        if (saat) Ayar.SaatGizli = !Ayar.SaatGizli; else Ayar.AracGizli = !Ayar.AracGizli;
+        Ayar.Kaydet(); Goster();
+    }
+    static void Goster()
+    {
+        foreach (var saat in new[] { false, true })
+        {
+            if (!Gizli(saat) && !acik.ContainsKey(saat)) { Pencere w = saat ? new SaatPencere() : new AracPencere(); acik[saat] = w; w.Show(); }
+            else if (Gizli(saat) && acik.Remove(saat, out var e)) e.Close();
+        }
+    }
+    public static Pencere? Arac => acik.GetValueOrDefault(false);
+}
+
+/// Masaüstünde duran pano penceresi: yeri, katmanı, menüsü ve internet yolu
+public abstract class Pencere : Window
+{
+    protected readonly Ayar ayar = Pano.Ayar;
     readonly Border ic = new();
     readonly CancellationTokenSource iptal = new();
-    Anahtar anahtar;
-    CancellationTokenSource? hat;
     readonly bool[] bagli = new bool[Mqtt.Sunucular.Length];
-    ImageSource? araba;
-    bool karekod;
+    protected bool karekod;
+
+    protected abstract bool Saat { get; }
+    protected abstract bool Bos { get; }
+    protected abstract (double? X, double? Y) Yer { get; set; }
+    protected abstract double Boyut { get; set; }
+    protected abstract bool Ustte { get; set; }
+    protected abstract DateTime? SonAn { get; }
+    protected abstract FrameworkElement Kur(DateTime simdi);
+    protected abstract FrameworkElement KurKod(string durum);
+    protected abstract (bool Oldu, bool Yeni) Al(byte[] d);
+    protected abstract void Ekle(ContextMenu m);
 
     [DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
     [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetClassName(IntPtr h, StringBuilder s, int n);
@@ -81,21 +123,14 @@ public sealed class Pencere : Window
     [DllImport("user32.dll", EntryPoint = "GetWindowLongPtrW")] static extern IntPtr GetLong(IntPtr h, int i);
     [DllImport("user32.dll", EntryPoint = "SetWindowLongPtrW")] static extern IntPtr SetLong(IntPtr h, int i, IntPtr v);
 
-    public Pencere()
+    protected Pencere()
     {
-        Title = "Araç Panosu"; WindowStyle = WindowStyle.None; AllowsTransparency = true; Background = Brushes.Transparent; ResizeMode = ResizeMode.NoResize;
+        WindowStyle = WindowStyle.None; AllowsTransparency = true; Background = Brushes.Transparent; ResizeMode = ResizeMode.NoResize;
         ShowInTaskbar = false; ShowActivated = false; SizeToContent = SizeToContent.WidthAndHeight; WindowStartupLocation = WindowStartupLocation.Manual;
         UseLayoutRounding = true;
-        var k = Anahtar.Coz(ayar.Anahtar);
-        anahtar = k ?? Anahtar.Yeni();
-        if (k == null) { ayar.Anahtar = anahtar.Metin; ayar.Son = null; }
-        if (!ayar.Kuruldu) { ayar.Kuruldu = true; Program.Acilista = true; }
-        ayar.Kaydet();
-        karekod = ayar.Son == null;
-        ResimYukle();
+        karekod = Bos;
         ic.Margin = new Thickness(14); ic.Effect = new DropShadowEffect { BlurRadius = 18, ShadowDepth = 4, Opacity = 0.45, Direction = 270 };
         Content = ic;
-        Ciz();
         Loaded += (_, _) => Yerles();
         SourceInitialized += (_, _) =>
         {
@@ -103,57 +138,53 @@ public sealed class Pencere : Window
             SetLong(h, -20, GetLong(h, -20) | 0x80);   // Alt+Tab'da görünmez
             Katman();
         };
-        MouseLeftButtonDown += (_, e) => { if (e.ButtonState == MouseButtonState.Pressed) { DragMove(); ayar.X = Left; ayar.Y = Top; ayar.Kaydet(); } };
+        MouseLeftButtonDown += (_, e) => { if (e.ButtonState == MouseButtonState.Pressed) { DragMove(); Yer = (Left, Top); ayar.Kaydet(); } };
         ContextMenuOpening += (_, _) => ContextMenu = Menu_();
-        ContextMenu = Menu_();
+        ContextMenu = new ContextMenu();
         var dk = new DispatcherTimer { Interval = TimeSpan.FromMinutes(1) }; dk.Tick += (_, _) => Ciz(); dk.Start();
         var kat = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(400) }; kat.Tick += (_, _) => Katman(); kat.Start();
-        SystemEvents.DisplaySettingsChanged += (_, _) => Dispatcher.BeginInvoke(Yerles);
-        Closed += (_, _) => iptal.Cancel();
+        EventHandler ekran = (_, _) => Dispatcher.BeginInvoke(Yerles);
+        SystemEvents.DisplaySettingsChanged += ekran;
+        Closed += (_, _) => { iptal.Cancel(); dk.Stop(); kat.Stop(); SystemEvents.DisplaySettingsChanged -= ekran; };
+        Dispatcher.BeginInvoke(() => { Ciz(); Yerles(); });
         Baglan();
     }
-
     void Baglan()
     {
-        hat?.Cancel(); hat = CancellationTokenSource.CreateLinkedTokenSource(iptal.Token);
-        var a = anahtar; var c = hat.Token;
+        var a = Pano.Anahtar; var c = iptal.Token; var ek = Saat ? Anahtar.SaatEk : Anahtar.Ek;
         for (var i = 0; i < Mqtt.Sunucular.Length; i++)
         {
-            var n = i; bagli[n] = false;
-            var m = new Mqtt(Mqtt.Sunucular[n], a.Konu + Anahtar.Ek, d => Dispatcher.BeginInvoke(() => { if (a == anahtar) Geldi(a, d); }), v => Dispatcher.BeginInvoke(() => { if (a == anahtar && bagli[n] != v) { bagli[n] = v; if (karekod) Ciz(); } }));
+            var n = i;
+            var m = new Mqtt(Mqtt.Sunucular[n], a.Konu + ek, d => Dispatcher.BeginInvoke(() => { if (!c.IsCancellationRequested && a.Ac(d, ek) is byte[] v) Geldi(v); }), b => Dispatcher.BeginInvoke(() => { if (bagli[n] != b) { bagli[n] = b; if (karekod && !c.IsCancellationRequested) Ciz(); } }));
             _ = Task.Run(() => m.Calis(c));
         }
     }
-    void Geldi(Anahtar a, byte[] d)
+    void Geldi(byte[] v)
     {
-        var v = a.Ac(d); if (v == null) return;
-        var b = Bilgi.Oku(v); if (b == null || b.t <= 0) return;
-        // iki sunucudan da gelir: eski olan yenisinin üstüne yazmaz
-        if (ayar.Son is { } s && b.t < s.t) return;
-        var ayni = ayar.Son?.t == b.t && !karekod; ayar.Son = b; karekod = false;
-        if (!ayni) { ayar.Kaydet(); Ciz(); }
+        var (oldu, yeni) = Al(v);
+        if (!oldu) return;
+        var goster = yeni || karekod; karekod = false;
+        if (goster) { ayar.Kaydet(); Ciz(); }
     }
-
-    void ResimYukle()
+    protected void Ciz()
     {
-        try { if (File.Exists(Ayar.Resim)) { using var f = File.OpenRead(Ayar.Resim); araba = Kart.Resim(f, 620); return; } } catch { }
-        using var s = Application.GetResourceStream(new Uri("pack://application:,,,/araba.png")).Stream; araba = Kart.Resim(s);
-    }
-    void Ciz()
-    {
-        var k = karekod || ayar.Son == null
-            ? Kart.Karekod("araclarim://pc?k=" + anahtar.Metin, bagli.Any(x => x) ? "Telefon bekleniyor…" : "İnternete bağlanılıyor…")
-            : Kart.Ciz(ayar.Son, ayar, DateTime.Now, araba);
-        k.LayoutTransform = new ScaleTransform(ayar.Boyut, ayar.Boyut);
+        var k = karekod || Bos ? KurKod(bagli.Any(x => x) ? "Telefon bekleniyor…" : "İnternete bağlanılıyor…") : Kur(DateTime.Now);
+        k.LayoutTransform = new ScaleTransform(Boyut, Boyut);
         ic.Child = k;
-        ToolTip = !karekod && ayar.Son is { } s ? "Son bilgi: " + s.Zaman.ToString("d MMMM HH:mm", System.Globalization.CultureInfo.GetCultureInfo("tr-TR")) + "\nAyarlar için sağ tıkla" : null;
+        ToolTip = !karekod && SonAn is DateTime s ? "Son bilgi: " + s.ToString("d MMMM HH:mm", System.Globalization.CultureInfo.GetCultureInfo("tr-TR")) + "\nAyarlar için sağ tıkla" : null;
     }
-    /// İlk açılışta sağ üst köşe; ekran değişince pencere dışarıda kalmaz
+    /// İlk açılışta sağ üst köşe, saat panosu araç panosunun altına; ekran değişince pencere dışarıda kalmaz
     void Yerles()
     {
         UpdateLayout();
         var a = SystemParameters.WorkArea;
-        double x = ayar.X ?? a.Right - ActualWidth - 6, y = ayar.Y ?? a.Top + 6;
+        double x = a.Right - ActualWidth - 6, y = a.Top + 6;
+        if (Saat && Pano.Arac is { IsLoaded: true } r)
+        {
+            r.UpdateLayout(); x = r.Left + r.ActualWidth - ActualWidth; y = r.Top + r.ActualHeight - 12;
+            if (y + ActualHeight > a.Bottom) { y = r.Top; x = r.Left - ActualWidth + 12; if (x < a.Left) x = r.Left + r.ActualWidth - 12; }
+        }
+        x = Yer.X ?? x; y = Yer.Y ?? y;
         double sx = SystemParameters.VirtualScreenLeft, sy = SystemParameters.VirtualScreenTop;
         Left = Math.Clamp(x, sx, Math.Max(sx, sx + SystemParameters.VirtualScreenWidth - ActualWidth));
         Top = Math.Clamp(y, sy, Math.Max(sy, sy + SystemParameters.VirtualScreenHeight - ActualHeight));
@@ -165,7 +196,7 @@ public sealed class Pencere : Window
         var h = new WindowInteropHelper(this).Handle; if (h == IntPtr.Zero) return;
         var on = GetForegroundWindow(); if (on == h) return;
         var s = new StringBuilder(64); GetClassName(on, s, 64);
-        var k = ayar.Ustte || ayar.Son == null || s.ToString() is "WorkerW" or "Progman" ? 1 : 0;
+        var k = Ustte || Bos ? 1 : s.ToString() is "WorkerW" or "Progman" ? 1 : 0;
         if (k == katman) return;
         katman = k;
         const uint f = 0x1 | 0x2 | 0x10;
@@ -173,26 +204,58 @@ public sealed class Pencere : Window
         else { SetWindowPos(h, new IntPtr(-2), 0, 0, 0, 0, f); SetWindowPos(h, new IntPtr(1), 0, 0, 0, 0, f); }
     }
 
+    protected static MenuItem Ekle(ItemsControl ust, string ad, Action? is_, bool? tik = null) { var x = new MenuItem { Header = ad }; if (tik is bool t) x.IsChecked = t; if (is_ != null) x.Click += (_, _) => is_(); ust.Items.Add(x); return x; }
     ContextMenu Menu_()
     {
         var m = new ContextMenu();
-        MenuItem Ekle(ItemsControl ust, string ad, Action? is_, bool? tik = null) { var x = new MenuItem { Header = ad }; if (tik is bool t) x.IsChecked = t; if (is_ != null) x.Click += (_, _) => is_(); ust.Items.Add(x); return x; }
+        Ekle(m);
+        var b = Ekle(m, "Boyut", null);
+        foreach (var (ad, z) in new[] { ("Küçük", 0.7), ("Orta", 0.85), ("Büyük", 1.05), ("Çok büyük", 1.3) }) Ekle(b, ad, () => { Boyut = z; Degisti(); Yerles(); }, Math.Abs(Boyut - z) < 0.01);
+        m.Items.Add(new Separator());
+        foreach (var s in new[] { false, true }) Ekle(m, s ? "Saat panosu görünsün" : "Araç panosu görünsün", () => Pano.Cevir(s), !Pano.Gizli(s)).IsEnabled = Pano.Gizli(s) || !Pano.Gizli(!s);   // ikisi birden gizlenmez
+        Ekle(m, "Hep üstte dursun", () => { Ustte = !Ustte; katman = -1; ayar.Kaydet(); Katman(); }, Ustte);
+        Ekle(m, "Windows açılınca başlasın", () => Program.Acilista = !Program.Acilista, Program.Acilista);
+        Ekle(m, karekod && !Bos ? "Karekodu gizle" : "Karekodu göster", () => { karekod = Bos || !karekod; Ciz(); });
+        m.Items.Add(new Separator());
+        var y = Ekle(m, "Yönetici: Ali Kıyak", null); y.IsEnabled = false;
+        Ekle(m, "Kapat", () => Application.Current.Shutdown());
+        return m;
+    }
+    protected void Degisti() { ayar.Kaydet(); Ciz(); }
+}
+
+/// Araç panosu: bilgiler Araçlarım'dan
+public sealed class AracPencere : Pencere
+{
+    ImageSource? araba;
+    public AracPencere() { Title = "Araç Panosu"; ResimYukle(); }
+    protected override bool Saat => false;
+    protected override bool Bos => ayar.Son == null;
+    protected override (double? X, double? Y) Yer { get => (ayar.X, ayar.Y); set { ayar.X = value.X; ayar.Y = value.Y; } }
+    protected override double Boyut { get => ayar.Boyut; set => ayar.Boyut = value; }
+    protected override bool Ustte { get => ayar.Ustte; set => ayar.Ustte = value; }
+    protected override DateTime? SonAn => ayar.Son?.Zaman;
+    protected override FrameworkElement Kur(DateTime simdi) => Kart.Ciz(ayar.Son!, ayar, simdi, araba);
+    protected override FrameworkElement KurKod(string durum) => Kart.Karekod("araclarim://pc?k=" + Pano.Anahtar.Metin, durum, "Araç panosu");
+    protected override (bool, bool) Al(byte[] d)
+    {
+        var b = Bilgi.Oku(d); if (b == null || b.t <= 0) return (false, false);
+        // iki sunucudan da gelir: eski olan yenisinin üstüne yazmaz
+        if (ayar.Son is { } s && b.t < s.t) return (false, false);
+        var yeni = ayar.Son?.t != b.t; ayar.Son = b; return (true, yeni);
+    }
+    void ResimYukle()
+    {
+        try { if (File.Exists(Ayar.Resim)) { using var f = File.OpenRead(Ayar.Resim); araba = Kart.Resim(f, 620); return; } } catch { }
+        using var s = Application.GetResourceStream(new Uri("pack://application:,,,/araba.png")).Stream; araba = Kart.Resim(s);
+    }
+    protected override void Ekle(ContextMenu m)
+    {
         Ekle(m, "Plakayı yaz…", () => { if (Sor("Plaka", "Örnek: 06 ABC 123. Boş bırakırsan görünmez.", ayar.Plaka) is string s) { ayar.Plaka = s.Trim().ToUpper(System.Globalization.CultureInfo.GetCultureInfo("tr-TR")); Degisti(); } });
         Ekle(m, "Araba resmini değiştir…", ResimSec);
         if (File.Exists(Ayar.Resim)) Ekle(m, "İlk resme dön", () => { try { File.Delete(Ayar.Resim); } catch { } ResimYukle(); Degisti(); });
-        var b = Ekle(m, "Boyut", null);
-        foreach (var (ad, z) in new[] { ("Küçük", 0.7), ("Orta", 0.85), ("Büyük", 1.05), ("Çok büyük", 1.3) }) Ekle(b, ad, () => { ayar.Boyut = z; Degisti(); Yerles(); }, Math.Abs(ayar.Boyut - z) < 0.01);
         Ekle(m, "Bakım yerine kasko görünsün", () => { ayar.Kasko = !ayar.Kasko; Degisti(); }, ayar.Kasko);
-        m.Items.Add(new Separator());
-        Ekle(m, "Hep üstte dursun", () => { ayar.Ustte = !ayar.Ustte; katman = -1; ayar.Kaydet(); Katman(); }, ayar.Ustte);
-        Ekle(m, "Windows açılınca başlasın", () => Program.Acilista = !Program.Acilista, Program.Acilista);
-        Ekle(m, karekod && ayar.Son != null ? "Karekodu gizle" : "Karekodu göster", () => { karekod = ayar.Son == null || !karekod; Ciz(); });
-        m.Items.Add(new Separator());
-        var y = Ekle(m, "Yönetici: Ali Kıyak", null); y.IsEnabled = false;
-        Ekle(m, "Kapat", Close);
-        return m;
     }
-    void Degisti() { ayar.Kaydet(); Ciz(); }
     void ResimSec()
     {
         var d = new OpenFileDialog { Title = "Araba resmi", Filter = "Resimler|*.png;*.jpg;*.jpeg;*.bmp;*.webp" };
@@ -220,6 +283,27 @@ public sealed class Pencere : Window
     }
 }
 
+/// Saat panosu: bilgiler Kadran Atölyesi'nden
+public sealed class SaatPencere : Pencere
+{
+    public SaatPencere() => Title = "Saat Panosu";
+    protected override bool Saat => true;
+    protected override bool Bos => ayar.SaatSon == null;
+    protected override (double? X, double? Y) Yer { get => (ayar.SaatX, ayar.SaatY); set { ayar.SaatX = value.X; ayar.SaatY = value.Y; } }
+    protected override double Boyut { get => ayar.SaatBoyut; set => ayar.SaatBoyut = value; }
+    protected override bool Ustte { get => ayar.SaatUstte; set => ayar.SaatUstte = value; }
+    protected override DateTime? SonAn => ayar.SaatSon?.Zaman;
+    protected override FrameworkElement Kur(DateTime simdi) => Kart.Saat(ayar.SaatSon!, ayar.SaatKucuk, simdi);
+    protected override FrameworkElement KurKod(string durum) => Kart.Karekod("kadranatolyesi://pc?k=" + Pano.Anahtar.Metin, durum, "Saat panosu", "Kadran Atölyesi");
+    protected override (bool, bool) Al(byte[] d)
+    {
+        var b = SaatBilgi.Oku(d); if (b == null || b.t <= 0) return (false, false);
+        if (ayar.SaatSon is { } s && b.t < s.t) return (false, false);
+        var yeni = ayar.SaatSon?.t != b.t; ayar.SaatSon = b; return (true, yeni);
+    }
+    protected override void Ekle(ContextMenu m) => Ekle(m, "Kısa görünüm", () => { ayar.SaatKucuk = !ayar.SaatKucuk; Degisti(); }, ayar.SaatKucuk);
+}
+
 /// Derlemede çalışır: görünüşleri resme çizer, şifreyi ve internet yolunu dener
 static class Sinama
 {
@@ -240,6 +324,17 @@ static class Sinama
             Kart.Kaydet(Kart.Ciz(new Bilgi { t = ms }, new Ayar(), n, araba), Path.Combine(klasor, "3.png"));
             var a = Anahtar.Yeni();
             Kart.Kaydet(Kart.Karekod("araclarim://pc?k=" + a.Metin, "Telefon bekleniyor…"), Path.Combine(klasor, "4.png"));
+            var yuz = new DrawingVisual(); using (var dc = yuz.RenderOpen()) { dc.DrawRectangle(new LinearGradientBrush(Colors.Teal, Colors.Navy, 90), null, new Rect(0, 0, 205, 251)); dc.DrawText(new FormattedText("10:09", System.Globalization.CultureInfo.InvariantCulture, FlowDirection.LeftToRight, new Typeface("Segoe UI"), 48, Brushes.White, 1), new Point(42, 30)); }
+            var rb = new RenderTargetBitmap(205, 251, 96, 96, PixelFormats.Pbgra32); rb.Render(yuz); var je = new JpegBitmapEncoder(); je.Frames.Add(BitmapFrame.Create(rb)); var jm = new MemoryStream(); je.Save(jm);
+            var sn = new DateTime(2027, 1, 1, 23, 45, 0); long M(DateTime d) => new DateTimeOffset(d).ToUnixTimeMilliseconds();
+            var sb = new SaatBilgi { t = M(sn.AddMinutes(-15)), gun = M(sn.Date), pil = 84, pilAn = M(sn.AddMinutes(-15)), biter = M(sn.AddHours(50)), adim = 6240, nabiz = 72, uyku = 432, kadran = "Kaplumbağa", resim = Convert.ToBase64String(jm.ToArray()), alarm = { new() { m = 470, n = "İşe kalk" }, new() { m = 1380 } }, ilac = { M(sn.Date.AddHours(9)), M(sn.Date.AddHours(33)) } };
+            Kart.Kaydet(Kart.Saat(sb, false, sn), Path.Combine(klasor, "5.png")); Kart.Kaydet(Kart.Saat(sb, true, sn), Path.Combine(klasor, "6.png"));
+            var sc = new SaatBilgi { t = M(sn.AddHours(-20)), gun = M(sn.Date.AddDays(-1)), pil = 9, pilAn = M(sn.AddHours(-20)), biter = M(sn.AddHours(2)), adim = 12345, nabiz = 72, uyku = 432, kadran = "Hareketli Fiorino dünya turu uzun ad", alarm = { new() { m = 1430, n = "Çok uzun bir alarm adı burada" } }, ilac = { M(sn.Date.AddDays(4).AddHours(9)) } };
+            Kart.Kaydet(Kart.Saat(sc, false, sn), Path.Combine(klasor, "7.png"));
+            Kart.Kaydet(Kart.Saat(new SaatBilgi { t = M(sn), gun = M(sn.Date) }, false, sn), Path.Combine(klasor, "8.png"));
+            Sart("saat yazıları", sb.Kalan(sn) == "2 gün" && sb.Siradaki(sn)[0] == ("z", "İşe kalk", "Yarın 07:50") && sb.Siradaki(sn)[1] == ("h", "İlaç", "Yarın 09:00") && sc.Noktalar(sn)[0].Yazi == "—" && new SaatBilgi { sarj = true, pilAn = M(sn) }.Kalan(sn) == "Şarjda");
+            var sj = SaatBilgi.Oku(Encoding.UTF8.GetBytes("{\"t\":5,\"gun\":1,\"pil\":84,\"sarj\":false,\"alarm\":[{\"m\":470,\"n\":\"Kalk\"}],\"ilac\":[9],\"adim\":3}"));
+            Sart("saat json", sj is { pil: 84, adim: 3 } && sj.alarm[0].n == "Kalk" && sj.ilac[0] == 9);
             Sart("ay başı", b.BuAy(new DateTime(2027, 2, 1)).km == 0 && b.BuAy(n).km == 180);
             // telefondaki CryptoKit ile aynı düzen: sabit örnek (Python cryptography ile üretildi)
             var sabit = new Anahtar(Enumerable.Range(0, 32).Select(i => (byte)i).ToArray());

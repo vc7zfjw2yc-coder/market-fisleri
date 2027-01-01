@@ -72,7 +72,7 @@ public sealed class Anahtar
     public readonly byte[] Ham;
     public readonly string Konu;
     readonly byte[] sifre;
-    public const string Ek = "/w";
+    public const string Ek = "/w", SaatEk = "/s";
     public Anahtar(byte[] h)
     {
         Ham = h;
@@ -87,23 +87,23 @@ public sealed class Anahtar
         try { var t = s.Replace('-', '+').Replace('_', '/'); while (t.Length % 4 != 0) t += "="; var d = Convert.FromBase64String(t); return d.Length == 32 ? new(d) : null; } catch { return null; }
     }
     /// 12 bayt sayı + şifreli metin + 16 bayt etiket
-    public byte[]? Ac(byte[] d)
+    public byte[]? Ac(byte[] d, string ek = Ek)
     {
         if (d.Length < 29) return null;
         try
         {
             var o = new byte[d.Length - 28];
             using var a = new AesGcm(sifre, 16);
-            a.Decrypt(d.AsSpan(0, 12), d.AsSpan(12, o.Length), d.AsSpan(12 + o.Length, 16), o, Encoding.UTF8.GetBytes(Ek));
+            a.Decrypt(d.AsSpan(0, 12), d.AsSpan(12, o.Length), d.AsSpan(12 + o.Length, 16), o, Encoding.UTF8.GetBytes(ek));
             return o;
         }
         catch (CryptographicException) { return null; }
     }
-    public byte[] Kapat(byte[] d)
+    public byte[] Kapat(byte[] d, string ek = Ek)
     {
         var n = RandomNumberGenerator.GetBytes(12); var c = new byte[d.Length]; var t = new byte[16];
         using var a = new AesGcm(sifre, 16);
-        a.Encrypt(n, d, c, t, Encoding.UTF8.GetBytes(Ek));
+        a.Encrypt(n, d, c, t, Encoding.UTF8.GetBytes(ek));
         return n.Concat(c).Concat(t).ToArray();
     }
 }
@@ -119,6 +119,14 @@ public sealed class Ayar
     public bool Kasko { get; set; }
     public bool Kuruldu { get; set; }
     public Bilgi? Son { get; set; }
+    public bool AracGizli { get; set; }
+    public bool SaatGizli { get; set; }
+    public bool SaatKucuk { get; set; }
+    public bool SaatUstte { get; set; }
+    public double? SaatX { get; set; }
+    public double? SaatY { get; set; }
+    public double SaatBoyut { get; set; } = 0.85;
+    public SaatBilgi? SaatSon { get; set; }
 
     public static readonly string Klasor = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "AracPanosu");
     static string Dosya => Path.Combine(Klasor, "ayar.json");
