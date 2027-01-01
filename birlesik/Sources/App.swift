@@ -268,6 +268,7 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
 
 class AnaViewController: UIViewController, WKUIDelegate, WKScriptMessageHandler {
     private var web: WKWebView!
+    private var cubuk: CamCubuk?
 
     override func loadView() {
         let cfg = WKWebViewConfiguration()
@@ -284,6 +285,7 @@ class AnaViewController: UIViewController, WKUIDelegate, WKScriptMessageHandler 
         document.body.appendChild(b);})();
         """
         cfg.userContentController.addUserScript(WKUserScript(source: menuJS, injectionTime: .atDocumentEnd, forMainFrameOnly: true))
+        CamCubuk.hazirla(cfg)
         web = WKWebView(frame: .zero, configuration: cfg)
         web.allowsBackForwardNavigationGestures = true
         web.uiDelegate = self
@@ -291,6 +293,7 @@ class AnaViewController: UIViewController, WKUIDelegate, WKScriptMessageHandler 
         web.backgroundColor = .systemBackground
         web.scrollView.contentInsetAdjustmentBehavior = .never
         view = web
+        if #available(iOS 26.0, *) { cubuk = CamCubuk(web) }
     }
 
     /// "Araca hedef gönder": telefonun yakınındaki yerler önce
@@ -435,6 +438,7 @@ class AnaViewController: UIViewController, WKUIDelegate, WKScriptMessageHandler 
         if cmd == "alarms", let s = b["data"] as? String { Alarm.kur(s) }
         if cmd == "test" { Alarm.deneme() }
         if cmd == "hatirlat", let s = b["data"] as? String { Alarm.hatirlat(s) }
+        if cmd == "sekme", let s = b["data"] as? String { cubuk?.al(s) }
         if cmd == "pdfpick" { pdfSec() }
         if cmd == "ilacAl" { ilacGonder() }
         if cmd == "ilac", let s = b["data"] as? String {

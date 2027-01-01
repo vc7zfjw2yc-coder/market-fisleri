@@ -20,14 +20,31 @@ p{margin:0 4px 22px;color:var(--mut)}
 footer{margin-top:auto;text-align:center;color:var(--mut);font-size:13px;padding-top:20px}
 @media (prefers-reduced-motion:reduce){.c{transition:none}}
 /* Apple cam */
-:root[data-cam]{--bg:light-dark(#eceffa,#090b18);--ink:light-dark(#14142b,#f4f3ff);--mut:light-dark(#55566f,#b4b5cd);--cg:light-dark(rgba(255,255,255,.6),rgba(255,255,255,.1));--cg2:light-dark(rgba(255,255,255,.72),rgba(255,255,255,.15));--ce:light-dark(rgba(255,255,255,.95),rgba(255,255,255,.24));--cs:0 8px 24px -10px light-dark(rgba(40,30,110,.28),rgba(0,0,0,.65)),inset 0 1px 0 light-dark(#fff,rgba(255,255,255,.28));--cn:light-dark(rgba(250,250,255,.84),rgba(30,32,54,.84));--mor:light-dark(#6a45f0,#b9a6ff);--md:linear-gradient(180deg,#8265ff,#6340ea);background:var(--bg)}
-:root[data-cam] body{background:none}:root[data-cam] body::before{content:"";position:fixed;inset:0;z-index:-1;background:radial-gradient(75% 42% at 0% 0%,light-dark(rgba(122,104,255,.42),rgba(104,72,255,.5)),transparent 72%),radial-gradient(70% 38% at 105% 20%,light-dark(rgba(56,176,255,.42),rgba(0,132,255,.36)),transparent 72%),radial-gradient(75% 40% at 100% 88%,light-dark(rgba(255,120,190,.34),rgba(214,50,150,.32)),transparent 72%),radial-gradient(75% 40% at -5% 75%,light-dark(rgba(70,214,180,.34),rgba(0,160,140,.28)),transparent 72%),light-dark(#eceffa,#090b18)}
+:root[data-cam]{--bg:light-dark(#eceffa,#090b18);--ink:light-dark(#14142b,#f4f3ff);--mut:light-dark(#55566f,#b4b5cd);--cg:light-dark(rgba(255,255,255,.6),rgba(255,255,255,.1));--cg2:light-dark(rgba(255,255,255,.72),rgba(255,255,255,.15));--ce:light-dark(rgba(255,255,255,.95),rgba(255,255,255,.24));--cs:0 8px 24px -10px light-dark(rgba(40,30,110,.28),rgba(0,0,0,.65)),inset 0 1px 0 light-dark(#fff,rgba(255,255,255,.28));--cn:light-dark(rgba(250,250,255,.84),rgba(30,32,54,.84));--mor:light-dark(var(--rk,#6a45f0),var(--ra,#b9a6ff));--md:linear-gradient(180deg,color-mix(in srgb,var(--r,#6d4aef) 86%,#fff),var(--r,#6d4aef));background:var(--bg)}
+:root[data-cam] body{background:none}:root[data-cam] body::before{content:"";position:fixed;inset:0;z-index:-1;background:radial-gradient(75% 42% at 0% 0%,light-dark(color-mix(in srgb,var(--r,#6d4aef) 40%,transparent),color-mix(in srgb,var(--r,#6d4aef) 52%,transparent)),transparent 72%),radial-gradient(70% 38% at 105% 20%,light-dark(rgba(56,176,255,.42),rgba(0,132,255,.36)),transparent 72%),radial-gradient(75% 40% at 100% 88%,light-dark(rgba(255,120,190,.34),rgba(214,50,150,.32)),transparent 72%),radial-gradient(75% 40% at -5% 75%,light-dark(rgba(70,214,180,.34),rgba(0,160,140,.28)),transparent 72%),light-dark(#eceffa,#090b18)}
 :root[data-cam] .c{min-height:104px;padding:16px;border-radius:26px;margin-bottom:12px;color:var(--ink);background:var(--cg);border:1px solid var(--ce);box-shadow:var(--cs)}:root[data-cam] .c span{color:var(--mut);opacity:1}:root[data-cam] .c b{font-size:21px}
 :root[data-cam] .i{padding:10px;border-radius:17px;box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 6px 14px -8px rgba(0,0,0,.6)}
 :root[data-cam] .v .i{background:linear-gradient(#22c3ab,#0b8f7c)}:root[data-cam] .f .i{background:linear-gradient(#ff6a5c,#d6382b)}:root[data-cam] .fa .i{background:linear-gradient(#ff9a45,#e8590c)}:root[data-cam] .il .i{background:linear-gradient(#5b8dff,#2459c4)}:root[data-cam] .pa .i{background:linear-gradient(#4a6c92,#22384f)}
 #cm{align-self:center;margin-top:14px;min-height:44px;padding:0 20px;border:1px solid rgba(127,127,127,.3);border-radius:22px;background:rgba(127,127,127,.14);color:inherit;font:600 15px -apple-system,system-ui,sans-serif}:root[data-cam] #cm{background:var(--cg2);border-color:var(--ce);box-shadow:var(--cs)}
+[data-camrenk]{display:none}:root[data-cam] [data-camrenk]{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:14px 0 4px;font-size:15px}:root[data-cam] [data-camrenk] span{flex:1 0 100%;font-weight:600}
+:root[data-cam] [data-camrenk] button{width:38px!important;height:38px!important;min-height:0!important;min-width:0!important;flex:none;padding:0!important;border:3px solid var(--cn)!important;border-radius:50%!important;box-shadow:0 0 0 1px light-dark(rgba(30,25,80,.2),rgba(255,255,255,.3))!important}:root[data-cam] [data-camrenk] button[aria-pressed=true]{box-shadow:0 0 0 3px var(--mor)!important;outline:0!important}
+:root[data-cam] [data-camrenk] label{display:block;width:38px;height:38px;margin:0;border-radius:50%;overflow:hidden;position:relative;background:conic-gradient(#f43f5e,#f59e0b,#84cc16,#06b6d4,#6366f1,#d946ef,#f43f5e)}:root[data-cam] [data-camrenk] label.oz{box-shadow:0 0 0 3px var(--mor)}:root[data-cam] [data-camrenk] input{position:absolute;inset:0;width:100%;height:100%;opacity:0;padding:0}
+:root[data-cam]::after{content:"";position:fixed;inset:0 0 auto;height:calc(env(safe-area-inset-top) + 4px);z-index:7;pointer-events:none;background:light-dark(rgba(236,239,250,.55),rgba(9,11,24,.55));-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);-webkit-mask-image:linear-gradient(#000 70%,transparent);mask-image:linear-gradient(#000 70%,transparent)}
 </style>
 <script>try{if(localStorage.getItem("cam_menu")!=="0")document.documentElement.dataset.cam="1"}catch(e){document.documentElement.dataset.cam="1"}</script>
+<script>
+/* Vurgu rengi: bütün bölümlerde ortaktır, kullanıcı seçer */
+(function(){const K='cam_renk',R=[['#6d4aef','Mor'],['#1f6fe5','Mavi'],['#0b8585','Turkuaz'],['#1f8a4f','Yeşil'],['#cf5a06','Turuncu'],['#d23434','Kırmızı'],['#d0307a','Pembe'],['#50566a','Gri']];let r=R[0][0];
+ try{const x=localStorage.getItem(K);if(/^#[0-9a-f]{6}$/i.test(x||''))r=x}catch(e){}
+ const P=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)),H=a=>'#'+a.map(x=>Math.round(x).toString(16).padStart(2,'0')).join(''),M=(a,b,k)=>a.map((x,i)=>x+(b[i]-x)*k),L=a=>{const[x,y,z]=a.map(v=>(v/=255)<=.04?v/12.92:((v+.055)/1.055)**2.4);return .2126*x+.7152*y+.0722*z},Z=(a,b)=>{const x=L(a),y=L(b);return(Math.max(x,y)+.05)/(Math.min(x,y)+.05)};
+ const uyg=()=>{const a=P(r);let k=a,o=a;for(let i=0;i<60&&Z(k,[226,222,250])<4.6;i++)k=M(k,[0,0,0],.06);for(let i=0;i<60&&Z(o,[52,50,84])<5;i++)o=M(o,[255,255,255],.06);
+  const s=document.documentElement.style;s.setProperty('--r',r);s.setProperty('--rk',H(k));s.setProperty('--ra',H(o));s.setProperty('--ry',Z(a,[255,255,255])>=3.5?'#fff':'#14142b');window.camRenkler={a:H(k),k:H(o)}};
+ window.camRenkCiz=()=>document.querySelectorAll('[data-camrenk]').forEach(e=>{const oz=!R.some(x=>x[0]===r);e.innerHTML='<span>Renk</span>'+R.map(x=>`<button type="button" data-rk="${x[0]}" aria-label="${x[1]}" aria-pressed="${x[0]===r}" style="background:${x[0]}!important"></button>`).join('')+`<label class="${oz?'oz':''}" aria-label="Kendi rengin"><input type="color" value="${r}"></label>`});
+ const sec=x=>{r=x;try{localStorage.setItem(K,x)}catch(e){}uyg()};uyg();
+ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-rk]');if(!b)return;e.preventDefault();e.stopPropagation();sec(b.dataset.rk);camRenkCiz()},true);
+ document.addEventListener('input',e=>{if(e.target.closest&&e.target.closest('[data-camrenk]'))sec(e.target.value)},true);document.addEventListener('change',e=>{if(e.target.closest&&e.target.closest('[data-camrenk]')){e.stopPropagation();sec(e.target.value);camRenkCiz()}},true);
+ document.readyState==='loading'?document.addEventListener('DOMContentLoaded',camRenkCiz):camRenkCiz()})();
+</script>
 </head>
 <body>
 <h1>Araçlarım</h1>
@@ -54,6 +71,7 @@ footer{margin-top:auto;text-align:center;color:var(--mut);font-size:13px;padding
 </a>
 <div id="imza" style="display:none;margin:4px 4px 0;padding:12px 14px;border-radius:16px;font-size:15px;background:rgba(127,127,127,.14)"></div>
 <button id="cm"></button>
+<div data-camrenk style="justify-content:center;text-align:center"></div>
 <footer>Yönetici: Ali Kıyak</footer>
 <script>
 // Cam görünüm: menü ve İlaç buradan, öbürleri kendi görünüm düğmesinden değişir
