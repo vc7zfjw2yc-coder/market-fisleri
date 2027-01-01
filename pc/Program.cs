@@ -25,6 +25,7 @@ public static class Program
     public static int Main(string[] args)
     {
         if (args.Length == 2 && args[0] == "--sina") return Sinama.Calis(args[1]);
+        if (args.Length == 2 && args[0] == "--sina-pencere") return Uygulama.Sina(args[1]);
         var ben = Environment.ProcessPath ?? "";
         // çalışan eski kopya kapanır
         using var kapan = new EventWaitHandle(false, EventResetMode.ManualReset, Cik);
@@ -138,7 +139,7 @@ public abstract class Pencere : Window
             SetLong(h, -20, GetLong(h, -20) | 0x80);   // Alt+Tab'da görünmez
             Katman();
         };
-        MouseLeftButtonDown += (_, e) => { if (e.ButtonState == MouseButtonState.Pressed) { DragMove(); Yer = (Left, Top); ayar.Kaydet(); } };
+        MouseLeftButtonDown += (_, e) => { if (e.ClickCount == 2) { Uygulama.Ac(); return; } if (e.ButtonState == MouseButtonState.Pressed) { DragMove(); Yer = (Left, Top); ayar.Kaydet(); } };
         ContextMenuOpening += (_, _) => ContextMenu = Menu_();
         ContextMenu = new ContextMenu();
         var dk = new DispatcherTimer { Interval = TimeSpan.FromMinutes(1) }; dk.Tick += (_, _) => Ciz(); dk.Start();
@@ -171,7 +172,7 @@ public abstract class Pencere : Window
         var k = karekod || Bos ? KurKod(bagli.Any(x => x) ? "Telefon bekleniyor…" : "İnternete bağlanılıyor…") : Kur(DateTime.Now);
         k.LayoutTransform = new ScaleTransform(Boyut, Boyut);
         ic.Child = k;
-        ToolTip = !karekod && SonAn is DateTime s ? "Son bilgi: " + s.ToString("d MMMM HH:mm", System.Globalization.CultureInfo.GetCultureInfo("tr-TR")) + "\nAyarlar için sağ tıkla" : null;
+        ToolTip = !karekod && SonAn is DateTime s ? "Son bilgi: " + s.ToString("d MMMM HH:mm", System.Globalization.CultureInfo.GetCultureInfo("tr-TR")) + "\nAçmak için çift tıkla, ayarlar için sağ tıkla" : null;
     }
     /// İlk açılışta sağ üst köşe, saat panosu araç panosunun altına; ekran değişince pencere dışarıda kalmaz
     void Yerles()
@@ -208,6 +209,8 @@ public abstract class Pencere : Window
     ContextMenu Menu_()
     {
         var m = new ContextMenu();
+        Ekle(m, "Araçlarım'ı aç", Uygulama.Ac).FontWeight = FontWeights.SemiBold;
+        m.Items.Add(new Separator());
         Ekle(m);
         var b = Ekle(m, "Boyut", null);
         foreach (var (ad, z) in new[] { ("Küçük", 0.7), ("Orta", 0.85), ("Büyük", 1.05), ("Çok büyük", 1.3) }) Ekle(b, ad, () => { Boyut = z; Degisti(); Yerles(); }, Math.Abs(Boyut - z) < 0.01);

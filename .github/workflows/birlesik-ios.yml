@@ -34,7 +34,9 @@ jobs:
       - name: Projeyi hazırla (menü + iki uygulama)
         run: |
           cd birlesik
-          mkdir -p www/fis www/vardiya www/fatura www/ilac www/pano
+          mkdir -p www/fis www/vardiya www/fatura www/ilac www/pano www/esit
+          node esit/sina.js
+          cp esit/esit.js esit/telefon.js www/esit/
           cp ilac/index.html www/ilac/index.html
           cp pano/index.html www/pano/index.html
           cp menu/index.html www/index.html

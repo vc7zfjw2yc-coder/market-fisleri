@@ -286,6 +286,12 @@ class AnaViewController: UIViewController, WKUIDelegate, WKScriptMessageHandler 
         b.style.cssText='position:fixed;z-index:8;left:max(12px,env(safe-area-inset-left));bottom:calc('+(p.indexOf('/fatura/')<0?14:96)+'px + env(safe-area-inset-bottom));width:46px;height:46px;border-radius:23px;display:flex;align-items:center;justify-content:center;font-size:24px;line-height:1;text-decoration:none;color:#fff;background:rgba(29,34,48,.72);box-shadow:0 6px 16px -8px rgba(0,0,0,.6);-webkit-backdrop-filter:blur(6px)';
         document.body.appendChild(b);})();
         """
+        for ad in ["esit", "telefon"] {
+            if let u = Bundle.main.url(forResource: ad, withExtension: "js", subdirectory: "www/esit"), let t = try? String(contentsOf: u, encoding: .utf8) {
+                cfg.userContentController.addUserScript(WKUserScript(source: t, injectionTime: .atDocumentStart, forMainFrameOnly: true))
+            }
+        }
+        PcTam.ortak.vc = self
         cfg.userContentController.addUserScript(WKUserScript(source: menuJS, injectionTime: .atDocumentEnd, forMainFrameOnly: true))
         CamCubuk.hazirla(cfg)
         web = WKWebView(frame: .zero, configuration: cfg)
@@ -298,6 +304,9 @@ class AnaViewController: UIViewController, WKUIDelegate, WKScriptMessageHandler 
         yedek = Yedek(self, web)
         if #available(iOS 26.0, *) { cubuk = CamCubuk(web) }
     }
+
+    func pcJs(_ s: String) { if isViewLoaded { web.evaluateJavaScript(s, completionHandler: nil) } }
+    var pcSayfa: String { isViewLoaded ? web.url?.path ?? "" : "" }
 
     /// "Araca hedef gönder": telefonun yakınındaki yerler önce
     func hedefAra(_ m: String) {
@@ -435,6 +444,7 @@ class AnaViewController: UIViewController, WKUIDelegate, WKScriptMessageHandler 
 
     func userContentController(_ u: WKUserContentController, didReceive m: WKScriptMessage) {
         guard m.name == "vardiya" || m.name == "fis", let b = m.body as? [String: Any], let cmd = b["cmd"] as? String else { return }
+        if cmd.hasPrefix("pc") { PcTam.ortak.komut(cmd, b) }
         if cmd == "copy", let s = b["data"] as? String { UIPasteboard.general.string = s }
         if cmd == "ocr", let s = b["data"] as? String { FisOCR.oku(s) { [weak self] js in self?.web.evaluateJavaScript(js, completionHandler: nil) } }
         if cmd == "qr", let s = b["data"] as? String { FisOCR.karekod(s) { [weak self] js in self?.web.evaluateJavaScript(js, completionHandler: nil) } }

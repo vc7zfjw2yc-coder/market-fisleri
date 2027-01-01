@@ -9,6 +9,8 @@ final class PcPano {
     private var hatlar: [Mqtt] = []
     private var anahtar: PanoAnahtar?
     private var bekle: DispatchWorkItem?
+    /// Araçlarım'ın PC penceresi de aynı anahtarı kullanır (PcTam)
+    var anahtari: PanoAnahtar? { anahtar }
     private var sonGiden = ""
     private var arka: UIBackgroundTaskIdentifier = .invalid
 
@@ -80,33 +82,51 @@ final class PcPano {
     /// true: bağlantı PC panosunundu
     func url(_ u: URL) -> Bool {
         guard u.scheme == "araclarim", u.host?.lowercased() == "pc" else { return false }
-        let k = URLComponents(url: u, resolvingAgainstBaseURL: false)?.queryItems?.first { $0.name == "k" }?.value ?? ""
+        let q = URLComponents(url: u, resolvingAgainstBaseURL: false)?.queryItems ?? []
+        let k = q.first { $0.name == "k" }?.value ?? "", tam = q.contains { $0.name == "tam" }
         // uygulama yeni açılıyorsa ekran hazır olsun
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { self.sor(k) }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { if tam { self.tamSor(k) } else { self.sor(k) } }
         return true
     }
     private func sor(_ k: String) {
         guard let a = PanoAnahtar(metin: k) else { uyar("Karekod okunamadı", "PC'deki karekodu yeniden okut."); return }
         let ayni = anahtar?.konu == a.konu
         let s = UIAlertController(title: ayni ? "PC zaten bağlı" : "PC'deki araç panosuna bağlansın mı?",
-                                  message: ayni ? "Bilgiler yeniden gönderilebilir ya da bağlantı kesilebilir." : "Kalan yol, yakıt, aylık km ve masraf, muayene, sigorta ve bakım günleri PC'ye şifreli gider. Yalnız kendi PC'nin karekodunu onayla.",
+                                  message: ayni ? "Bilgiler yeniden gönderilebilir ya da bağlantı kesilebilir. Kesersen Araçlarım PC'de de güncellenmez." : "Kalan yol, yakıt, aylık km ve masraf, muayene, sigorta ve bakım günleri PC'ye şifreli gider. Yalnız kendi PC'nin karekodunu onayla.",
                                   preferredStyle: .alert)
         if ayni { s.addAction(UIAlertAction(title: "Bağlantıyı kes", style: .destructive) { _ in self.kes() }) }
         s.addAction(UIAlertAction(title: "Vazgeç", style: .cancel))
         s.addAction(UIAlertAction(title: ayni ? "Yeniden gönder" : "Bağla", style: .default) { _ in self.bagla(a) })
         goster(s)
     }
-    private func bagla(_ a: PanoAnahtar) {
+    /// Bütün kayıtların PC'de açılması ayrıca sorulur
+    private func tamSor(_ k: String) {
+        guard let a = PanoAnahtar(metin: k) else { uyar("Karekod okunamadı", "PC'deki karekodu yeniden okut."); return }
+        let s = UIAlertController(title: "Araçlarım PC'de açılsın mı?",
+                                  message: "Faturalar, araç ve yolculuklar, market fişleri, vardiyalar ve ilaçlar PC'ye gider, PC'de değişen buraya gelir. İnternetten şifreli geçer, şifreyi yalnız telefonun ve PC'n açar. Yalnız kendi PC'nin karekodunu onayla.",
+                                  preferredStyle: .alert)
+        s.addAction(UIAlertAction(title: "Vazgeç", style: .cancel))
+        s.addAction(UIAlertAction(title: "Aç", style: .default) { _ in
+            if self.anahtar?.konu != a.konu { PcTam.ortak.kapat(); self.bagla(a, sessiz: true) }
+            PcTam.ortak.ac()
+            self.uyar("PC'de açılıyor", "Araçlarım'ı birkaç saniye açık tut. PC'de yaptığın değişiklik, Araçlarım telefonda açıkken geçer.")
+        })
+        goster(s)
+    }
+    private func bagla(_ a: PanoAnahtar, sessiz: Bool = false) {
+        if !sessiz, anahtar != nil, anahtar?.konu != a.konu { PcTam.ortak.kapat() }
         if let e = anahtar, e.konu != a.konu { yayinla(e, Data()) }   // eski PC'nin sunucuda kalan bilgisi silinir
         let gecis = anahtar != nil && anahtar?.konu != a.konu
         anahtar = a
         ud.set(a.metin, forKey: "pcpano_anahtar")
         sonGiden = ""
+        if sessiz { gonder(hemen: true); return }
         if bilgi.isEmpty { uyar("PC bağlandı", "Fatura Takip'i bir kez aç, rakamlar PC'ye gider."); return }
         DispatchQueue.main.asyncAfter(deadline: .now() + (gecis ? 6 : 0)) { self.gonder(hemen: true) }
         uyar("PC bağlandı", "Bilgiler birkaç saniye içinde PC'de görünür. Bundan sonra Fatura Takip açıldıkça kendiliğinden yenilenir.")
     }
     private func kes() {
+        PcTam.ortak.kapat()
         if let a = anahtar { yayinla(a, Data()) }
         anahtar = nil
         ud.removeObject(forKey: "pcpano_anahtar")

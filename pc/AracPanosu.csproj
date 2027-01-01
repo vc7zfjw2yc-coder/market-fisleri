@@ -10,7 +10,7 @@
     <ApplicationIcon>simge.ico</ApplicationIcon>
     <Product>Araç Panosu</Product>
     <Company>Ali Kıyak</Company>
-    <Version>1.0.0</Version>
+    <Version>1.2.0</Version>
     <RuntimeIdentifier>win-x64</RuntimeIdentifier>
     <SelfContained>true</SelfContained>
     <PublishSingleFile>true</PublishSingleFile>
@@ -22,6 +22,8 @@
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="QRCoder" Version="1.6.0" />
+    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.2792.45" />
     <Resource Include="araba.png" />
+    <EmbeddedResource Include="www.zip" LogicalName="www.zip" />
   </ItemGroup>
 </Project>
