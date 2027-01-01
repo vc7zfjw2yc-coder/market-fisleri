@@ -9,7 +9,7 @@ import Foundation
 /// Her sayıda: sıra + 1 4 bit, yolculuk işareti 4 bit, bilgi 56 bit. Dosya iki uygulamada aynıdır. Yönetici: Ali Kıyak
 enum RotaKopru {
     struct Yol: Equatable { var basla = 0, dakika = 0, km10 = 0, ilk = (0.0, 0.0), son = (0.0, 0.0), nokta: [(Int, Int)] = []
-        static func == (a: Yol, b: Yol) -> Bool { a.basla == b.basla && a.dakika == b.dakika && a.km10 == b.km10 && a.ilk == b.ilk && a.son == b.son && a.nokta.count == b.nokta.count && zip(a.nokta, b.nokta).allSatisfy { $0 == $1 } }
+        static func == (a: Yol, b: Yol) -> Bool { RotaKopru.sayilar(a) == RotaKopru.sayilar(b) }
     }
     static let ad = "com.alikiyak.aracrota", enCok = 40
     private static let token: [Int32] = (0..<13).map { i -> Int32 in var t: Int32 = -1; return nRegister(ad + "\(i)", &t) == 0 ? t : -1 }
