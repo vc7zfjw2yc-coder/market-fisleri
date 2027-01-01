@@ -52,8 +52,20 @@ final class Yolculuk: NSObject, CLLocationManagerDelegate {
         ud.set(g, forKey: "trip_gecmis")
         depo.yaz(Int(basla), rota, rotaT)
         DispatchQueue.main.async { YerAdi.ortak.doldur() }
+        kadranaVer()
         ud.removeObject(forKey: "trip_rota_aktif")
         ud.removeObject(forKey: "trip_rota_t_aktif")
+    }
+
+    /// Son yolculuğun yolu, km'si ve süresi Kadran Atölyesi'nin "Son yolculuk" kadranına geçer. Yarım km'den kısa yol geçmez
+    func kadranaVer() {
+        guard let g = gecmis.last(where: { ($0["m"] ?? 0) * carpan >= 500 }), let b = g["b"], let s = g["s"], let m = g["m"],
+              let p = rotaBul(b), p.count >= 4 else { return }
+        let n: [(Double, Double)] = stride(from: 0, to: p.count - 1, by: 2).map { (p[$0], p[$0 + 1]) }
+        var y = RotaKopru.Yol()
+        y.basla = RotaKopru.dakikaNo(b); y.dakika = max(1, Int(((s - b) / 60).rounded())); y.km10 = Int((m * carpan / 100).rounded())
+        y.ilk = n[0]; y.son = n[n.count - 1]; y.nokta = RotaKopru.cizgi(n)
+        if y.nokta.count > 1 { RotaKopru.yaz(y) }
     }
 
     func sil(_ b: Double) {
@@ -75,6 +87,9 @@ final class Yolculuk: NSObject, CLLocationManagerDelegate {
         yon.distanceFilter = 15
         yon.activityType = .automotiveNavigation
         yon.pausesLocationUpdatesAutomatically = false
+        // telefon yeniden başlayınca da Kadran Atölyesi bulsun
+        DispatchQueue.main.asyncAfter(deadline: .now() + 3) { [weak self] in self?.kadranaVer() }
+        NotificationCenter.default.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main) { [weak self] _ in self?.kadranaVer() }
         if aktif { rota = (ud.array(forKey: "trip_rota_aktif") as? [Double]) ?? []; rotaT = (ud.array(forKey: "trip_rota_t_aktif") as? [Double]) ?? []
             // surdur() Pano üzerinden yeniden Yolculuk.ortak'a bakıyor: burada hemen çağrılırsa uygulama açılışta kilitlenip kapanıyordu
             DispatchQueue.main.async { [weak self] in
