@@ -18,6 +18,12 @@ final class YerAdi {
         NotificationCenter.default.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main) { [weak self] _ in self?.doldur() }
     }
 
+    /// Yedekten geri yüklenince kayıtlı adlar yeniden okunur
+    func yenile() {
+        yerler = (ud.dictionary(forKey: "trip_yer") as? [String: [String]]) ?? [:]
+        surum += 1
+    }
+
     func doldur() {
         guard !mesgul, Date() > beklet else { return }
         let g = Yolculuk.ortak.gecmis

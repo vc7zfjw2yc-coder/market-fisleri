@@ -270,6 +270,7 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
 class AnaViewController: UIViewController, WKUIDelegate, WKScriptMessageHandler {
     private var web: WKWebView!
     private var cubuk: CamCubuk?
+    private var yedek: Yedek?
 
     override func loadView() {
         let cfg = WKWebViewConfiguration()
@@ -294,6 +295,7 @@ class AnaViewController: UIViewController, WKUIDelegate, WKScriptMessageHandler 
         web.backgroundColor = .systemBackground
         web.scrollView.contentInsetAdjustmentBehavior = .never
         view = web
+        yedek = Yedek(self, web)
         if #available(iOS 26.0, *) { cubuk = CamCubuk(web) }
     }
 
@@ -439,6 +441,7 @@ class AnaViewController: UIViewController, WKUIDelegate, WKScriptMessageHandler 
         if cmd == "alarms", let s = b["data"] as? String { Alarm.kur(s) }
         if cmd == "test" { Alarm.deneme() }
         if cmd == "hatirlat", let s = b["data"] as? String { Alarm.hatirlat(s) }
+        if cmd.hasPrefix("yedek") { yedek?.komut(cmd, b["data"] as? String) }
         if cmd == "sekme", let s = b["data"] as? String { cubuk?.al(s) }
         if cmd == "pdfpick" { pdfSec() }
         if cmd == "ilacAl" { ilacGonder() }
