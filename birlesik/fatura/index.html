@@ -1352,7 +1352,7 @@ let BKV="";
 function bakimVer(){const h=parkNat();if(!h||pid!=="p1")return;try{const L=carDue().filter(x=>!["sigorta","kasko","muayene","mtv","ceza","otopark"].includes(x.e.cat)&&(x.left!==null||x.kl!==null)),
   w=x=>Math.min(x.left===null?1e9:x.left,x.kl===null?1e9:x.kl/33);L.sort((a,b)=>w(a)-w(b));const x=L[0],y={cmd:"aracbakim",gun:0};
  if(x){if(x.due){const p=String(x.due).split("-").map(Number);y.gun=Math.round((Date.UTC(p[0],p[1]-1,p[2])-Date.UTC(2020,0,1))/864e5)}if(x.kl!==null)y.km=Math.round(x.kl)}
- const lp=sinceFuel().find(x=>x.k==="lpg"),kl=lp&&kalanYakit(lp);if(kl&&kl.l>=0)y.lt=Math.round(kl.l);
+ const lp=sinceFuel().find(x=>x.k==="lpg"),kl=lp&&kalanYakit(lp);if(kl&&kl.l>=0){y.lt=Math.round(kl.l);if(kl.y>=0)y.yz=Math.round(kl.y)}
  const j=JSON.stringify(y);if(j===BKV)return;BKV=j;h.postMessage(y)}catch(e){}}
 setTimeout(bakimVer,2000);setInterval(bakimVer,60000);
 // Kadran Atölyesi'nin "Yön bul" kadranı: ok saatte arabayı gösterir
