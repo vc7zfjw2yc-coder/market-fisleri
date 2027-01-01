@@ -26,8 +26,14 @@ public static class Kart
         ["s"] = new[] { "M12,2 L20,5 L20,11 C20,16 16.6,20 12,22 C7.4,20 4,16 4,11 L4,5 Z" },
         ["b"] = new[] { "M21,7 A5.5,5.5 0 0 1 13.7,12.2 L6.5,20.5 A2.1,2.1 0 0 1 3.5,17.5 L11.8,10.3 A5.5,5.5 0 0 1 18,3.2 L14.8,6.4 L17.6,9.2 Z" },
         ["y"] = new[] { "F0 M4,3 L14,3 L14,21 L4,21 Z M6.5,5.5 L11.5,5.5 L11.5,9.5 L6.5,9.5 Z", "+M14.5,12 L16.5,12 L16.5,17.5 A1.4,1.4 0 0 0 19.5,17.5 L19.5,9 L16.5,6" },
+        ["a"] = new[] { "M7,2 c2,0 3,2 3,5 s-1,4 -3,4 s-3,-1 -3,-4 s1,-5 3,-5 z M4.5,12.5 h5 c0,3 -1,4.5 -2.5,4.5 s-2.5,-1.5 -2.5,-4.5 z M17,6 c2,0 3,2 3,5 s-1,4 -3,4 s-3,-1 -3,-4 s1,-5 3,-5 z M14.5,16.5 h5 c0,3 -1,4.5 -2.5,4.5 s-2.5,-1.5 -2.5,-4.5 z" },
+        ["n"] = new[] { "M12,21 C5,15.5 2.5,12 2.5,8.3 C2.5,5.3 4.8,3.2 7.4,3.2 C9.3,3.2 11,4.3 12,6 C13,4.3 14.7,3.2 16.6,3.2 C19.2,3.2 21.5,5.3 21.5,8.3 C21.5,12 19,15.5 12,21 Z" },
+        ["u"] = new[] { "M20,14.5 A8.5,8.5 0 1 1 9.5,4 A7,7 0 0 0 20,14.5 Z" },
+        ["p"] = new[] { "+M4.5,7 L16.5,7 A2.5,2.5 0 0 1 19,9.5 L19,14.5 A2.5,2.5 0 0 1 16.5,17 L4.5,17 A2.5,2.5 0 0 1 2,14.5 L2,9.5 A2.5,2.5 0 0 1 4.5,7 Z", "M4.5,9.5 L14,9.5 L14,14.5 L4.5,14.5 Z M20.5,10 L22.5,10 L22.5,14 L20.5,14 Z" },
+        ["z"] = new[] { "+M12,5 A7.5,7.5 0 1 1 11.99,5 Z M3.5,6.5 L6.5,3.5 M20.5,6.5 L17.5,3.5 M12,8.5 L12,13 L15,15" },
+        ["h"] = new[] { "+M10.5,20.1 A4.6,4.6 0 0 1 3.9,13.5 L13.5,3.9 A4.6,4.6 0 0 1 20.1,10.5 Z M8.7,8.7 L15.3,15.3" },
     };
-    static UIElement SimgeCiz(string k, Brush zemin)
+    static UIElement SimgeCiz(string k, Brush zemin, double z = 21)
     {
         var c = new Canvas { Width = 24, Height = 24 };
         foreach (var d in Simge[k])
@@ -38,7 +44,7 @@ public static class Kart
             else p.Fill = Brushes.White;
             c.Children.Add(p);
         }
-        return new Viewbox { Width = 21, Height = 21, Child = c };
+        return new Viewbox { Width = z, Height = z, Child = c };
     }
     static FrameworkElement Nokta(Bilgi.Nokta n)
     {
@@ -88,14 +94,7 @@ public static class Kart
         if (b.yz is int yuzde)
         {
             yuzde = Math.Clamp(yuzde, 0, 100);
-            var sat = new Grid { Margin = new Thickness(0, 12, 0, 6) };
-            var y1 = Y("Depo", 14, FontWeights.Normal, Soluk); var y2 = Y("%" + yuzde, 14, FontWeights.Bold, Brushes.White); y2.HorizontalAlignment = HorizontalAlignment.Right;
-            sat.Children.Add(y1); sat.Children.Add(y2); hepsi.Children.Add(sat);
-            var dolu = new LinearGradientBrush(yuzde <= 15 ? Color.FromRgb(255, 120, 108) : Color.FromRgb(108, 184, 255), yuzde <= 15 ? Color.FromRgb(240, 62, 50) : Color.FromRgb(42, 144, 245), 90);
-            var cub = new Grid { Height = 12 };
-            cub.Children.Add(new Border { Background = Koyu, CornerRadius = new CornerRadius(6) });
-            if (yuzde > 0) cub.Children.Add(new Border { Background = dolu, CornerRadius = new CornerRadius(6), HorizontalAlignment = HorizontalAlignment.Left, Width = Math.Max(12, (En - 48) * yuzde / 100.0) });
-            hepsi.Children.Add(cub);
+            hepsi.Children.Add(Cubuk("Depo", yuzde, yuzde <= 15 ? Color.FromRgb(255, 120, 108) : Color.FromRgb(108, 184, 255), yuzde <= 15 ? Color.FromRgb(240, 62, 50) : Color.FromRgb(42, 144, 245)));
         }
         // uzun süredir bilgi gelmediyse rakamların eski olduğu belli olsun
         if (b.t > 0 && (simdi - b.Zaman).TotalDays >= 3)
@@ -105,14 +104,78 @@ public static class Kart
         return Kutu(hepsi);
     }
 
-    public static FrameworkElement Karekod(string url, string durum)
+    /// Saatin gövdesi: içinde telefondan gelen kadran resmi
+    static FrameworkElement SaatCiz(ImageSource? yuz)
+    {
+        const double g = 108, y = 132;
+        var cam = new Border { Width = g, Height = y, CornerRadius = new CornerRadius(24), Background = yuz == null ? Koyu : new ImageBrush(yuz) { Stretch = Stretch.UniformToFill } };
+        if (cam.Background is ImageBrush b) RenderOptions.SetBitmapScalingMode(b, BitmapScalingMode.HighQuality);
+        var govde = new Border { Background = Brushes.Black, BorderBrush = R(59, 62, 68), BorderThickness = new Thickness(4), CornerRadius = new CornerRadius(32), Padding = new Thickness(4), Child = cam };
+        var s = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
+        Border Kayis(CornerRadius k) => new() { Width = 70, Height = 12, Background = R(38, 40, 44), CornerRadius = k };
+        s.Children.Add(Kayis(new CornerRadius(4, 4, 0, 0))); s.Children.Add(govde); s.Children.Add(Kayis(new CornerRadius(0, 0, 4, 4)));
+        return s;
+    }
+    static TextBlock Yuzde(SaatBilgi b) { var x = Y(b.pil is int p ? "%" + p : "—", 50, FontWeights.Bold, Brushes.White); x.LineHeight = 58; x.LineStackingStrategy = LineStackingStrategy.BlockLineHeight; x.Margin = new Thickness(-2, 0, 0, 0); return x; }
+    static FrameworkElement Dortlu(SaatBilgi b, DateTime simdi, Thickness m)
+    {
+        var d = new System.Windows.Controls.Primitives.UniformGrid { Rows = 1, Margin = m };
+        foreach (var x in b.Noktalar(simdi)) d.Children.Add(Nokta(x));
+        return d;
+    }
+    public static FrameworkElement Saat(SaatBilgi b, bool kucuk, DateTime simdi)
+    {
+        var saat = SaatCiz(b.Yuz());
+        var bas = Y("SAATİN PİLİ", 13, FontWeights.SemiBold, Soluk);
+        if (kucuk)
+        {
+            var s = new StackPanel { Margin = new Thickness(18, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
+            s.Children.Add(bas); s.Children.Add(Yuzde(b)); s.Children.Add(Dortlu(b, simdi, new Thickness(-8, 8, -8, 0)));
+            var k = new Grid(); k.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto }); k.ColumnDefinitions.Add(new ColumnDefinition()); Grid.SetColumn(s, 1);
+            k.Children.Add(saat); k.Children.Add(s);
+            return Kutu(k);
+        }
+        var sol = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 14, 0) };
+        sol.Children.Add(bas); sol.Children.Add(Yuzde(b));
+        var ad = Y((b.kadran.Length > 21 ? b.kadran[..20].TrimEnd() + "… · " : b.kadran.Length > 0 ? b.kadran + " · " : "") + (b.Zaman.Date == simdi.Date ? b.Zaman.ToString("HH:mm") : b.Zaman.ToString("d MMM HH:mm", System.Globalization.CultureInfo.GetCultureInfo("tr-TR"))), 15, FontWeights.Normal, Soluk);
+        ad.TextTrimming = TextTrimming.CharacterEllipsis; sol.Children.Add(ad);
+        foreach (var (i, x) in b.Siradaki(simdi).Select((x, i) => (i, x)))
+        {
+            var r = new Grid { Margin = new Thickness(0, i == 0 ? 12 : 5, 0, 0) };
+            r.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(26) }); r.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto }); r.ColumnDefinitions.Add(new ColumnDefinition());
+            var s = (FrameworkElement)SimgeCiz(x.Simge, Zemin, 18); s.HorizontalAlignment = HorizontalAlignment.Left; r.Children.Add(s);
+            var a = Y(x.Ad, 15, FontWeights.Normal, Soluk); a.TextTrimming = TextTrimming.CharacterEllipsis; a.MinWidth = 64; a.MaxWidth = 124; Grid.SetColumn(a, 1); r.Children.Add(a);
+            var v = Y(x.Vakit, 15, FontWeights.Bold, Brushes.White); v.Margin = new Thickness(12, 0, 0, 0); Grid.SetColumn(v, 2); r.Children.Add(v);
+            sol.Children.Add(r);
+        }
+        var ust = new Grid(); ust.ColumnDefinitions.Add(new ColumnDefinition()); ust.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        Grid.SetColumn(saat, 1); ust.Children.Add(sol); ust.Children.Add(saat);
+        var hepsi = new StackPanel(); hepsi.Children.Add(ust); hepsi.Children.Add(Dortlu(b, simdi, new Thickness(0, 14, 0, 0)));
+        if (b.pil is int yuzde)
+        {
+            yuzde = Math.Clamp(yuzde, 0, 100); var az = yuzde <= 15;
+            hepsi.Children.Add(Cubuk("Pil", yuzde, az ? Color.FromRgb(255, 120, 108) : Color.FromRgb(95, 224, 140), az ? Color.FromRgb(240, 62, 50) : Color.FromRgb(43, 191, 98)));
+        }
+        return Kutu(hepsi);
+    }
+    static FrameworkElement Cubuk(string ad, int yuzde, Color ust, Color alt)
+    {
+        var s = new StackPanel(); var sat = new Grid { Margin = new Thickness(0, 12, 0, 6) };
+        var y2 = Y("%" + yuzde, 14, FontWeights.Bold, Brushes.White); y2.HorizontalAlignment = HorizontalAlignment.Right;
+        sat.Children.Add(Y(ad, 14, FontWeights.Normal, Soluk)); sat.Children.Add(y2); s.Children.Add(sat);
+        var cub = new Grid { Height = 12 }; cub.Children.Add(new Border { Background = Koyu, CornerRadius = new CornerRadius(6) });
+        if (yuzde > 0) cub.Children.Add(new Border { Background = new LinearGradientBrush(ust, alt, 90), CornerRadius = new CornerRadius(6), HorizontalAlignment = HorizontalAlignment.Left, Width = Math.Max(12, (En - 48) * yuzde / 100.0) });
+        s.Children.Add(cub); return s;
+    }
+
+    public static FrameworkElement Karekod(string url, string durum, string baslik = "Telefona bağla", string uygulama = "Araçlarım")
     {
         using var g = new QRCodeGenerator(); using var d = g.CreateQrCode(url, QRCodeGenerator.ECCLevel.M); using var q = new PngByteQRCode(d);
         var im = new Image { Source = Resim(new MemoryStream(q.GetGraphic(10))), Width = 170, Height = 170 }; RenderOptions.SetBitmapScalingMode(im, BitmapScalingMode.NearestNeighbor);
         var kod = new Border { Background = Brushes.White, CornerRadius = new CornerRadius(12), Padding = new Thickness(5), Child = im, VerticalAlignment = VerticalAlignment.Center };
         var s = new StackPanel { Margin = new Thickness(20, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
-        s.Children.Add(Y("Telefona bağla", 22, FontWeights.Bold, Brushes.White));
-        foreach (var t in new[] { "1. iPhone'un kamerasını karekoda tut.", "2. Çıkan Araçlarım yazısına bas.", "3. Sorunca Bağla'ya bas." }) { var x = Y(t, 15, FontWeights.Normal, Brushes.White); x.TextWrapping = TextWrapping.Wrap; x.Margin = new Thickness(0, 8, 0, 0); s.Children.Add(x); }
+        s.Children.Add(Y(baslik, 22, FontWeights.Bold, Brushes.White));
+        foreach (var t in new[] { "1. iPhone'un kamerasını karekoda tut.", $"2. Çıkan {uygulama} yazısına bas.", "3. Sorunca Bağla'ya bas." }) { var x = Y(t, 15, FontWeights.Normal, Brushes.White); x.TextWrapping = TextWrapping.Wrap; x.Margin = new Thickness(0, 8, 0, 0); s.Children.Add(x); }
         var y = Y(durum, 13, FontWeights.Normal, Soluk); y.Margin = new Thickness(0, 12, 0, 0); y.TextWrapping = TextWrapping.Wrap; s.Children.Add(y);
         var k = new Grid(); k.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto }); k.ColumnDefinitions.Add(new ColumnDefinition()); Grid.SetColumn(s, 1); k.Children.Add(kod); k.Children.Add(s);
         return Kutu(k);
