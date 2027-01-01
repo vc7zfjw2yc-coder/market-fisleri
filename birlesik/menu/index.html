@@ -30,6 +30,14 @@ footer{margin-top:auto;text-align:center;color:var(--mut);font-size:13px;padding
 :root[data-cam] [data-camrenk] button{width:38px!important;height:38px!important;min-height:0!important;min-width:0!important;flex:none;padding:0!important;border:3px solid var(--cn)!important;border-radius:50%!important;box-shadow:0 0 0 1px light-dark(rgba(30,25,80,.2),rgba(255,255,255,.3))!important}:root[data-cam] [data-camrenk] button[aria-pressed=true]{box-shadow:0 0 0 3px var(--mor)!important;outline:0!important}
 :root[data-cam] [data-camrenk] label{display:block;width:38px;height:38px;margin:0;border-radius:50%;overflow:hidden;position:relative;background:conic-gradient(#f43f5e,#f59e0b,#84cc16,#06b6d4,#6366f1,#d946ef,#f43f5e)}:root[data-cam] [data-camrenk] label.oz{box-shadow:0 0 0 3px var(--mor)}:root[data-cam] [data-camrenk] input{position:absolute;inset:0;width:100%;height:100%;opacity:0;padding:0}
 :root[data-cam]::after{content:"";position:fixed;inset:0 0 auto;height:calc(env(safe-area-inset-top) + 4px);z-index:7;pointer-events:none;background:light-dark(rgba(236,239,250,.55),rgba(9,11,24,.55));-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);-webkit-mask-image:linear-gradient(#000 70%,transparent);mask-image:linear-gradient(#000 70%,transparent)}
+/* Yedek sayfası */
+.yb{display:flex;align-items:center;gap:14px;width:100%;margin-top:4px;padding:14px 18px;border:0;border-radius:22px;background:rgba(127,127,127,.14);color:inherit;font:inherit;text-align:left}.yb svg,.yk svg{flex:none;width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}.yb b{display:block;font-size:18px}.yb span{display:block;font-size:14px;color:var(--mut)}
+#yd{display:none}body.ye>*:not(#yd){display:none!important}body.ye>#yd{display:block}
+.yu{display:flex;align-items:center;margin:0 0 26px}.yu h1{flex:1;margin:0;text-align:center;font-size:22px;padding-right:46px}.yu button{width:46px;height:46px;padding:0;border:0;border-radius:50%;background:rgba(127,127,127,.16);color:inherit;display:grid;place-items:center}.yu svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+#yd h2{margin:0 18px 8px;font-size:17px;color:var(--mut)}.yk{border-radius:26px;background:rgba(127,127,127,.12);overflow:hidden}.yk button{display:flex;align-items:center;gap:16px;width:100%;min-height:58px;padding:10px 20px;border:0;background:none;color:inherit;font:inherit;font-size:18px;text-align:left}.yk button+button{border-top:1px solid rgba(127,127,127,.25)}.yk button:active,.yb:active{opacity:.6}
+#yd p{margin:12px 18px 0;font-size:14.5px}#yd p b{color:var(--ink);font-weight:600}#ym{display:none;margin:18px 0 0;padding:14px 18px;border-radius:20px;background:rgba(127,127,127,.14);font-size:16px}#ym.kt{color:light-dark(#b3261e,#ff9a8f)}
+#yo{display:none;margin-top:22px;padding:18px;border-radius:26px;background:rgba(127,127,127,.14)}#yo h3{margin:0 0 8px;font-size:19px}#yo ul{margin:0 0 10px;padding-left:20px}#yo div{display:flex;gap:10px;margin-top:14px}#yo div button{flex:1;min-height:50px;border:0;border-radius:25px;background:rgba(127,127,127,.2);color:inherit;font:600 17px -apple-system,system-ui,sans-serif}#yo #ye{background:#6d4aef;color:#fff}
+:root[data-cam] :is(.yb,.yk,#yo,#ym,.yu button){background:var(--cg);border:1px solid var(--ce);box-shadow:var(--cs)}:root[data-cam] .yk button{color:var(--mor)}:root[data-cam] #yo #ye{background:var(--md);color:var(--ry,#fff)}
 </style>
 <script>try{if(localStorage.getItem("cam_menu")!=="0")document.documentElement.dataset.cam="1"}catch(e){document.documentElement.dataset.cam="1"}</script>
 <script>
@@ -69,9 +77,19 @@ footer{margin-top:auto;text-align:center;color:var(--mut);font-size:13px;padding
   <svg class="i" viewBox="0 0 64 64" aria-hidden="true"><g transform="rotate(-45 32 32)"><rect x="6" y="20" width="52" height="24" rx="12" fill="#fff"/><path d="M32 20h14a12 12 0 0 1 0 24H32z" fill="#f2b705"/><rect x="14" y="25" width="14" height="4" rx="2" fill="#d5def2"/></g></svg>
   <div><b>İlaç Takip</b><span>Günü gelince hatırlatır, içtiğin tarihleri kaydeder</span></div>
 </a>
+<button class="yb" id="yg"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 14l2.500-7.500A2 2 0 0 1 8.400 5h7.200a2 2 0 0 1 1.900 1.500L20 14"/><rect x="3" y="14" width="18" height="6" rx="2.500"/><path d="M17 17h.01"/></svg><div><b>Yedekle</b><span id="ys"></span></div></button>
 <div id="imza" style="display:none;margin:4px 4px 0;padding:12px 14px;border-radius:16px;font-size:15px;background:rgba(127,127,127,.14)"></div>
 <button id="cm"></button>
 <div data-camrenk style="justify-content:center;text-align:center"></div>
+<section id="yd">
+<div class="yu"><button id="yx" aria-label="Geri"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h1>Yedekle</h1></div>
+<h2>Tam yedek</h2>
+<div class="yk"><button id="ya"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7.500 10.500 12 15l4.500-4.500M4 19.500h16"/></svg>Hepsini yedekle</button><button id="yr"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.500 12a7.500 7.500 0 1 0 2.300-5.400L4.500 9M4.500 4.500V9H9"/></svg>Yedekten geri yükle</button><button id="yz" style="display:none"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4.500 9.500 9 5M4.500 9.500H15a5 5 0 0 1 0 10h-4"/></svg>Son geri yüklemeyi geri al</button></div>
+<p>Vardiyalar, fişler, faturalar, araç ve yakıt, yolculuklar, ilaçlar ve ayarlar tek dosyaya girer. iCloud Drive'a kaydedersen telefon değişse de kalır. İçinde gittiğin yerler de var, başkasına gönderme.</p>
+<p>Son yedek: <b id="yt"></b></p>
+<div id="ym" role="status"></div>
+<div id="yo"><h3 id="yh"></h3><ul id="yl"></ul><span id="yw"></span><div><button id="yn">Vazgeç</button><button id="ye"></button></div></div>
+</section>
 <footer>Yönetici: Ali Kıyak</footer>
 <script>
 // Cam görünüm: menü ve İlaç buradan, öbürleri kendi görünüm düğmesinden değişir
@@ -83,6 +101,32 @@ window.imzaSonuc=function(ms){var e=document.getElementById("imza");if(!ms){e.st
  e.style.display="block";e.style.color=g<=2?"#d6382b":g<=4?"#e8590c":"inherit";
  e.innerHTML="🔑 <b>Uygulama süresi:</b> "+(ms<Date.now()?"doldu":s+" · "+g+" gün kaldı")+"<br><small style=\"opacity:.8\">Bilgisayarda Sideloadly ile yenile; kayıtların silinmez.</small>"};
 try{window.webkit.messageHandlers.fis.postMessage({cmd:"imza"})}catch(x){}
+</script>
+<script>
+// Yedek: bütün sayfaların kayıtları ortak depoda durur; dosyayı ve yolculukları uygulama (Yedek.swift) yazar
+(function(){var $=function(i){return document.getElementById(i)},h=window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers.fis;
+ if(!h){$("yg").style.display="none";return}
+ var D=["pano_k"],gelen=null,eski=null,iste=function(c,d){h.postMessage(d===undefined?{cmd:c}:{cmd:c,data:d})};
+ function oku(){var o={};for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(D.indexOf(k)<0)o[k]=localStorage.getItem(k)}return o}
+ function koy(o){Object.keys(oku()).forEach(function(k){localStorage.removeItem(k)});Object.keys(o).forEach(function(k){if(D.indexOf(k)<0)localStorage.setItem(k,o[k])})}
+ function tar(s){return new Date(s*1000).toLocaleString("tr-TR",{day:"numeric",month:"long",hour:"2-digit",minute:"2-digit"}).replace(" saat "," ")}
+ function de(m,k){$("ym").style.display=m?"block":"none";$("ym").textContent=m||"";$("ym").className=k?"kt":""}
+ function kapa(){$("yo").style.display="none";gelen=null}
+ function say(o,yol){var n=function(k){try{var v=JSON.parse(o[k]);return Array.isArray(v)?v.length:((v&&(v.recs||v.records||v.ilac))||[]).length}catch(e){return 0}},f=0;
+  Object.keys(o).forEach(function(k){if(k.indexOf("dogalgaz_v9_records_2026")===0)f+=n(k)});
+  return[n("marketFisleri.v1")+" market fişi",f+" fatura ve yakıt kaydı",yol+" yolculuk",n("ilac_v1")+" ilaç",o["vardiya-takvimi-v1"]?"Vardiya takvimi":"Vardiya takvimi yok"]}
+ function ac(a){document.body.classList.toggle("ye",a);scrollTo(0,0);de("");kapa()}
+ window.yedekDurum=function(t,g){var s=t?tar(t):"henüz alınmadı";$("yt").textContent=s;$("ys").textContent="Son yedek: "+s;$("yz").style.display=g?"":"none"};
+ window.yedekSonuc=function(ok,m){de(m,!ok)};
+ window.yedekGeldi=function(o,t,yol,g){gelen=o;de("");$("yh").textContent=g?"Geri yüklemeden önceki hâl":(t?tar(t)+" yedeği":"Yedek");$("yl").innerHTML=say(o,yol).map(function(x){return"<li>"+x+"</li>"}).join("");
+  $("yw").textContent="Şimdiki kayıtların yerine bunlar gelir. Beğenmezsen “Son geri yüklemeyi geri al” ile dönersin.";$("ye").textContent=g?"Geri al":"Geri yükle";$("ye").disabled=false;$("yo").style.display="block";$("yo").scrollIntoView({block:"nearest"})};
+ window.yedekHazir=function(ok){if(!gelen)return;if(!ok){kapa();de("Şimdiki kayıtlar saklanamadı, geri yükleme yapılmadı.",1);return}
+  eski=oku();try{koy(gelen)}catch(e){try{koy(eski)}catch(x){}iste("yedekVazgec");kapa();de("Yüklenemedi, kayıtların eskisi gibi duruyor.",1);return}iste("yedekYaz")};
+ window.yedekBitti=function(ok){kapa();if(!ok){try{koy(eski||{})}catch(e){}de("Yüklenemedi, kayıtların eskisi gibi duruyor.",1);return}de("Geri yüklendi. Hatırlatmaların yeniden kurulması için Vardiya, Fatura ve İlaç'ı bir kez aç.")};
+ $("yg").onclick=function(){ac(true);iste("yedekDurum")};$("yx").onclick=function(){iste("yedekVazgec");ac(false)};
+ $("ya").onclick=function(){kapa();de("");iste("yedekAl",JSON.stringify(oku()))};$("yr").onclick=function(){kapa();de("");iste("yedekSec")};$("yz").onclick=function(){kapa();de("");iste("yedekGeriAl")};
+ $("yn").onclick=function(){iste("yedekVazgec");kapa()};$("ye").onclick=function(){if(!gelen)return;this.disabled=true;iste("yedekOnce",JSON.stringify(oku()))};
+ window.yedekDurum(0,false);iste("yedekDurum")})();
 </script>
 </body>
 </html>
