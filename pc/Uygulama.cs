@@ -91,7 +91,7 @@ public sealed class Uygulama : Window
     {
         using var d = JsonDocument.Parse(s); var c = d.RootElement.GetProperty("c").GetString();
         if (c == "ac") Disari(d.RootElement.GetProperty("u").GetString() ?? "");
-        else if (c == "kadran") { var e = Encoding.UTF8.GetBytes(d.RootElement.GetProperty("d").GetString() ?? "{}"); _ = Task.WhenAll(Mqtt.Sunucular.Select(u => Task.Run(async () => { for (var i = 0; i < 3; i++) try { await Mqtt.Yayinla(u, anahtar.Konu + Anahtar.KadranEk, anahtar.Kapat(e, Anahtar.KadranEk)); return; } catch { await Task.Delay(3000); } }))); }
+        else if (c is "kadran" or "is") Emir(c == "is" ? Anahtar.IsEk : Anahtar.KadranEk, d.RootElement.GetProperty("d").GetString() ?? "{}");
         else if (c == "yolla") { gidecek = d.RootElement.GetProperty("d").GetString(); _ = Yolla(); }
         else if (c == "hazir")
         {
@@ -113,9 +113,21 @@ public sealed class Uygulama : Window
             _ = Task.Run(() => m.Calis(iptal.Token));
             var s = new Mqtt(Mqtt.Sunucular[n], anahtar.Konu + Anahtar.SaatEk, d => { if (anahtar.Ac(d, Anahtar.SaatEk) is byte[] v && SaatBilgi.Oku(v) is { t: > 0 } b) Dispatcher.BeginInvoke(() => Saat(b)); });
             _ = Task.Run(() => s.Calis(iptal.Token));
+            var g = new Mqtt(Mqtt.Sunucular[n], anahtar.Konu + Anahtar.AyrintiEk, d => { if (anahtar.Ac(d, Anahtar.AyrintiEk) is byte[] v) Dispatcher.BeginInvoke(() => Ver(new { c = "ayrinti", d = Encoding.UTF8.GetString(v) })); });
+            _ = Task.Run(() => g.Calis(iptal.Token));
         }
     }
-    void Saat(SaatBilgi b) => Ver(new { c = "saat", d = JsonSerializer.Serialize(new { b.t, b.kadran, b.emir, b.fav, b.gizli }) });
+    readonly Dictionary<string, int> emirNo = new();
+    /// İş telefona gider, sunucu saklar; yenisi geldiyse eskisi yeniden denenmez
+    void Emir(string ek, string m)
+    {
+        var no = emirNo[ek] = emirNo.GetValueOrDefault(ek) + 1; var d = anahtar.Kapat(Encoding.UTF8.GetBytes(m), ek);
+        foreach (var u in Mqtt.Sunucular) _ = Task.Run(async () =>
+        {
+            for (var i = 0; i < 4 && emirNo[ek] == no; i++) { try { await Mqtt.Yayinla(u, anahtar.Konu + ek, d); return; } catch { await Task.Delay(3000); } }
+        });
+    }
+    void Saat(SaatBilgi b) => Ver(new { c = "saat", d = JsonSerializer.Serialize(new { b.t, b.kadran, b.emir, b.fav, b.gizli, b.resim, b.pil, b.biter, sarj = b.Sarjda(DateTime.Now), b.nabiz }) });
     /// 8 bayt an, sıra, adet, içerik: aynı anın bütün parçaları gelince açılır
     void Parca(byte[] v)
     {
@@ -191,6 +203,16 @@ public sealed class Uygulama : Window
                 var es = em != null && a.Ac(em, Anahtar.KadranEk) is byte[] eb ? Encoding.UTF8.GetString(eb) : ""; not.AppendLine("EMİR " + es); await Resim("14.png");
                 if (!es.Contains("\"n\"")) { hata = 1; not.AppendLine("HATA emir"); } else not.AppendLine("TAMAM emir");
                 foreach (var u in Mqtt.Sunucular) await Mqtt.Yayinla(u, a.Konu + Anahtar.KadranEk, Array.Empty<byte>());
+                byte[]? isv = null; foreach (var u in Mqtt.Sunucular) _ = Task.Run(() => new Mqtt(u, a.Konu + Anahtar.IsEk, d => isv = d).Calis(ic.Token));
+                var ay = a.Kapat(Encoding.UTF8.GetBytes("{\"t\":5,\"gunler\":[],\"pil\":[],\"sayac\":[{\"id\":\"cay\",\"ad\":\"Çay\",\"dk\":15}],\"not\":[],\"stil\":[\"Kendi yazısı\",\"iPhone\"],\"renk\":[],\"gor\":{\"ad\":\"Kaplumbağa\",\"yazili\":true,\"boya\":false,\"ac\":{\"date\":true}}}"), Anahtar.AyrintiEk);
+                foreach (var u in Mqtt.Sunucular) await Mqtt.Yayinla(u, a.Konu + Anahtar.AyrintiEk, ay);
+                await w.web.ExecuteScriptAsync("git('saatim')"); await Task.Delay(3500); await Resim("15.png");
+                var bas = await w.web.ExecuteScriptAsync("(()=>{const b=frames[0].document.querySelector('[data-bas]');if(b)b.click();return !!b})()");
+                for (var i = 0; i < 40 && isv == null; i++) await Task.Delay(500);
+                var iss = isv != null && a.Ac(isv, Anahtar.IsEk) is byte[] ib ? Encoding.UTF8.GetString(ib) : ""; not.AppendLine("İŞ " + bas + " " + iss);
+                await w.web.ExecuteScriptAsync("git('ayar')"); await Task.Delay(2500); await Resim("16.png");
+                if (!iss.Contains("sayacBas")) { hata = 1; not.AppendLine("HATA iş"); } else not.AppendLine("TAMAM iş");
+                foreach (var u in Mqtt.Sunucular) { await Mqtt.Yayinla(u, a.Konu + Anahtar.IsEk, Array.Empty<byte>()); await Mqtt.Yayinla(u, a.Konu + Anahtar.AyrintiEk, Array.Empty<byte>()); }
                 foreach (var u in Mqtt.Sunucular) { for (var i = 0; i < n; i++) await Mqtt.Yayinla(u, a.Konu + Gelis + "/" + i, Array.Empty<byte>()); await Mqtt.Yayinla(u, a.Konu + Gidis, Array.Empty<byte>()); }
             }
             catch (Exception e) { not.AppendLine("HATA " + e); }

@@ -72,7 +72,7 @@ public sealed class Anahtar
     public readonly byte[] Ham;
     public readonly string Konu;
     readonly byte[] sifre;
-    public const string Ek = "/w", SaatEk = "/s", KadranEk = "/k";
+    public const string Ek = "/w", SaatEk = "/s", KadranEk = "/k", AyrintiEk = "/g", IsEk = "/c";
     public Anahtar(byte[] h)
     {
         Ham = h;
