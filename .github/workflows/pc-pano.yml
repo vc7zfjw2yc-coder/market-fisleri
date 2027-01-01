@@ -1,0 +1,46 @@
+name: PC Arac Panosu derle
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  pc:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - name: Derle
+        run: dotnet publish pc/AracPanosu.csproj -c Release -o cikti
+      - name: Dene
+        shell: pwsh
+        run: |
+          $p = Start-Process -FilePath "cikti\AracPanosu.exe" -ArgumentList "--sina","$env:GITHUB_WORKSPACE\deneme" -PassThru -Wait
+          Get-Content deneme\sonuc.txt -Encoding utf8
+          if ($p.ExitCode -ne 0) { exit 1 }
+          # asıl pencere açılıyor ve ayakta kalıyor mu
+          Start-Process "cikti\AracPanosu.exe"
+          Start-Sleep 12
+          $r = Get-Process AracPanosu -ErrorAction SilentlyContinue
+          if (-not $r) { Get-WinEvent -LogName Application -MaxEvents 5 | Format-List; exit 1 }
+          Write-Host "CALISIYOR $($r.Path) $([math]::Round($r.WorkingSet64/1MB)) MB"
+          Get-Content "$env:LOCALAPPDATA\AracPanosu\ayar.json" | ForEach-Object { $_ -replace '"Anahtar":"[^"]*"','"Anahtar":"(gizli)"' }
+          Add-Type -AssemblyName System.Windows.Forms,System.Drawing
+          $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+          $i = New-Object System.Drawing.Bitmap $b.Width,$b.Height
+          [System.Drawing.Graphics]::FromImage($i).CopyFromScreen(0,0,0,0,$i.Size); $i.Save("$env:GITHUB_WORKSPACE\deneme\ekran.png")
+          Stop-Process -Name AracPanosu
+          (Get-Item cikti\AracPanosu.exe).Length / 1MB
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: deneme
+          path: deneme
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Arac-Panosu-PC
+          path: cikti/AracPanosu.exe
