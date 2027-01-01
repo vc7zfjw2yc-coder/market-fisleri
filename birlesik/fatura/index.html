@@ -285,12 +285,13 @@ body.incar #tyb,body.incar #tyb2,body.incar #pb{display:none!important}
   <video id="qv" playsinline muted style="display:none;width:100%;border-radius:14px;margin-top:10px"></video>
   <button class="btn p" id="pdfb" style="display:none;margin:10px 0 0">📄 E-posta faturası (PDF) seç</button>
   <div id="qres" class="s" style="margin-top:10px"></div></div>
- <div class="row"><div><label>Yıl</label><select id="ns"><option>2021</option><option>2022</option><option>2023</option><option>2024</option><option>2025</option><option selected>2026</option><option>2027</option><option>2028</option></select></div>
+ <div class="row"><div><label>Yıl</label><select id="ns"><option>2021</option><option>2022</option><option>2023</option><option>2024</option><option>2025</option><option>2026</option><option>2027</option><option>2028</option><option>2029</option><option>2030</option><option>2031</option><option>2032</option><option>2033</option><option>2034</option><option>2035</option><option>2036</option></select></div>
  <div><label>Ay</label><select id="nm"></select></div></div>
  <div class="row"><div><label>Fatura kesim tarihi</label><input type="date" id="nd"></div><div><label>Son ödeme tarihi</label><input type="date" id="nso"></div></div>
  <div class="row"><div><label>Ödeme tarihi (ödendiyse)</label><input type="date" id="npd"></div></div>
  <div class="row" id="kmrow" style="display:none"><div><label>Kilometre (araç göstergesi) – isteğe bağlı</label><input type="number" inputmode="numeric" id="nkm" placeholder="Örn: 85400"><div id="kmest" style="display:none;margin-top:6px;font-size:.85rem"></div></div></div>
  <div class="row"><div><label id="l3">Tüketim (m³)</label><input type="number" inputmode="decimal" id="n3" step="0.01" placeholder="Örn: 110"></div><div><label>Tutar (₺)</label><input type="number" inputmode="decimal" id="nt" step="0.01" placeholder="Otomatik"></div></div>
+ <div id="yrrow" style="display:none;margin:0 2px 12px"><label>Depo tam doldu mu?</label><div style="display:flex;gap:8px;margin-top:4px"><button type="button" class="chip on" data-yr="0" style="flex:1">Tam doldu</button><button type="button" class="chip" data-yr="1" style="flex:1">Yarım aldım</button></div><div id="yrt" style="display:none;color:var(--mu);font-size:.8rem;margin-top:6px">Kalan yol aldığın litreye göre hesaplanır. Tüketim, bir sonraki tam dolumda çıkar.</div></div>
  <div class="s" id="uh" style="margin:-4px 2px 12px"></div>
  <button class="btn g" id="save">Kaydı Ekle</button>
  <button class="btn o" id="reset">Eski kayıtları geri yükle</button>
@@ -472,7 +473,9 @@ const so=$("so").value;L.sort((x,y)=>so==="id"?YENI(x,y):so==="ida"?YENI(y,x):y[
 $("list").innerHTML=L.length?L.map(r=>{const T=TY[RT(r)],d=[all?T.e+" "+T.ad:"",r.m3?f(r.m3)+" "+T.u:"",r.m3&&(!T.opt||T.fuel)?f(r.tl/r.m3)+" ₺/"+T.u:"",r.kesim?(T.fuel?"Tarih ":"Kesim ")+trd(r.kesim):"",r.son?"Son ödeme "+trd(r.son):"",kmInfo(r),PAID(r)&&!T.fuel?"✔ Ödendi"+(r.pd?" "+trd(r.pd):""):"",r.est?"tahmini":""].filter(Boolean).join(" • ")||T.ad;
  return `<div class="li"><div><b>${r.season} • ${r.month}</b><span>${d}</span></div><div class="r"><b>${f(r.tl)} ₺</b></div><div style="display:flex;gap:6px">${T.fuel?"":`<button class="edt pay" data-id="${r.id}" style="${PAID(r)?"background:rgba(34,197,94,.18);color:#16a34a":""}">${PAID(r)?"Ödendi ✔":"Ödendi"}</button>`}<button class="edt" data-id="${r.id}">Düzenle</button><button class="del" data-id="${r.id}">Sil</button></div></div>`}).join(""):'<div class="empty">Kayıt yok.'+(ty!=="all"&&!recs.some(r=>RT(r)===ty)?" “Ekle” sekmesinden ilk "+TY[ty].ad+" faturanı gir.":"")+'</div>';
 if($("v-cmp").classList.contains("on"))cmp();ranks(a);unpUpd()}
-$("nm").innerHTML=MONTHS.map(m=>`<option${m==="Aralık"?" selected":""}>${m}</option>`).join("");
+$("nm").innerHTML=MONTHS.map(m=>`<option>${m}</option>`).join("");
+// Yeni kayıt bu ayla açılır; tarih yazılınca yıl ve ay ona uyar
+function ayKoy(d){const y=d.slice(0,4),m=CAL[+d.slice(5,7)-1];if([...$("ns").options].some(x=>x.value===y)&&MONTHS.includes(m)){$("ns").value=y;$("nm").value=m}}
 $("fm").innerHTML='<option value="ALL">Tüm aylar</option>'+MONTHS.map(m=>`<option>${m}</option>`).join("");
 document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>show(b.dataset.v));
 document.querySelectorAll(".chip[data-t]").forEach(b=>b.onclick=()=>{tab=b.dataset.t;document.querySelectorAll(".chip[data-t]").forEach(x=>x.classList.toggle("on",x===b));ranks(active())});
@@ -498,14 +501,18 @@ function calcAmt(){updHint();if($("nt").dataset.lock)return;const t=fty();if(TY[
 function YENI(x,y){const a=x.kesim||"",b=y.kesim||"";return ORD(y)-ORD(x)||(a<b?1:a>b?-1:y.id-x.id)}
 function fkey(r){return r.kesim||(r.season+"-"+String(CAL.indexOf(r.month)+1).padStart(2,"0")+"-15")}
 function kmInfo(r){if(!(r.km>0))return"";const P=recs.filter(x=>x!==r&&TY[RT(x)]&&TY[RT(x)].fuel&&x.km>0&&x.km<r.km&&(fkey(x)<fkey(r)||(fkey(x)===fkey(r)&&x.id<r.id))).sort((a,b)=>b.km-a.km)[0];
- let o="Km "+r.km.toLocaleString("tr-TR");if(P){const d=r.km-P.km;o+=" · +"+d.toLocaleString("tr-TR")+" km";if(r.m3>0&&d>0&&RT(P)===RT(r)){o+=" · "+(d/r.m3).toLocaleString("tr-TR",{maximumFractionDigits:1})+" km/L · "+(r.m3/d*100).toLocaleString("tr-TR",{maximumFractionDigits:1})+" L/100 km"}}return o}
-function tyForm(){const t=fty(),T=TY[t];setTimeout(tripUi,0);$("kmrow").style.display=T.fuel?"":"none";$("l3").textContent="Tüketim ("+T.u+")"+(T.opt?" – isteğe bağlı":"");$("n3").placeholder=T.fuel?"Örn: 35":T.opt?"Örn: 50":t==="elektrik"?"Örn: 250":t==="su"?"Örn: 12":"Örn: 110"}
+ let o=(r.yr?"Yarım dolum · ":"")+"Km "+r.km.toLocaleString("tr-TR");if(P){const d=r.km-P.km;o+=" · +"+d.toLocaleString("tr-TR")+" km";if(r.m3>0&&d>0&&RT(P)===RT(r)&&!r.yr&&!P.yr){o+=" · "+(d/r.m3).toLocaleString("tr-TR",{maximumFractionDigits:1})+" km/L · "+(r.m3/d*100).toLocaleString("tr-TR",{maximumFractionDigits:1})+" L/100 km"}}return o}
+let YR=0;function yrKoy(v){YR=v?1:0;document.querySelectorAll("[data-yr]").forEach(b=>b.classList.toggle("on",+b.dataset.yr===YR));$("yrt").style.display=YR?"":"none"}
+document.querySelectorAll("[data-yr]").forEach(b=>b.onclick=()=>yrKoy(+b.dataset.yr));
+function tyForm(){const t=fty(),T=TY[t];setTimeout(tripUi,0);$("yrrow").style.display=T.fuel?"":"none";$("kmrow").style.display=T.fuel?"":"none";$("l3").textContent="Tüketim ("+T.u+")"+(T.opt?" – isteğe bağlı":"");$("n3").placeholder=T.fuel?"Örn: 35":T.opt?"Örn: 50":t==="elektrik"?"Örn: 250":t==="su"?"Örn: 12":"Örn: 110"}
 $("nty").onchange=()=>{delete $("nt").dataset.lock;$("nt").value="";tyForm();calcAmt()};
+$("nd").onchange=()=>{if($("nd").value&&TY[fty()].fuel)ayKoy($("nd").value)};
 $("n3").oninput=calcAmt;$("ns").onchange=calcAmt;$("nm").onchange=calcAmt;
 $("save").onclick=()=>{const t=fty(),T=TY[t],kd=$("nd").value,so=$("nso").value,pdv=$("npd").value,kmv=Math.round(parseFloat($("nkm").value))||0;let m3=parseFloat($("n3").value);const tl=parseFloat($("nt").value);if(T.opt&&isNaN(m3))m3=0;
 if(isNaN(m3)||m3<0||(!T.opt&&m3<=0)||isNaN(tl)||tl<0||(T.opt&&!tl)){toast(T.opt?"Geçerli bir tutar girin.":"Geçerli tüketim ve tutar girin.");return}
-if(editId!==null){const r=recs.find(x=>x.id===editId);if(r){r.type=t;if(kd)r.kesim=kd;else delete r.kesim;if(so)r.son=so;else delete r.son;if(pdv){r.pd=pdv;delete r.ode}else{delete r.pd}r.season=$("ns").value;r.month=$("nm").value;r.m3=m3;r.tl=tl;delete r.est;if(T.fuel){r.ode=1;if(kmv>0)r.km=kmv;else delete r.km}}toast("Kayıt güncellendi")}else recs.push({id:Math.max(0,...recs.map(r=>r.id))+1,type:t,...(kd?{kesim:kd}:{}),...(so?{son:so}:{}),...(pdv?{pd:pdv}:{}),season:$("ns").value,month:$("nm").value,m3,tl,...(T.fuel?{ode:1}:{}),...(T.fuel&&kmv>0?{km:kmv}:{}),isDefault:false});
-if(T.fuel&&kmv>0&&(!kd||kd===today())&&kmv>=lastKm())tripRebase(kmv);editId=null;delete $("nt").dataset.lock;$("save").textContent="Kaydı Ekle";save();$("n3").value="";$("nt").value="";$("nd").value="";$("nso").value="";$("npd").value="";$("nkm").value="";if(ty!=="all"&&ty!==t)setTy(t);else render();show(carBack?"car":"list");carBack=false};
+if(T.fuel&&YR&&!(m3>0)){toast("Yarım aldıysan litreyi de yaz");return}
+if(editId!==null){const r=recs.find(x=>x.id===editId);if(r){r.type=t;if(kd)r.kesim=kd;else delete r.kesim;if(so)r.son=so;else delete r.son;if(pdv){r.pd=pdv;delete r.ode}else{delete r.pd}r.season=$("ns").value;r.month=$("nm").value;r.m3=m3;r.tl=tl;delete r.est;if(T.fuel){r.ode=1;if(kmv>0)r.km=kmv;else delete r.km;if(YR)r.yr=1;else delete r.yr}else delete r.yr}toast("Kayıt güncellendi")}else recs.push({id:Math.max(0,...recs.map(r=>r.id))+1,type:t,...(kd?{kesim:kd}:{}),...(so?{son:so}:{}),...(pdv?{pd:pdv}:{}),season:$("ns").value,month:$("nm").value,m3,tl,...(T.fuel?{ode:1}:{}),...(T.fuel&&kmv>0?{km:kmv}:{}),...(T.fuel&&YR?{yr:1}:{}),isDefault:false});yrKoy(0);
+if(T.fuel&&kmv>0&&(!kd||kd===today())&&kmv>=lastKm())tripRebase(kmv);editId=null;delete $("nt").dataset.lock;$("save").textContent="Kaydı Ekle";save();$("n3").value="";$("nt").value="";$("nd").value="";$("nso").value="";$("npd").value="";$("nkm").value="";ayKoy(today());if(ty!=="all"&&ty!==t)setTy(t);else render();show(carBack?"car":"list");carBack=false};
 $("reset").onclick=()=>{const b=$("reset"),L="Eski kayıtları geri yükle";if(b.dataset.arm){delete b.dataset.arm;b.textContent=L;recs=reid([...JSON.parse(JSON.stringify(DEFAULT_37_RECORDS)),...recs.filter(r=>RT(r)!=="gaz")]);save();$("inc").checked=true;render();toast("Kayıtlar geri yüklendi");return}
 b.dataset.arm=1;b.textContent="Doğalgaz kayıtları sıfırlanır, tekrar dokun";setTimeout(()=>{if(b.dataset.arm){delete b.dataset.arm;b.textContent=L}},3500)};
 function kdOpts(){let o={};try{o=JSON.parse(localStorage.getItem("dg_kdr_opts"))||{}}catch(e){}return{m:o.m!==false,b:o.b!==false,d:o.d!==false,o:o.o!==false}}
@@ -660,7 +667,7 @@ $("kdr").onclick=()=>{const AY=["Ocak","Şubat","Mart","Nisan","Mayıs","Haziran
  toast("Kadran Atölyesi'ne gönderiliyor…")};
 function toast(m){let t=$("toast");if(!t){t=document.createElement("div");t.id="toast";t.style.cssText="position:fixed;left:50%;transform:translateX(-50%);bottom:calc(90px + env(safe-area-inset-bottom,0px) + var(--clip,0px));background:var(--tx);color:var(--bg);padding:10px 16px;border-radius:20px;font-size:.85rem;font-weight:600;z-index:60;max-width:90%;text-align:center";document.body.appendChild(t)}t.textContent=m;t.style.display="block";clearTimeout(t._t);t._t=setTimeout(()=>t.style.display="none",2200)}
 const disarm=b=>{delete b.dataset.arm;b.textContent="Sil";b.style.background="";b.style.color=""};
-function editRec(id){const r=recs.find(x=>x.id===id);if(!r)return;editId=id;$("nty").value=RT(r);tyForm();$("ns").value=r.season;$("nm").value=r.month;$("n3").value=r.m3;$("nt").value=r.tl;$("nd").value=r.kesim||"";$("nso").value=r.son||"";$("npd").value=r.pd||"";$("nkm").value=r.km||"";if(TY[RT(r)].opt)$("nt").dataset.lock=1;$("save").textContent="Kaydı Güncelle";show("add");toast("Düzenleme modu")}
+function editRec(id){const r=recs.find(x=>x.id===id);yrKoy(r&&r.yr);if(!r)return;editId=id;$("nty").value=RT(r);tyForm();$("ns").value=r.season;$("nm").value=r.month;$("n3").value=r.m3;$("nt").value=r.tl;$("nd").value=r.kesim||"";$("nso").value=r.son||"";$("npd").value=r.pd||"";$("nkm").value=r.km||"";if(TY[RT(r)].opt)$("nt").dataset.lock=1;$("save").textContent="Kaydı Güncelle";show("add");toast("Düzenleme modu")}
 $("list").onclick=e=>{const e2=e.target.closest(".edt");if(e2){editRec(+e2.dataset.id);return}const b=e.target.closest(".del");if(!b)return;
 if(b.dataset.arm){recs=recs.filter(r=>r.id!=b.dataset.id);save();render();toast("Kayıt silindi");return}
 document.querySelectorAll(".del[data-arm]").forEach(disarm);
@@ -723,7 +730,7 @@ const hp=(p,id)=>{let x=5381;for(const c of p+"|"+id)x=((x*33)^c.charCodeAt(0))>
 const MD={pi:"827.000",ci:"872.500",dp:"15",up:"16.24"},MD2={pi:"0",ci:"0",dp:"30",up:"16.24"},LOCAL="Yalnızca bu cihaz";
 const cur=()=>PS.find(p=>p.id===pid)||PS[0];
 const needLock=()=>PS.length>1||PS.some(p=>p.pin);
-function cleanRecs(a){if(!Array.isArray(a))return null;const o=[];a.forEach((r,i)=>{if(r&&typeof r.m3==="number"&&typeof r.tl==="number"&&r.m3>=0&&r.tl>=0&&r.season&&CAL.includes(String(r.month)))o.push({id:typeof r.id==="number"?r.id:i+1,season:String(r.season),month:String(r.month),m3:r.m3,tl:r.tl,isDefault:!!r.isDefault,...(r.est?{est:true}:{}),...(TY[r.type]?{type:r.type}:{}),...(/^\d{4}-\d{2}-\d{2}$/.test(r.kesim||"")?{kesim:r.kesim}:{}),...(/^\d{4}-\d{2}-\d{2}$/.test(r.son||"")?{son:r.son}:{}),...(/^\d{4}-\d{2}-\d{2}$/.test(r.pd||"")?{pd:r.pd}:{}),...(r.ode?{ode:1}:{}),...(r.km>0?{km:Math.round(r.km)}:{})})});
+function cleanRecs(a){if(!Array.isArray(a))return null;const o=[];a.forEach((r,i)=>{if(r&&typeof r.m3==="number"&&typeof r.tl==="number"&&r.m3>=0&&r.tl>=0&&r.season&&CAL.includes(String(r.month)))o.push({id:typeof r.id==="number"?r.id:i+1,season:String(r.season),month:String(r.month),m3:r.m3,tl:r.tl,isDefault:!!r.isDefault,...(r.est?{est:true}:{}),...(TY[r.type]?{type:r.type}:{}),...(/^\d{4}-\d{2}-\d{2}$/.test(r.kesim||"")?{kesim:r.kesim}:{}),...(/^\d{4}-\d{2}-\d{2}$/.test(r.son||"")?{son:r.son}:{}),...(/^\d{4}-\d{2}-\d{2}$/.test(r.pd||"")?{pd:r.pd}:{}),...(r.ode?{ode:1}:{}),...(r.km>0?{km:Math.round(r.km)}:{}),...(r.yr?{yr:1}:{})})});
  const seen=new Set();let mx=Math.max(0,...o.map(r=>r.id));o.forEach(r=>{if(seen.has(r.id))r.id=++mx;seen.add(r.id)});return o}
 function lps(){try{localStorage.setItem("dg_prof",JSON.stringify({list:PS}))}catch(e){}}
 function savePS(){lps();if(dbc)dbc.doc("profiles").set({list:PS,ts:Date.now()}).catch(()=>{})}
@@ -955,10 +962,19 @@ window.tripDurum=function(o){if(o&&typeof o==="object")TR=Object.assign(TR,o,{ok
 let AES="",AEG=false;
 const aracPost=(c,d)=>{const h=window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers.fis;if(h)h.postMessage({cmd:c,data:d||""})};
 function carKmX(){const k=carKm(),c=carLoad(),ref=Math.max(c.km||0,lastKm()),b=trBase();return TR.ok&&b?Math.max(ref,b.km+Math.max(0,TR.toplam-b.tot)/1000*calF()):k}
-function fuelTuk(k){const A=fuelRecs().filter(r=>RT(r)===k&&r.km>0&&r.m3>0).sort((a,b)=>b.km-a.km);if(A.length<2)return{};const km=A[0].km-A[1].km;return km>0?{l:+(A[0].m3/km*100).toFixed(2),c:A[0].tl>0?+(A[0].tl/km).toFixed(3):0}:{}}
-const aesYakit=()=>sinceFuel().filter(s=>s.k==="lpg"||s.k==="benzin").map(s=>({tur:s.k,t:new Date(fkey(s.r)+"T12:00:00").getTime(),km:s.r.km,...fuelTuk(s.k)}));
+// Tüketim iki tam dolum arasında hesaplanır: aradaki yarım dolumların litresi ve tutarı da eklenir. Yeniden eskiye {r, k0, km, l, tl, n}
+function tamlar(k){const A=fuelRecs().filter(r=>RT(r)===k&&r.km>0&&r.m3>0).sort((a,b)=>a.km-b.km||a.id-b.id),O=[];let p=null,l=0,tl=0,n=0;
+ for(const r of A){l+=+r.m3;tl+=+r.tl||0;n++;if(r.yr)continue;if(p&&r.km>p.km)O.unshift({r,k0:p.km,km:r.km-p.km,l,tl,n});p=r;l=tl=n=0}return O}
+// Son alımdan hemen sonra deponun dolmasına kaç litre kalmıştı (tam dolduysa 0); araçtaki KmHesap.eksik ile aynı
+function depoEksik(k,l100,tank){const A=fuelRecs().filter(r=>RT(r)===k&&r.km>0).sort((a,b)=>a.km-b.km||a.id-b.id);let e=0,p=null;
+ for(const r of A){if(!r.yr)e=0;else{if(p)e=Math.min(tank,e+(r.km-p.km)*l100/100);if(p)e=Math.max(0,e-(+r.m3||0))}p=r}return e}
+function fuelTuk(k){const t=tamlar(k)[0];return t?{l:+(t.l/t.km*100).toFixed(2),c:t.tl>0?+(t.tl/t.km).toFixed(3):0}:{}}
+const aesYakit=()=>sinceFuel().filter(s=>s.k==="lpg"||s.k==="benzin").map(s=>({tur:s.k,t:new Date(fkey(s.r)+"T12:00:00").getTime(),km:s.r.km,m:+s.r.m3||0,...(s.r.yr?{yr:1}:{}),...fuelTuk(s.k)})).map(o=>{let t=32;try{t=(JSON.parse(localStorage.getItem("dg_depo"))||{}).lt||32}catch(e){}if(o.tur==="lpg"&&o.l>0)o.ek=+depoEksik("lpg",o.l,t).toFixed(1);return o});
 // Bu ayın başladığı km; Aylık yakıt kartındaki "gidilen yol" ile aynı hesap (fuelHesap)
-function ayBasKm(){const n=new Date(),a=dstr(new Date(n.getFullYear(),n.getMonth(),1)),FR=fuelRecs(),K=FR.filter(r=>r.km>0),kin=K.filter(r=>fkey(r)>=a).sort((x,y)=>x.km-y.km),bf=kmBas(FR,a,kin[0]),k0=bf?bf.km:(kin[0]?kin[0].km:0);
+function ayBasKm(){
+ // Araç ayın ilk gününden beri günü gününe sayıyorsa onun bildirdiği; yoksa ay başından önceki son yakıt kaydının km'si
+ if(pid==="p1")try{const q=(JSON.parse(localStorage.getItem("dg_depo"))||{}).ab;if(q&&q.a===today().slice(0,7)&&q.k>0&&q.k<=carKm()+1)return q.k}catch(e){}
+ const n=new Date(),a=dstr(new Date(n.getFullYear(),n.getMonth(),1)),FR=fuelRecs(),K=FR.filter(r=>r.km>0),kin=K.filter(r=>fkey(r)>=a).sort((x,y)=>x.km-y.km),bf=kmBas(FR,a,kin[0]),k0=bf?bf.km:(kin[0]?kin[0].km:0);
  if(!(k0>0))return 0;const D0=K.map(fkey).sort()[0]||today(),est=a<D0?Math.round((new Date(D0+"T00:00:00")-new Date(a+"T00:00:00"))/864e5/30.4375*Math.max(1,+carLoad().mkm||1000)):0;return k0-est}
 let LGS=null;
 function aracIste(){if(!TR.ok||pid!=="p1")return;if(!AEG){AEG=true;aracPost("aracGelen");return}aracEs()}
@@ -1124,7 +1140,7 @@ function logoYap(im){const k=Math.min(1,480/Math.max(im.width,im.height)),w=Math
  q.drawImage(a,l,t,cw,ch,p*s,p*s,cw*s,ch*s);return o.toDataURL("image/png")}
 const carPh=()=>{try{return localStorage.getItem("dg_carph_"+pid)||""}catch(e){return ""}};
 const dFmt=s=>s?String(s).split("-").reverse().join("."):"";
-const today=()=>dstr(new Date());
+const today=()=>dstr(new Date());setTimeout(()=>{if(editId===null&&!$("nt").value)ayKoy(today())},0);
 function dLeft(s){if(!s)return null;const a=new Date(s+"T00:00:00"),b=new Date(new Date().toDateString());return Math.round((a-b)/864e5)}
 function fuelRecs(){return recs.filter(r=>TY[RT(r)]&&TY[RT(r)].fuel)}
 function carKm(){const c=carLoad(),ref=Math.max(c.km||0,lastKm());
@@ -1135,13 +1151,13 @@ function sinceFuel(){const by={};fuelRecs().filter(r=>r.km>0).forEach(r=>{const 
 window.aracDepo=function(o){try{localStorage.setItem("dg_depo",JSON.stringify(o))}catch(e){}const f=$("crSf");if(f&&pid==="p1")f.innerHTML=sinceHtml()};
 // Kalan yakıt. LPG: tam dolumdan beri gidilen km ve son tüketimden; benzin: aracın OBD'den bildirdiği depo (araçtaki Obd.java ile aynı hesap)
 function kalanYakit(s){let d={};if(pid==="p1")try{d=JSON.parse(localStorage.getItem("dg_depo"))||{}}catch(e){}
- if(s.k==="lpg"){const l=fuelTuk("lpg").l,t=d.lt||32;if(!(l>=5&&l<=25))return null;const L=Math.max(0,t-s.k0*l/100);return{km:Math.max(0,Math.round((t/l*100-s.k0)/10)*10),y:Math.round(L/t*100),l:Math.round(L),bit:"LPG al"}}
+ if(s.k==="lpg"){const l=fuelTuk("lpg").l,t=d.lt||32;if(!(l>=5&&l<=25))return null;const v=t-depoEksik("lpg",l,t),L=Math.max(0,v-s.k0*l/100);return{km:Math.max(0,Math.round((v/l*100-s.k0)/10)*10),y:Math.round(L/t*100),l:Math.round(L),bit:"LPG al"}}
  if(s.k==="benzin"&&d.y>=0&&d.t){if(fkey(s.r)>dstr(new Date(d.t)))return{bek:1};const L=d.y*(d.dl||45)/100,z=new Date(d.t),p=n=>String(n).padStart(2,"0");return{km:d.k>=0?d.k:Math.round(Math.max(0,L-6)/(d.bl||9.4)*10)*10,y:d.y,l:Math.round(L),bit:"Yedekte",z:p(z.getDate())+"."+p(z.getMonth()+1)+" "+p(z.getHours())+":"+p(z.getMinutes())}}
  return s.k==="benzin"?{bek:1}:null}
 function kalanHtml(s){const k=kalanYakit(s);if(!k)return"";if(k.bek)return'<div style="color:var(--mu);font-size:.75rem;margin-top:8px">Kalan benzin, araç (OBD) bağlanınca görünür.</div>';const az=k.km<=30,r=az?"#ef4444":s.k==="lpg"?"#3b82f6":"#f59e0b";
  return`<div style="margin-top:9px"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:4px;font-size:.88rem"><b style="${az?"color:#ef4444":""}">${k.km>0?"Kalan ~"+k.km+" km":k.bit}</b><b>%${k.y}</b></div><div style="height:7px;border-radius:4px;background:rgba(128,128,128,.22);overflow:hidden;margin:4px 0 3px"><div style="height:100%;border-radius:4px;width:${Math.max(2,Math.min(100,k.y))}%;background:${r}"></div></div><div style="color:var(--mu);font-size:.74rem">${k.l} L${k.z?" · "+k.z:" · hesapla"}</div></div>`}
 // Son dolumun km başına ücreti ve tüketimi (Dolum listesiyle aynı hesap); iki yakıt birlikte yakılınca anlamsız çıkan değer yazılmaz
-function kmTl(s){const r=s.r,p=fuelRecs().filter(x=>RT(x)===s.k&&x.km>0&&x.km<r.km).sort((a,b)=>b.km-a.km)[0];if(!p||!(r.m3>0)||!(r.tl>0))return null;const km=r.km-p.km,l=r.m3/km*100;return l<5||l>25?null:{t:r.tl/km,l}}
+function kmTl(s){const t=tamlar(s.k)[0];if(!t||!(t.tl>0))return null;const l=t.l/t.km*100;return l<5||l>25?null:{t:t.tl/t.km,l}}
 function kmMaliyet(s){const m=kmTl(s);if(!m)return"";const f=(x,n)=>x.toLocaleString("tr-TR",{minimumFractionDigits:n,maximumFractionDigits:n});return`<div style="margin-top:7px;white-space:nowrap"><b style="font-size:1rem;color:${s.k==="lpg"?"#3b82f6":"#f59e0b"}">${f(m.t,2)} ₺/km</b><span style="color:var(--mu);font-size:.7rem"> · ${f(m.l,1)} L/100</span></div>`}
 // Süren (yoksa son) yolculuğun ve bu ayın yaklaşık yakıt tutarı: km × son LPG dolumunun ₺/km'si, yoksa benzinin (araçtaki KmHesap.tutar ile aynı)
 function tutarHtml(L){let m=null;for(const k of["lpg","benzin"]){const s=L.find(x=>x.k===k);if(s&&(m=kmTl(s)))break}if(!m)return"";
@@ -1166,8 +1182,8 @@ function tutarAc(){try{localStorage.setItem("dg_tutar_ac",localStorage.getItem("
 function sinceHtml(){const L=sinceFuel();if(!L.length)return'<div style="color:var(--mu);font-size:.85rem">Km yazarak bir yakıt kaydı eklersen burada o günden beri yaptığın km görünür.</div>';
  return`<div style="display:grid;grid-template-columns:repeat(${Math.min(2,L.length)},1fr);gap:10px">`+L.map(s=>{const T=TY[s.k];return`<div style="min-width:0"><div style="display:flex;align-items:baseline;gap:5px;white-space:nowrap;line-height:2.3rem"><span style="font-weight:800;font-size:.95rem">Giden</span><span style="font-size:${s.k0>999?1.35:1.9}rem;font-weight:800;color:${s.k==="lpg"?"#3b82f6":"#f59e0b"}">${s.k0.toLocaleString("tr-TR")}</span><span style="color:var(--mu);font-weight:700">km</span></div><div style="font-weight:800;font-size:.95rem">${T.e} ${T.ad}</div><div style="color:var(--mu);font-size:.78rem;margin-top:2px">${dFmt(fkey(s.r))} · ${s.r.km.toLocaleString("tr-TR")} km'den beri${s.d>0?" · "+s.d+" gün":""}</div>${kalanHtml(s)}${kmMaliyet(s)}</div>`}).join("")+"</div>"+tutarHtml(L)+aracEsYazi()}
 let fHV={m:"d",o:0};
-function fuelRates(k0,k1){const rt={};["lpg","benzin","dizel","aelk"].filter(k=>TY[k]&&TY[k].fuel).forEach(k=>{const R=fuelRecs().filter(r=>RT(r)===k&&r.km>0&&r.m3>0).sort((x,y)=>x.km-y.km);let lt=0,cs=0,kk=0;
-  for(let i=1;i<R.length;i++){const p=R[i-1],q=R[i],len=q.km-p.km;if(len<=0)continue;const ov=Math.min(q.km,k1)-Math.max(p.km,k0);if(ov>0){lt+=q.m3*ov/len;cs+=(+q.tl||0)*ov/len;kk+=ov}}
+function fuelRates(k0,k1){const rt={};["lpg","benzin","dizel","aelk"].filter(k=>TY[k]&&TY[k].fuel).forEach(k=>{let lt=0,cs=0,kk=0;
+  for(const t of tamlar(k)){const ov=Math.min(t.r.km,k1)-Math.max(t.k0,k0);if(ov>0){lt+=t.l*ov/t.km;cs+=t.tl*ov/t.km;kk+=ov}}
   if(kk>0)rt[k]={l:lt/kk*100,c:cs/kk*100,kk,lt,cs}});return rt}
 // Dönem başı km: önceki kayıtlardan, dönemin ilk km'sini aşmayanların en büyüğü (yanlış yazılmış km hesabı bozmasın)
 function kmBas(FR,a,kin){const o=FR.filter(r=>r.km>0&&fkey(r)<a&&(!kin||r.km<=kin.km)).sort((x,y)=>y.km-x.km)[0];return o||null}
@@ -1176,12 +1192,14 @@ function kmTers(){const L=fuelRecs().filter(r=>r.km>0);return L.filter(r=>L.some
 function kmTersHtml(){const L=kmTers();if(!L.length)return"";return`<div style="margin-top:10px;padding:8px 10px;border-radius:12px;background:color-mix(in srgb,var(--or) 16%,transparent);font-size:.78rem"><b>⚠ Km'si tutmayan kayıt var.</b> ${L.slice(0,3).map(o=>`${dFmt(fkey(o.r))} ${TY[RT(o.r)].ad} ${o.r.km.toLocaleString("tr-TR")} km, ama daha sonraki ${dFmt(fkey(o.q))} ${TY[RT(o.q)].ad} ${o.q.km.toLocaleString("tr-TR")} km`).join("; ")}. Birinin km'si ya da tarihi yanlış, Kayıtlar'dan düzelt.</div>`}
 function fuelHesap(){const FR=fuelRecs(),st=(v,l)=>`<div style="min-width:0"><div style="font-size:1.25rem;font-weight:800">${v}</div><div style="color:var(--mu);font-size:.74rem">${l}</div></div>`;
  if(fHV.m==="d"){const A=FR.filter(r=>r.km>0&&r.m3>0).sort((a,b)=>fkey(a)<fkey(b)?1:fkey(a)>fkey(b)?-1:b.id-a.id),rows=[];
-  for(const r of A){const pv=A.filter(x=>RT(x)===RT(r)&&x.km<r.km).sort((a,b)=>b.km-a.km)[0],T=TY[RT(r)];if(!pv)continue;const km=r.km-pv.km;rows.push(`<div class="hr${rows.length?"":" f"}"><div class="ic">${T.e}</div><div class="tx"><b>${T.ad} · ${f(r.m3,1)} ${T.u} · ${f(r.tl,0)} ₺</b><small>${dFmt(fkey(r))} · önceki ${T.ad} dolumundan ${km.toLocaleString("tr-TR")} km sonra</small></div><b style="text-align:right;font-size:.85rem">${f(r.m3/km*100,1)} L/100<br><span style="color:var(--mu)">${f(r.tl/km,2)} ₺/km</span></b></div>`);if(rows.length>=6)break}
+  const tm=new Map();new Set(A.map(RT)).forEach(k=>tamlar(k).forEach(t=>tm.set(t.r,t)));
+  for(const r of A){const t=tm.get(r),T=TY[RT(r)];if(r.yr){rows.push(`<div class="hr${rows.length?"":" f"}"><div class="ic">${T.e}</div><div class="tx"><b>${T.ad} · ${f(r.m3,1)} ${T.u} · ${f(r.tl,0)} ₺</b><small>${dFmt(fkey(r))} · yarım dolum, sonraki tam dolumun hesabına girer</small></div></div>`);if(rows.length>=6)break;continue}if(!t)continue;const km=t.km;rows.push(`<div class="hr${rows.length?"":" f"}"><div class="ic">${T.e}</div><div class="tx"><b>${T.ad} · ${f(r.m3,1)} ${T.u} · ${f(r.tl,0)} ₺</b><small>${dFmt(fkey(r))} · önceki ${T.ad} dolumundan ${km.toLocaleString("tr-TR")} km sonra${t.n>1?` · ${t.n-1} yarım dolumla ${f(t.l,1)} ${T.u}`:""}</small></div><b style="text-align:right;font-size:.85rem">${f(t.l/km*100,1)} L/100<br><span style="color:var(--mu)">${f(t.tl/km,2)} ₺/km</span></b></div>`);if(rows.length>=6)break}
   return rows.length?rows.join("")+'<div style="color:var(--mu);font-size:.74rem;margin-top:6px">Her dolum, aynı yakıtın bir önceki dolumuyla arasındaki km\'ye göre hesaplanır.</div>':'<div style="color:var(--mu);font-size:.9rem">Hesap için aynı yakıttan km yazılmış en az 2 dolum gerekir.</div>'}
  const now=new Date(),yr=now.getFullYear()+(fHV.m==="y"?fHV.o:0);let a,b,lab;
  if(fHV.m==="y"){a=yr+"-01-01";b=(yr+1)+"-01-01";lab=String(yr)}else{const d=new Date(now.getFullYear(),now.getMonth()+fHV.o,1),e=new Date(d.getFullYear(),d.getMonth()+1,1);a=dstr(d);b=dstr(e);lab=AYL[d.getMonth()]+" "+d.getFullYear()}
  const inP=FR.filter(r=>fkey(r)>=a&&fkey(r)<b),T0=today(),cur=T0>=a&&T0<b,kin=inP.filter(r=>r.km>0).sort((x,y)=>x.km-y.km),before=kmBas(FR,a,kin[0]);
  let k0=before?before.km:(kin[0]?kin[0].km:0),k1=cur?Math.round(carKm()):(kin.length?kin[kin.length-1].km:0);
+ if(cur&&fHV.m==="m"){const q=ayBasKm();if(q>k0)k0=Math.round(q)}
  const paid=inP.reduce((q,r)=>q+(+r.tl||0),0),nk=inP.filter(r=>!(r.km>0)),nkTl=nk.reduce((q,r)=>q+(+r.tl||0),0),km=k1-k0,rt=fuelRates(k0,k1);
  const nav=`<div style="display:flex;align-items:center;justify-content:space-between;margin:2px 0 10px"><button class="cbtn" data-fo="-1">‹</button><b>${lab}</b><button class="cbtn" data-fo="1" ${fHV.o>=0?"disabled style='opacity:.35'":""}>›</button></div>`;
  const mk=Math.max(1,+carLoad().mkm||1000),Dk=FR.filter(r=>r.km>0).map(fkey).sort()[0],D0=Dk||today(),eL={},eCt={},eS={};let estKm=0,eC=0,eN=0;
@@ -1202,7 +1220,7 @@ function odoHtml(){const k=Math.round(carKm()),s=String(k).padStart(6,"0").repla
  return s.split("").map(ch=>ch==="."?'<i class="dot">.</i>':"<b>"+ch+"</b>").join("")+"<small>KM</small>"}
 function ayRates(){const a=today().slice(0,7)+"-01",FR=fuelRecs().filter(r=>r.km>0),kin=FR.filter(r=>fkey(r)>=a).sort((x,y)=>x.km-y.km),before=kmBas(FR,a,kin[0]),k0=before?before.km:(kin[0]?kin[0].km:0);return fuelRates(k0,Math.round(carKm()))}
 function consum(k){const r=ayRates()[k];return r?r.l:null}
-function consum0(k){const L=recs.filter(r=>RT(r)===k&&r.km>0&&r.m3>0).sort((a,b)=>a.km-b.km);let lit=0,km=0;for(let i=1;i<L.length;i++){const d=L[i].km-L[i-1].km;if(d>0){km+=d;lit+=L[i].m3}}return km>0?lit/km*100:null}
+function consum0(k){let lit=0,km=0;for(const t of tamlar(k)){km+=t.km;lit+=t.l}return km>0?lit/km*100:null}
 function costKm(){const rt=ayRates(),ks=Object.keys(rt);return ks.length?ks.reduce((q,k)=>q+rt[k].c,0)/100:null}
 function perOf(pref){const m=today().slice(0,7);return pref}
 function carMonthFuel(ym){return fuelRecs().filter(r=>fkey(r).slice(0,7)===ym).reduce((q,r)=>q+(+r.tl||0),0)}
@@ -1326,7 +1344,7 @@ function histPdf(){const A=histRows();if(!A.length){toast("Kayıt yok");return}
 function carExpSheet(e){const c=carLoad(),isN=!e;e=e||{d:today(),cat:"bakim",tl:"",note:"",km:""};
  carSheet(isN?"Gider ekle":"Gideri düzenle",`<label>Tür</label><select id="crC">${Object.keys(CATS).map(k=>`<option value="${k}" ${k===e.cat?"selected":""}>${CATS[k][0]} ${CATS[k][1]}</option>`).join("")}</select><label>Tutar (₺)</label><input type="number" inputmode="decimal" id="crT" value="${e.tl}"><label>Tarih</label><input type="date" id="crD" value="${e.d}"><label>Not (isteğe bağlı)</label><input id="crN" value="${(e.note||"").replace(/"/g,"&quot;")}" placeholder="Örn: yağ değişimi"><div style="margin-top:10px;padding:10px;border-radius:12px;background:rgba(128,128,128,.12)"><b style="font-size:.85rem">🔔 Bir sonraki için hatırlat</b><label>Kaç ay sonra</label><input type="number" inputmode="numeric" id="crM" value="${e.nm||""}" placeholder="Örn: 12"><label>veya kaç km sonra</label><input type="number" inputmode="numeric" id="crK" value="${e.nk||""}" placeholder="Örn: 10000"><div style="font-size:.78rem;color:var(--mu);margin-top:6px">Süre dolmadan bildirim gelir. Km için şimdiki gösterge km'si baz alınır, kalan km Araç sekmesinde görünür.</div></div>`,()=>{const t=parseFloat($("crT").value);if(!(t>0)){toast("Tutar gir");return false}const nm=Math.max(0,Math.round(parseFloat($("crM").value))||0),nk=Math.max(0,Math.round(parseFloat($("crK").value))||0),o={id:e.id||Date.now(),d:$("crD").value||today(),cat:$("crC").value,tl:t,note:$("crN").value.trim(),nm:nm,nk:nk,km:e.km||Math.round(carKm())||0};if(isN)c.exp.push(o);else Object.assign(e,o);carSave()},isN?null:()=>{c.exp=c.exp.filter(x=>x!==e);carSave()})}
 function carFuelAdd(){let k="benzin";try{const q=localStorage.getItem("dg_fuel");if(TY[q]&&TY[q].fuel)k=q}catch(e){}
- show("add");carBack=true;$("nty").value=k;tyForm();const km=Math.round(carKm());if(km>0&&!$("nkm").value)$("nkm").value=km}
+ show("add");carBack=true;$("nty").value=k;tyForm();if(editId===null){yrKoy(0);$("nd").value=today();ayKoy(today())}const km=Math.round(carKm());if(km>0&&!$("nkm").value)$("nkm").value=km}
 function parkInfo(){const e=$("crPkI");if(!e)return;const pk=carLoad().park;if(!pk){e.textContent="Park yeri kayıtlı değil";return}const d=new Date(pk.t),q=x=>String(x).replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"})[c]);
  e.innerHTML='<b style="color:var(--tx)">Park edildi</b> · '+d.getDate()+" "+AYN2[d.getMonth()]+" "+String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0")+"<br>"+q(pk.adr||pk.lat.toFixed(4)+", "+pk.lon.toFixed(4))}
 function parkSheet(){let o=$("crPs");if(o)o.remove();const c=carLoad(),pk=c.park,pd=pk?new Date(pk.t):null;o=document.createElement("div");o.id="crPs";o.className="crov";
