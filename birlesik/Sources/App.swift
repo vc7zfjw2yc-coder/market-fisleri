@@ -397,6 +397,12 @@ class AnaViewController: UIViewController, WKUIDelegate, WKScriptMessageHandler 
 
     override func viewDidLoad() {
         super.viewDidLoad()
+        let _a = ProcessInfo.processInfo.arguments
+        if let i = _a.firstIndex(of: "-sayfa"), let j = _a.firstIndex(of: "-js") {
+            let s = _a[i + 1], js = _a[j + 1], w = Bundle.main.bundleURL.appendingPathComponent("www")
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2) { self.web.loadFileURL(s == "." ? w.appendingPathComponent("index.html") : w.appendingPathComponent(s + "/index.html"), allowingReadAccessTo: w) }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 5) { self.web.evaluateJavaScript(js) { _, _ in } }
+        }
         Yolculuk.ortak.bildir = { [weak self] in self?.tripGonder(tam: false) }
         DispatchQueue.main.asyncAfter(deadline: .now() + 2) { YerAdi.ortak.doldur() }
         YolBul.ortak.anahtar = { Trafik.ortak.acik ? Trafik.ortak.anahtar : nil }

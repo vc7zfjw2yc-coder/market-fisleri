@@ -1,0 +1,33 @@
+name: cam deneme
+on:
+  push:
+    branches: [fis-deneme]
+permissions: {contents: write}
+jobs:
+  d:
+    runs-on: macos-26
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - run: brew install xcodegen
+      - run: |
+          cd birlesik; mkdir -p www/fis www/vardiya www/fatura www/ilac www/pano
+          cp ilac/index.html www/ilac/; cp pano/index.html www/pano/; cp menu/index.html www/index.html; cp ../index.html www/fis/; cp ../vardiya.html www/vardiya/index.html; cp fatura/index.html fatura/seed.js www/fatura/
+          xcodegen generate
+          xcodebuild -project Araclarim.xcodeproj -scheme Araclarim -configuration Debug -sdk iphonesimulator -derivedDataPath dd CODE_SIGNING_ALLOWED=NO build 2>&1 | grep -E "error:|BUILD" | sort -u
+      - run: |
+          U=$(xcrun simctl list devices available | grep -E "iPhone 1[67]" | head -1 | grep -oE "[0-9A-F-]{36}"); xcrun simctl list runtimes | grep iOS
+          xcrun simctl boot $U; xcrun simctl bootstatus $U -b >/dev/null
+          xcrun simctl install $U $(find birlesik/dd -name Araclarim.app -maxdepth 6 | head -1)
+          xcrun simctl privacy $U grant location-always com.alikiyak.araclarim || true
+          B=com.alikiyak.araclarim; mkdir -p cikti
+          c(){ xcrun simctl terminate $U $B 2>/dev/null || true; xcrun simctl launch $U $B -sayfa "$2" -js "$3"; sleep ${4:-9}; xcrun simctl io $U screenshot cikti/$1.png; }
+          xcrun simctl launch $U $B; sleep 25; xcrun simctl io $U screenshot cikti/0.png
+          c vard vardiya "scrollTo(0,0);1"
+          c maas vardiya "document.querySelector('[data-t=pay]').click();scrollTo(0,0);1"
+          c fis fis "scrollTo(0,0);1"
+          c fat fatura "scrollTo(0,0);1"
+          c ilac ilac "1"
+          c menu . "1"
+          for f in cikti/*.png; do sips -Z 1100 $f >/dev/null; done
+          git config user.name x; git config user.email noreply@anthropic.com; git checkout -q --orphan cikti-x; git rm -rqf --cached . ; git add -f cikti; git commit -qm cikti; git push -f origin HEAD:refs/heads/fis-deneme-cikti
