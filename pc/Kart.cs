@@ -137,14 +137,14 @@ public static class Kart
         }
         var sol = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 14, 0) };
         sol.Children.Add(bas); sol.Children.Add(Yuzde(b));
-        var ad = Y((b.kadran.Length > 0 ? b.kadran + " · " : "") + (b.Zaman.Date == simdi.Date ? b.Zaman.ToString("HH:mm") : b.Zaman.ToString("d MMM HH:mm", System.Globalization.CultureInfo.GetCultureInfo("tr-TR"))), 15, FontWeights.Normal, Soluk);
+        var ad = Y((b.kadran.Length > 21 ? b.kadran[..20].TrimEnd() + "… · " : b.kadran.Length > 0 ? b.kadran + " · " : "") + (b.Zaman.Date == simdi.Date ? b.Zaman.ToString("HH:mm") : b.Zaman.ToString("d MMM HH:mm", System.Globalization.CultureInfo.GetCultureInfo("tr-TR"))), 15, FontWeights.Normal, Soluk);
         ad.TextTrimming = TextTrimming.CharacterEllipsis; sol.Children.Add(ad);
         foreach (var (i, x) in b.Siradaki(simdi).Select((x, i) => (i, x)))
         {
             var r = new Grid { Margin = new Thickness(0, i == 0 ? 12 : 5, 0, 0) };
-            r.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(26) }); r.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto, MaxWidth = 130 }); r.ColumnDefinitions.Add(new ColumnDefinition());
+            r.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(26) }); r.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto }); r.ColumnDefinitions.Add(new ColumnDefinition());
             var s = (FrameworkElement)SimgeCiz(x.Simge, Zemin, 18); s.HorizontalAlignment = HorizontalAlignment.Left; r.Children.Add(s);
-            var a = Y(x.Ad, 15, FontWeights.Normal, Soluk); a.TextTrimming = TextTrimming.CharacterEllipsis; a.MinWidth = 64; Grid.SetColumn(a, 1); r.Children.Add(a);
+            var a = Y(x.Ad, 15, FontWeights.Normal, Soluk); a.TextTrimming = TextTrimming.CharacterEllipsis; a.MinWidth = 64; a.MaxWidth = 124; Grid.SetColumn(a, 1); r.Children.Add(a);
             var v = Y(x.Vakit, 15, FontWeights.Bold, Brushes.White); v.Margin = new Thickness(12, 0, 0, 0); Grid.SetColumn(v, 2); r.Children.Add(v);
             sol.Children.Add(r);
         }
