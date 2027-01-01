@@ -69,6 +69,7 @@ public sealed class Uygulama : Window
             k.NewWindowRequested += (_, e) => { e.Handled = true; Disari(e.Uri); };
             k.NavigationStarting += (_, e) => { if (!Bizim(e.Uri)) { e.Cancel = true; Disari(e.Uri); } };
             k.FrameNavigationStarting += (_, e) => { if (!Bizim(e.Uri)) e.Cancel = true; };
+            k.PermissionRequested += (_, e) => { if (e.PermissionKind != CoreWebView2PermissionKind.ClipboardRead) e.State = CoreWebView2PermissionState.Deny; };   // PC'nin konumu park yerinin üstüne yazılmasın
             k.LaunchingExternalUriScheme += (_, e) => e.Cancel = true;
             k.WebMessageReceived += (_, e) => { if (Bizim(e.Source)) Gelen(e.TryGetWebMessageAsString()); };
             k.Navigate($"https://{Ev}/esit/pc.html");
