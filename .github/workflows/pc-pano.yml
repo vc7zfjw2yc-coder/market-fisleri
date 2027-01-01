@@ -2,6 +2,9 @@ name: PC Arac Panosu derle
 
 on:
   workflow_dispatch:
+  push:
+    branches: [pc-pano]
+    paths: ['pc/**', '.github/workflows/pc-pano.yml']
 
 permissions:
   contents: write
