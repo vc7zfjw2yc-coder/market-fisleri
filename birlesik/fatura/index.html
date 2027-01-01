@@ -498,7 +498,9 @@ function fuelSum(){const el=$("fsum");if(!el)return;if(ty!=="all"){el.innerHTML=
  const rows=Object.keys(TY).filter(k=>TY[k].fuel).map(k=>{const L=A.filter(r=>RT(r)===k);if(!L.length)return"";const m3=sum(L,"m3");return`<div style="display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-top:1px solid var(--bd)"><span>${TY[k].e} ${TY[k].ad} <small style="opacity:.7">· ${L.length} alım${m3?" · "+f(m3,1)+" "+TY[k].u:""}</small></span><b>${f(sum(L,"tl"))} ₺</b></div>`}).join("");
  const ln=Object.keys(TY).filter(k=>TY[k].fuel).map(k=>{const L=A.filter(r=>RT(r)===k);return L.length?`<div style="display:flex;justify-content:space-between;gap:6px;font-size:.78rem"><span>${TY[k].e} ${TY[k].ad}</span><b>${f(sum(L,"tl"))} ₺</b></div>`:""}).join("");
  el.innerHTML=`<div class="card"><span class="bd b3" data-e="🚗"><svg viewBox="0 0 24 24"><path d="M5 16V11l1.7-4.2A2 2 0 0 1 8.5 5.5h7a2 2 0 0 1 1.8 1.3L19 11v5M5 16h14M5 16v2.5M19 16v2.5"/><circle cx="8" cy="13.5" r=".8"/><circle cx="16" cy="13.5" r=".8"/></svg></span><div class="k">Araç yakıt</div><div class="v" style="color:var(--ac)">${f(sum(A,"tl"))} ₺</div><div class="s">${A.length} alım${(()=>{const k=A.filter(r=>r.km>0).sort((x,y)=>y.km-x.km)[0];return k?" · "+k.km.toLocaleString("tr-TR")+" km":""})()}</div><div style="margin-top:6px;display:grid;gap:2px">${ln}</div>${tripLine()}</div>`}
-function render(){fuelSum();const a=active(),fs=$("fs"),cur=fs.value,ss=[...new Set(a.map(r=>r.season))].sort();
+// Sayfanın bütün kodu yüklenmeden çizilmez; yakıt özeti çizilemezse de kalan kartlar çizilir
+let HAZIR=false;
+function render(){if(!HAZIR)return;try{fuelSum()}catch(e){}const a=active(),fs=$("fs"),cur=fs.value,ss=[...new Set(a.map(r=>r.season))].sort();
 fs.innerHTML='<option value="ALL">Tüm yıllar</option>'+ss.map(s=>`<option>${s}</option>`).join("");if(ss.includes(cur))fs.value=cur;
 let L=fs.value==="ALL"?[...a]:a.filter(r=>r.season===fs.value);if($("fm").value!=="ALL")L=L.filter(r=>r.month===$("fm").value);
 $("sub").textContent=L.length+" kayıt • "+sync;
@@ -1486,4 +1488,5 @@ function carImportAsk(P){const nf=P.fuel.length,ne=P.exp.length,sk=P.skip.fdup+P
   Object.keys(P.belge).forEach(k=>{if(!c[k]||P.belge[k]>c[k])c[k]=P.belge[k]});
   try{save()}catch(e){}carSave();try{render()}catch(e){}toast("İçe aktarıldı: "+nf+" yakıt, "+ne+" gider")});const ok=$("crOk");if(ok)ok.textContent="İçe aktar"}
 dbInit();
+HAZIR=true;render();
 </script></body></html>
