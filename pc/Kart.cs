@@ -108,8 +108,8 @@ public static class Kart
     public static FrameworkElement Karekod(string url, string durum)
     {
         using var g = new QRCodeGenerator(); using var d = g.CreateQrCode(url, QRCodeGenerator.ECCLevel.M); using var q = new PngByteQRCode(d);
-        var im = new Image { Source = Resim(new MemoryStream(q.GetGraphic(10))), Width = 176, Height = 176 }; RenderOptions.SetBitmapScalingMode(im, BitmapScalingMode.NearestNeighbor);
-        var kod = new Border { Background = Brushes.White, CornerRadius = new CornerRadius(12), Padding = new Thickness(2), Child = im, VerticalAlignment = VerticalAlignment.Center };
+        var im = new Image { Source = Resim(new MemoryStream(q.GetGraphic(10))), Width = 170, Height = 170 }; RenderOptions.SetBitmapScalingMode(im, BitmapScalingMode.NearestNeighbor);
+        var kod = new Border { Background = Brushes.White, CornerRadius = new CornerRadius(12), Padding = new Thickness(5), Child = im, VerticalAlignment = VerticalAlignment.Center };
         var s = new StackPanel { Margin = new Thickness(20, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
         s.Children.Add(Y("Telefona bağla", 22, FontWeights.Bold, Brushes.White));
         foreach (var t in new[] { "1. iPhone'un kamerasını karekoda tut.", "2. Çıkan Araçlarım yazısına bas.", "3. Sorunca Bağla'ya bas." }) { var x = Y(t, 15, FontWeights.Normal, Brushes.White); x.TextWrapping = TextWrapping.Wrap; x.Margin = new Thickness(0, 8, 0, 0); s.Children.Add(x); }

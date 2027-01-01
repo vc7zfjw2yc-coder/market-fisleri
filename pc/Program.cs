@@ -40,7 +40,7 @@ public static class Program
             {
                 try
                 {
-                    Directory.CreateDirectory(Ayar.Klasor); File.Copy(ben, Yer, true);
+                    Directory.CreateDirectory(Ayar.Klasor); using (var g = File.OpenRead(ben)) using (var c = File.Create(Yer)) g.CopyTo(c);
                     tek.ReleaseMutex(); tek.Dispose();
                     Process.Start(new ProcessStartInfo(Yer) { UseShellExecute = false, WorkingDirectory = Ayar.Klasor });
                     return 0;
@@ -165,7 +165,7 @@ public sealed class Pencere : Window
         var h = new WindowInteropHelper(this).Handle; if (h == IntPtr.Zero) return;
         var on = GetForegroundWindow(); if (on == h) return;
         var s = new StringBuilder(64); GetClassName(on, s, 64);
-        var k = ayar.Ustte || s.ToString() is "WorkerW" or "Progman" ? 1 : 0;
+        var k = ayar.Ustte || ayar.Son == null || s.ToString() is "WorkerW" or "Progman" ? 1 : 0;
         if (k == katman) return;
         katman = k;
         const uint f = 0x1 | 0x2 | 0x10;
