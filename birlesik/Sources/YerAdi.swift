@@ -23,7 +23,7 @@ final class YerAdi {
         let g = Yolculuk.ortak.gecmis
         guard let b = g.last(where: { yerler[Self.anahtar($0["b"] ?? 0)] == nil })?["b"] else { return }
         let p = Yolculuk.ortak.rotaBul(b) ?? []
-        guard p.count >= 4 else { kaydet(b, ["", "", "", ""]); doldur(); return }   // rotası olmayan eski yolculuk
+        guard p.count >= 4 else { kaydet(b, ["", "", "", ""]); DispatchQueue.main.async { self.doldur() }; return }   // rotası olmayan eski yolculuk
         mesgul = true
         sor(p[0], p[1]) { [weak self] x in
             guard let self = self else { return }

@@ -508,11 +508,34 @@ class AnaViewController: UIViewController, WKUIDelegate, WKScriptMessageHandler 
         }
     }
 
+    /// Sayfanın uyarı ve soruları. Önde başka pencere varsa onun üstünde açılır; hiç açılamazsa cevap yine de verilir
+    /// (cevapsız kalan uyarı uygulamayı kapatıyordu)
     func webView(_ w: WKWebView, runJavaScriptAlertPanelWithMessage msg: String, initiatedByFrame f: WKFrameInfo,
                  completionHandler: @escaping () -> Void) {
+        let c = TekCevap { _ in completionHandler() }
         let a = UIAlertController(title: nil, message: msg, preferredStyle: .alert)
-        a.addAction(UIAlertAction(title: "Tamam", style: .default) { _ in completionHandler() })
-        present(a, animated: true)
+        a.addAction(UIAlertAction(title: "Tamam", style: .default) { _ in c.ver(true) })
+        enUstte(a)
+    }
+
+    func webView(_ w: WKWebView, runJavaScriptConfirmPanelWithMessage msg: String, initiatedByFrame f: WKFrameInfo,
+                 completionHandler: @escaping (Bool) -> Void) {
+        let c = TekCevap(completionHandler)
+        let a = UIAlertController(title: nil, message: msg, preferredStyle: .alert)
+        a.addAction(UIAlertAction(title: "Vazgeç", style: .cancel) { _ in c.ver(false) })
+        a.addAction(UIAlertAction(title: "Tamam", style: .default) { _ in c.ver(true) })
+        enUstte(a)
+    }
+
+    private func enUstte(_ a: UIAlertController, _ kalan: Int = 8) {
+        var t: UIViewController = self
+        while let p = t.presentedViewController, !p.isBeingDismissed { t = p }
+        if kalan > 0, t.presentedViewController != nil || t.isBeingPresented {      // pencere açılıyor ya da kapanıyor: biraz bekle
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) { [weak self] in self?.enUstte(a, kalan - 1) }
+            return
+        }
+        guard t.viewIfLoaded?.window != nil else { return }
+        t.present(a, animated: true)
     }
 
     // Kamera izni (Market Fişlerim karekod okuma)
@@ -604,4 +627,12 @@ class AnaViewController: UIViewController, WKUIDelegate, WKScriptMessageHandler 
 
     func webViewWebContentProcessDidTerminate(_ webView: WKWebView) { webView.reload() }
     override var supportedInterfaceOrientations: UIInterfaceOrientationMask { .portrait }
+}
+
+/// Cevabı bir kez verir; pencere hiç açılamadan yok olursa "hayır" der
+final class TekCevap {
+    private var f: ((Bool) -> Void)?
+    init(_ f: @escaping (Bool) -> Void) { self.f = f }
+    func ver(_ b: Bool) { let g = f; f = nil; g?(b) }
+    deinit { f?(false) }
 }
