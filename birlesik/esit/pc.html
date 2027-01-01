@@ -1,19 +1,23 @@
 <!doctype html><html lang="tr"><head><meta charset="utf-8"><title>Araçlarım</title><style>
 *{box-sizing:border-box;margin:0}html,body{height:100%}body{display:flex;font-family:"Segoe UI Variable Text","Segoe UI",Inter,sans-serif;background:#111214;color:#fff;overflow:hidden;user-select:none}
-nav{width:218px;flex:none;display:flex;flex-direction:column;padding:20px 12px 14px;gap:4px}nav h1{font-size:21px;padding:0 10px 16px}
+nav{width:218px;flex:none;display:flex;flex-direction:column;padding:20px 12px 14px;gap:4px}nav h1{font-size:21px;padding:0 10px 4px}
 nav button{display:flex;align-items:center;gap:12px;width:100%;border:0;border-radius:12px;background:none;color:#c9ccd3;font:600 15.5px/1.2 inherit;font-family:inherit;padding:12px 10px;text-align:left;cursor:pointer}nav button:hover{background:#1c1e22}nav button.on{background:#26292f;color:#fff}nav button:focus-visible{outline:2px solid #4ba3ff}
-nav svg{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}nav .on svg{color:#4ba3ff}
+nav h3{font-size:12.5px;font-weight:600;color:#7d8089;padding:12px 10px 4px}nav svg{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}nav .on svg{color:#4ba3ff}
 #d{margin-top:auto;font-size:13px;line-height:1.4;color:#9a9ca3;padding:10px}#d b{display:block;color:#fff;font-size:14px;font-weight:600}#d.b b{color:#ffb340}nav small{color:#70737b;padding:0 10px;font-size:12px}
 main{flex:1;min-width:0;padding:10px 10px 10px 0;display:flex}iframe{flex:1;border:0;border-radius:16px;background:#1b1d21;min-width:0}
 #k{flex:1;display:none;align-items:center;justify-content:center;gap:40px;border-radius:16px;background:#1b1d21;padding:30px}#k img{width:250px;height:250px;border-radius:16px;background:#fff;padding:8px;image-rendering:pixelated}#k div{max-width:400px}#k h2{font-size:28px;margin-bottom:12px}#k p{font-size:17px;line-height:1.5;margin-top:8px;color:#dfe1e6}#k small{display:block;margin-top:18px;font-size:14px;line-height:1.5;color:#9a9ca3}
-body.ilk #k{display:flex}body.ilk iframe{display:none}body.ilk nav button:not([data-s=saat]){opacity:.4}body.ilk.saat #k{display:none}body.ilk.saat iframe{display:block}
+body.ilk #k{display:flex}body.ilk iframe{display:none}body.ilk nav button:not([data-s^=saat]):not([data-s=ayar]){opacity:.4}body.ilk.saat #k{display:none}body.ilk.saat iframe{display:block}
 </style></head><body class="ilk">
 <nav><h1>Araçlarım</h1>
+<h3>Kayıtlar</h3>
 <button data-s="fatura"><svg viewBox="0 0 24 24"><path d="M12 3c.6 3.200 4.600 5.200 4.600 9.600a4.600 4.600 0 0 1-9.200 0c0-2.100 1-3.200 2.100-4.200.1 2 1 2.600 1.600 2.600.1-1.600-.5-4.800.9-8z"/></svg>Fatura ve araç</button>
 <button data-s="fis"><svg viewBox="0 0 24 24"><path d="M6 3h12v18l-2-1.600-2 1.600-2-1.600-2 1.600-2-1.600L6 21zM9 8h6M9 12h6"/></svg>Market fişleri</button>
 <button data-s="vardiya"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M8.500 3v4M15.500 3v4"/></svg>Vardiya takvimi</button>
 <button data-s="ilac"><svg viewBox="0 0 24 24"><rect x="3" y="8" width="18" height="8" rx="4" transform="rotate(-45 12 12)"/><path d="M9.200 9.200l5.600 5.600"/></svg>İlaç takip</button>
+<h3>Saat</h3>
+<button data-s="saatim"><svg viewBox="0 0 24 24"><path d="M3 12h4l2.500-6 4 12L16 12h5"/></svg>Saatim</button>
 <button data-s="saat"><svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="3.500"/><path d="M9 6l.6-3h4.800l.6 3M9 18l.6 3h4.800l.6-3M12 9.500V12l1.500 1"/></svg>Saat kadranları</button>
+<button data-s="ayar"><svg viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg>Kadran ayarları</button>
 <div id="d" role="status"></div><small>Yönetici: Ali Kıyak</small></nav>
 <main><iframe id="f" title="Sayfa"></iframe><section id="k"><img id="q" alt="Karekod"><div><h2>Telefona bağla</h2><p>1. iPhone'un kamerasını karekoda tut.</p><p>2. Çıkan Araçlarım yazısına bas.</p><p>3. Sorunca Aç'a bas, Araçlarım birkaç saniye açık kalsın.</p><small>Kayıtların şifreli gelir. Anahtar yalnız bu karekodda ve telefonundadır.</small></div></section></main>
 <script src="esit.js"></script><script>
@@ -29,7 +33,7 @@ const beklenen=()=>{const o={...taban};kuyruk.forEach(x=>E.uygula(o,x.d));return
 function topla(){clearTimeout(zam);if(!taban)return;let d=E.degisen(beklenen(),simdi());/* yolculuk kilometresinin başlangıcı yalnız km elle değişince gider */const km=d.some(x=>/^dg_car_p/.test(x.k)&&(x.i||[]).some(i=>i.p[0]==="km"));if(!km)d=d.filter(x=>!/^dg_trip/.test(x.k));if(!d.length)return;const s=al("__s",0)+1;koy("__s",s);kuyruk.push({s,d});koy("__kuyruk",kuyruk);gonder();durum()}
 const gonder=()=>yolla({c:"yolla",d:JSON.stringify({pc,q:kuyruk})});
 addEventListener("storage",e=>{if(e.key&&e.key.startsWith("__"))return;kirli=0;clearTimeout(zam);zam=setTimeout(topla,700)});
-function mesgul(){let D;try{D=F.contentDocument}catch(e){}if(!D||!sayfa||sayfa==="saat")return false;const a=D.activeElement,n=Date.now();return !!(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)&&!/^(checkbox|radio|button)$/.test(a.type||"")&&D.hasFocus())||n-son<3000||(kirli&&n-kirli<300000)||!!D.querySelector("dialog[open]")}
+function mesgul(){let D;try{D=F.contentDocument}catch(e){}if(!D||!sayfa||SAAT[sayfa])return false;const a=D.activeElement,n=Date.now();return !!(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)&&!/^(checkbox|radio|button)$/.test(a.type||"")&&D.hasFocus())||n-son<3000||(kirli&&n-kirli<300000)||!!D.querySelector("dialog[open]")}
 /** Telefondan gelen hâl: önce buradaki değişiklik sıraya girer, sonra yenisi yazılır; PC'nin telefona henüz geçmeyenleri korunur */
 function geldi(){if(!bekleyen)return;if(mesgul()){setTimeout(geldi,1200);return}topla();
  const m=bekleyen;bekleyen=null;const onay=+(m.onay||{})[pc]||0,n=kuyruk.length,ilk=!taban;
@@ -40,23 +44,29 @@ function geldi(){if(!bekleyen)return;if(mesgul()){setTimeout(geldi,1200);return}
   const y=JSON.stringify(m.yol||null);if(y!==JSON.stringify(yol)){yol=m.yol;koy("__yol",yol);d++}T=m.t;koy("__t",T)
  }catch(e){taban=eski;kuyruk=eskiK;koy("__kuyruk",kuyruk);$("d").className="b";$("d").innerHTML="<b>Kaydedilemedi</b>Bu PC'de yer kalmamış olabilir.";return}
  document.body.classList.remove("ilk");if(n!==kuyruk.length)gonder();
- if(ilk){if(sayfa!=="saat")git("fatura")}else if(d&&sayfa&&sayfa!=="saat"){const y=F.contentWindow.scrollY;F.addEventListener("load",()=>setTimeout(()=>F.contentWindow.scrollTo(0,y),250),{once:true});kirli=0;F.contentWindow.location.reload()}durum()}
-var saatSon=null;window.kadranGonder=m=>yolla({c:"kadran",d:JSON.stringify(m)});
-function git(s){topla();const w=s==="saat";document.body.classList.toggle("saat",w);sayfa=w||taban?s:"";if(w||taban)koy("__sayfa",s);kirli=0;if(w||taban)F.src=w?"kadran.html":"../"+s+"/index.html";document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("on",b.dataset.s===s))}
+ if(ilk){if(!SAAT[sayfa])git("fatura")}else if(d&&sayfa&&!SAAT[sayfa]){const y=F.contentWindow.scrollY;F.addEventListener("load",()=>setTimeout(()=>F.contentWindow.scrollTo(0,y),250),{once:true});kirli=0;F.contentWindow.location.reload()}durum()}
+const SAAT={saat:"kadran.html",saatim:"saatim.html",ayar:"ayar.html"};var saatSon=null,ayrinti=al("__ayrinti",null);
+/** Saat işi: sıraya girer, telefon yapınca düşer */
+let isler=al("__isler",[]);const isYolla=()=>yolla({c:"is",d:JSON.stringify({pc,q:isler})});
+window.saatIs=o=>{const s=Math.max(al("__isNo",0)+1,Math.floor(Date.now()/1000)%1e9);koy("__isNo",s);isler=isler.filter(x=>!(x.i==="ayar"&&o.i==="ayar"));isler.push({...o,s,t:Date.now()});koy("__isler",isler);isYolla();return s};
+function ayrintiAl(g){if(ayrinti&&g.t<ayrinti.t)return;ayrinti=g;try{koy("__ayrinti",g)}catch(e){}if(g.pc===pc&&g.is){const n=isler.length;isler=isler.filter(x=>x.s>g.is.s);koy("__isler",isler);if(n!==isler.length)isYolla()}try{F.contentWindow.ayrintiGeldi&&F.contentWindow.ayrintiGeldi(g)}catch(e){}}
+window.kadranGonder=m=>yolla({c:"kadran",d:JSON.stringify(m)});
+function git(s){topla();const w=SAAT[s];document.body.classList.toggle("saat",!!w);sayfa=w||taban?s:"";if(w||taban)koy("__sayfa",s);kirli=0;if(w||taban)F.src=w||"../"+s+"/index.html";document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("on",b.dataset.s===s))}
 document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>git(b.dataset.s));
 /** Yalnız telefonda çalışan düğmeler gizlenir */
-F.addEventListener("load",()=>{const w=F.contentWindow,D=F.contentDocument;if(!D||!sayfa||sayfa==="saat")return;const c=D.createElement("style");c.textContent="#kdr,#kdo,#ahb,#ah,#camBtn{display:none!important}body{scrollbar-width:thin}";D.head.appendChild(c);
+F.addEventListener("load",()=>{const w=F.contentWindow,D=F.contentDocument;if(!D||!sayfa||SAAT[sayfa])return;const c=D.createElement("style");c.textContent="#kdr,#kdo,#ahb,#ah,#camBtn{display:none!important}body{scrollbar-width:thin}";D.head.appendChild(c);
  ["pointerdown","keydown","wheel"].forEach(e=>w.addEventListener(e,()=>son=Date.now(),true));w.addEventListener("input",()=>son=kirli=Date.now(),true);
  w.addEventListener("click",e=>{const a=e.target.closest&&e.target.closest("a[href]");if(a&&/^https?:/.test(a.href)&&new URL(a.href).host!==location.host){e.preventDefault();yolla({c:"ac",u:a.href})}},true);
  if(sayfa==="fatura"&&yol&&w.tripDurum)try{w.tripDurum({aktif:false,bekle:false,toplam:yol.toplam||0,yolc:0,basla:0,gecmis:yol.gecmis||[]})}catch(e){}});
 function durum(){const e=$("d"),z=T?new Date(T):null,n=z?(z.toDateString()===new Date().toDateString()?"":z.toLocaleDateString("tr-TR",{day:"numeric",month:"short"})+" ")+z.toLocaleTimeString("tr-TR",{hour:"2-digit",minute:"2-digit"}):"";
  e.className=kuyruk.length?"b":"";e.innerHTML=!hat?"<b>İnternet yok</b>Yaptıkların bağlanınca gider.":!T?"<b>Telefon bekleniyor</b>":kuyruk.length?"<b>Telefonu bekliyor</b>Telefonda Araçlarım'ı açınca değişikliğin geçer.":"<b>Telefonla aynı</b>Son bilgi: "+n}
 function mesaj(m){if(m.c==="hal"){const x=JSON.parse(m.d);if(x&&x.sayfa&&x.t>T&&(!bekleyen||x.t>bekleyen.t)){bekleyen=x;geldi()}}
- if(m.c==="kod")$("q").src=m.r;if(m.c==="hat"){hat=m.ok;if(hat&&kuyruk.length)gonder();durum()}
- if(m.c==="saat"){const x=m.d?JSON.parse(m.d):null;if(!x||!saatSon||x.t>=saatSon.t){saatSon=x;try{if(sayfa==="saat"&&F.contentWindow.saat)F.contentWindow.saat(x)}catch(e){}}}
+ if(m.c==="kod")$("q").src=m.r;if(m.c==="hat"){hat=m.ok;if(hat&&kuyruk.length)gonder();if(hat&&isler.length)isYolla();durum()}
+ if(m.c==="saat"){const x=m.d?JSON.parse(m.d):null;if(!x||!saatSon||x.t>=saatSon.t){saatSon=x;try{if(SAAT[sayfa]&&F.contentWindow.saat)F.contentWindow.saat(x)}catch(e){}}}
+ if(m.c==="ayrinti")ayrintiAl(JSON.parse(m.d));
  if(m.c==="git")git(m.s);
  if(m.c==="sifirla"){L.clear();location.reload()}}
 if(W)W.addEventListener("message",e=>mesaj(JSON.parse(e.data)));
 addEventListener("pagehide",topla);setInterval(()=>{durum()},60000);
-if(taban)document.body.classList.remove("ilk");{const x=al("__sayfa","fatura");if(taban||x==="saat")git(x)}durum();yolla({c:"hazir"});
+if(taban)document.body.classList.remove("ilk");{const x=al("__sayfa","fatura");if(taban||SAAT[x])git(x)}durum();yolla({c:"hazir"});
 </script></body></html>
