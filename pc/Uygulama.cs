@@ -169,8 +169,8 @@ public sealed class Uygulama : Window
                 var say = await w.web.ExecuteScriptAsync("JSON.stringify([!!taban,JSON.parse(localStorage.getItem('marketFisleri.v1')||'[]').length,sayfa])"); not.AppendLine($"PENCERE parça {n} {say}");
                 await Resim("10.png"); await w.web.ExecuteScriptAsync("git('fis')"); await Task.Delay(2500); await Resim("11.png");
                 await w.web.ExecuteScriptAsync("frames[0].put({id:'pc1',date:'2027-01-02',store:'PC',total:10,vat:0,no:'',vkn:'',raw:'',items:[],created:2})");
-                for (var i = 0; i < 40 && pc == null; i++) await Task.Delay(500);
-                var g = pc == null ? null : a.Ac(pc, Gidis); var s = g == null ? "" : Encoding.UTF8.GetString(g);
+                var s = "";
+                for (var i = 0; i < 40 && !s.Contains("pc1"); i++) { await Task.Delay(500); if (pc is byte[] q && a.Ac(q, Gidis) is byte[] g) s = Encoding.UTF8.GetString(g); }
                 not.AppendLine("GERİ " + s); if (say.Contains("true") && s.Contains("pc1")) { hata = 0; not.AppendLine("TAMAM pencere"); } else not.AppendLine("HATA pencere");
                 foreach (var u in Mqtt.Sunucular) { for (var i = 0; i < n; i++) await Mqtt.Yayinla(u, a.Konu + Gelis + "/" + i, Array.Empty<byte>()); await Mqtt.Yayinla(u, a.Konu + Gidis, Array.Empty<byte>()); }
             }
