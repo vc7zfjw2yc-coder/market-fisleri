@@ -23,6 +23,8 @@ final class AracEs {
     private var acele = false              // araçta "Nereye?" sonucu bekleniyor
     private var kacan = 0                  // bilinen adres üst üste kaç kez cevap vermedi
     private var sonBulunan = Date.distantPast
+    /// Araç Ekranı son 10 dakikada cevap verdi: telefon hâlâ arabada
+    var aracYakin: Bool { sonBulunan.timeIntervalSinceNow > -600 }
     private var sonTarama = Date.distantPast
     private var haritaIster = false        // araç harita istiyorsa daha sık konuş
     private lazy var karoOturum: URLSession = {

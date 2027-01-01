@@ -90,12 +90,21 @@ final class Yolculuk: NSObject, CLLocationManagerDelegate {
     /// Araç dururken konum değişmez; harita ve km yine de gelsin diye araçla düzenli konuş (aralığı AracEs belirler)
     private func aracSaatKur() {
         aracSaat?.invalidate()
+        let kuruldu = Date()          // açılışta araca cevap verecek kadar süre tanı
         let t = Timer(timeInterval: 2, repeats: true) { [weak self] t in
             guard let self = self, self.aktif else { t.invalidate(); return }
+            if Date().timeIntervalSince(kuruldu) > 60, self.unutuldu { self.bitir(); return }
             AracEs.ortak.gonder()
         }
         RunLoop.main.add(t, forMode: .common)
         aracSaat = t
+    }
+
+    /// Bitişi kaçırılmış yolculuk: araba yarım saattir gitmiyor ve Araç Ekranı da cevap vermiyor. Konum boşuna açık kalmasın;
+    /// bitir() yolculuğu arabanın durduğu an ve yerde bitmiş sayar.
+    private var unutuldu: Bool {
+        let t = (ud.dictionary(forKey: "trip_durak") as? [String: Double])?["t"] ?? basla
+        return t > 0 && Date().timeIntervalSince1970 - t > 1800 && !AracEs.ortak.aracYakin
     }
 
     private func surdur() {
