@@ -211,14 +211,15 @@ th,td{padding:9px 6px;border-bottom:1px dashed var(--line);text-align:left;verti
 th{font-size:13px;color:var(--mute);font-weight:600}
 td.n,th.n{text-align:right}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px dashed var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
+.ur{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;align-items:baseline;padding:11px 0;border-bottom:1px dashed var(--line)}.ur b{font-weight:600;overflow-wrap:anywhere}.ur .m{font-weight:700;white-space:nowrap}.ur small{color:var(--mute);font-size:13px}.ur .g{text-align:right}.ur .w{grid-column:1/-1}
 footer{text-align:center;color:var(--mute);font-size:13px;padding:0 0 30px}
 </style>
 <section id="urun" hidden>
   <div class="paper">
     <h2>Ürün fiyatları</h2>
-    <p style="margin-top:0;color:var(--mute)">Fişlere eklediğin ürünlerin ilk ve son birim fiyatı. Aynı ürünü hep aynı adla yazarsan kıyas doğru çıkar.</p>
+    <p style="margin-top:0;color:var(--mute)">Ürünlerin son birim fiyatı. Birden çok aldıysan ilk fiyatı ve değişimi de yazar.</p>
     <input id="uQ" placeholder="Ürün ara (ör. süt)" style="margin-bottom:10px">
-    <table class="stack"><thead><tr><th>Ürün</th><th class="n">Alım</th><th class="n">İlk fiyat</th><th class="n">Son fiyat</th><th class="n">Değişim</th></tr></thead><tbody id="uBody"></tbody></table>
+    <div id="uBody"></div>
   </div>
 </section>
 </main>
@@ -248,6 +249,13 @@ const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth
 const pct=(a,b)=>b?((a-b)/b*100):null;
 const pTxt=p=>p==null?'—':(p>0?'▲ %':'▼ %')+Math.abs(p).toLocaleString('tr-TR',{maximumFractionDigits:1});
 const pCls=p=>p==null?'':p>0?'up':'dn';
+/* Fişteki ürün satırına karışan barkod ve alttaki ürünün "1 AD x 26,25-B" satırı ada girmez */
+const KUYRUK=/\s+(\d+(?:[.,]\d+)?)\s*(?:ADET|AD|KG)\.?\s*[xX*×]\s*(\d[\d.,]*).*$/i;
+function adTemiz(x){const s=String(x||''),t=s.replace(/^\s*([\dOoBSIl]{8,14})\s+(?=\S)/,(a,b)=>b.replace(/\D/g,'').length>6?'':a).replace(KUYRUK,'').replace(/\s*[%&]\s?[\dOoIl]{1,2}[\s.,–-]*$/,'').trim();return/[A-ZÇĞİÖŞÜ]{2}/i.test(t)?t:s.trim()}
+// Eski kayıtların adları da temizlenir; karışan satırdaki adet, ait olduğu alttaki ürüne yazılır
+function kayitTemiz(){let d=false;for(const r of recs)(r.items||[]).forEach((i,x,A)=>{const k=String(i.n||'').match(KUYRUK),y=A[x+1],t=adTemiz(i.n);if(t===i.n)return;
+  if(k&&y){const q=+k[1].replace(',','.'),u=num(k[2]);if(q>0&&q!==1&&(y.q||1)===1&&Math.abs(q*u-y.p)<.02)y.q=q}
+  i.n=t;if(i.c==='Gıda'||i.c==='Diğer')i.c=guessCat(t);d=true});return d}
 const normName=s=>String(s||'').trim().toLocaleLowerCase('tr-TR').replace(/\s+/g,' ');
 
 let recs=[],mode='',col=null,editId=null,demo=false,real=[];
@@ -256,14 +264,15 @@ const sumBy=(arr,f)=>arr.reduce((a,r)=>a+(f?f(r):r.total),0);
 /* ---- depolama ---- */
 const LS='marketFisleri.v1';
 function useLocal(){if(mode)return;mode='local';try{recs=JSON.parse(localStorage.getItem(LS)||'[]')}catch(e){recs=[]}
+  if(!Array.isArray(recs))recs=[];try{if(kayitTemiz())saveLocal()}catch(e){}
   $('#note').textContent='Kayıtlar bu telefonda saklanıyor, internet gerekmez. Ara sıra "Yedeği kopyala" ile yedek al.';render()}
 function saveLocal(){try{localStorage.setItem(LS,JSON.stringify(recs))}catch(e){}}
 async function put(r){if(demo)return;if(mode==='db'){await col.doc(r.id).set(r)}else{const i=recs.findIndex(x=>x.id===r.id);i<0?recs.push(r):recs[i]=r;saveLocal();render()}}
 async function del(id){if(demo)return;if(mode==='db'){await col.doc(id).delete()}else{recs=recs.filter(x=>x.id!==id);saveLocal();render()}}
-(async()=>{if(!window.claude){useLocal();return}const tm=setTimeout(useLocal,10000);
+(async()=>{if(!window.claude){await null;useLocal();return}   // sayfanın geri kalanı yüklensinconst tm=setTimeout(useLocal,10000);
   try{if(!window.claude)throw 0;const db=await claude.use('db'),u=await claude.use('user');if(!db||!u)throw 0;
     const id=await u.id();col=db.collection('data/users/'+id);
-    col.onSnapshot(s=>{clearTimeout(tm);const was=mode;mode='db';const arr=s.docs.map(d=>({...d.data(),id:d.id}));if(demo)real=arr;else recs=arr;
+    col.onSnapshot(s=>{clearTimeout(tm);const was=mode;mode='db';const arr=s.docs.map(d=>({...d.data(),id:d.id}));if(demo)real=arr;else{recs=arr;try{kayitTemiz()}catch(e){}}
       $('#note').textContent='Fişlerin hesabında saklanıyor; telefondan ve bilgisayardan aynı kayıtları görürsün.';render()},
       e=>{clearTimeout(tm);useLocal()});
   }catch(e){clearTimeout(tm);useLocal()}})();
@@ -403,12 +412,12 @@ function parseReceiptText(t){// BİM gibi marketler 1,041.26 yazar: önce Türk�
     const kdvli=/[%&]\s?[\dOo]{1,2}/.test(l);
     if(!a){if(harf(l)){const o=r.items[r.items.length-1];if(o&&!o.n)o.n=ad_(l);else{if(ad)bos(ad);ad=l}}continue}
     let n=a[1];if(!harf(n)){if(ad)n=ad;else if(kdvli&&r.items.length)n='';else continue}else if(ad)bos(ad);
-    ad='';n=ad_(n);const p=num(a[2].replace(/\s/g,''));
+    const kq=n.match(KUYRUK);ad='';n=ad_(n);const p=num(a[2].replace(/\s/g,''));
     if(/INDIRIM|ISKONTO/.test(duz(n))||p<0){const o=r.items.filter(x=>x.p).pop();if(o)o.p=Math.max(0,+(o.p-Math.abs(p)).toFixed(2))}
-    else if(p>0&&n.length!==1)r.items.push({n,c:'',q,p});q=1}
+    else if(p>0&&n.length!==1)r.items.push({n,c:'',q,p});q=kq?num(kq[1])||1:1}
   if(ad)bos(ad);
   // Adı ya da fiyatı okunamayan satır da kalır; tek fiyat eksikse aşağıda toplamdan bulunur
-  function ad_(x){return x.replace(/[\s*+★•"'#]+$/,'').replace(/\s*[%&]\s?[\dOoIl]{1,2}[\s.,–-]*$/,'').trim().slice(0,80)}
+  function ad_(x){return adTemiz(x.replace(/[\s*+★•"'#]+$/,'')).slice(0,80)}
   function bos(x){if(r.items.length&&/[A-ZÇĞİÖŞÜ]{3}/i.test(x))r.items.push({n:ad_(x),c:'',q:1,p:0})}
   // Adıyla fiyatı ayrı satırlara düşmüş komşular birleşir
   for(let i=0;i<r.items.length;i++){const o=r.items[i];if(o.p)continue;const j=[i-1,i+1,i-2,i+2].find(k=>r.items[k]&&!r.items[k].n);if(j!==undefined){r.items[j].n=o.n;r.items.splice(i--,1)}}
@@ -528,12 +537,12 @@ function renderKiyas(){const ys=[...new Set(recs.map(r=>+r.date.slice(0,4)))].so
   [...$('#cats').querySelectorAll('.r')].forEach((el,i)=>{el.style.gridTemplateColumns='minmax(90px,.9fr) minmax(0,1fr) 112px';el.firstElementChild.textContent=cr[i][0]})}
 $('#kYear').onchange=renderKiyas;
 
-function renderUrun(){const q=normName($('#uQ').value),g={};
-  [...recs].sort((a,b)=>a.date.localeCompare(b.date)).forEach(r=>(r.items||[]).forEach(i=>{const k=normName(i.n);(g[k]=g[k]||{n:i.n,l:[]}).l.push({d:r.date,u:i.p/(i.q||1)})}));
-  const rows=Object.entries(g).filter(([k])=>!q||k.includes(q)).sort((a,b)=>b[1].l.length-a[1].l.length);
+function renderUrun(){const ak=n=>duz(n).replace(/[^A-Z0-9]+/g,' ').trim(),q=ak($('#uQ').value),g={};
+  [...recs].sort((a,b)=>a.date.localeCompare(b.date)).forEach(r=>(r.items||[]).forEach(i=>{const k=ak(i.n);(g[k]=g[k]||{n:i.n,l:[]}).l.push({d:r.date,u:i.p/(i.q||1)})}));
+  const rows=Object.entries(g).filter(([k])=>!q||k.includes(q)).sort((a,b)=>b[1].l.length-a[1].l.length||b[1].l[b[1].l.length-1].d.localeCompare(a[1].l[a[1].l.length-1].d));
   const f=d=>d.split('-').reverse().join('.');
-  $('#uBody').innerHTML=rows.map(([k,o])=>{const a=o.l[0],z=o.l[o.l.length-1],p=o.l.length>1?pct(z.u,a.u):null;
-    return`<tr><td>${esc(o.n)}</td><td class="n">${o.l.length}</td><td class="n"><span class="m">${tl(a.u)}</span><br><small>${f(a.d)}</small></td><td class="n"><span class="m">${tl(z.u)}</span><br><small>${f(z.d)}</small></td><td class="n m ${pCls(p)}">${pTxt(p)}</td></tr>`}).join('')||'<tr><td colspan="5" class="empty">Henüz ürün eklenmiş fiş yok.</td></tr>'}
+  $('#uBody').innerHTML=rows.map(([k,o])=>{const n=o.l.length,a=o.l[0],z=o.l[n-1],p=n>1?pct(z.u,a.u):null;
+    return`<div class="ur"><b>${esc(o.n)}</b><span class="m">${tl(z.u)}</span><small>${n>1?n+' kez alındı · son ':''}${f(z.d)}</small>${n>1?`<small class="g ${pCls(p)}">${pTxt(p)}</small><small class="w">İlk fiyat ${tl(a.u)} · ${f(a.d)}</small>`:''}</div>`}).join('')||'<div class="empty">Henüz ürün eklenmiş fiş yok.</div>'}
 $('#uQ').oninput=renderUrun;
 
 /* ---- yedek ---- */
