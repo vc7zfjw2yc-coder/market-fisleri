@@ -168,7 +168,7 @@ public sealed class Uygulama : Window
                 await Task.Delay(7000);
                 var say = await w.web.ExecuteScriptAsync("JSON.stringify([!!taban,JSON.parse(localStorage.getItem('marketFisleri.v1')||'[]').length,sayfa])"); not.AppendLine($"PENCERE parça {n} {say}");
                 await Resim("10.png"); await w.web.ExecuteScriptAsync("git('fis')"); await Task.Delay(2500); await Resim("11.png");
-                await w.web.ExecuteScriptAsync("frames[0].put({id:'pc1',date:'2027-01-02',store:'PC',total:10,vat:0,no:'',vkn:'',raw:'',items:[],created:2})");
+                await w.web.ExecuteScriptAsync("(()=>{const l=frames[0].localStorage,a=JSON.parse(l.getItem('marketFisleri.v1'));a.push({id:'pc1',date:'2027-01-02',store:'PC',total:10,items:[],created:2});l.setItem('marketFisleri.v1',JSON.stringify(a))})()");
                 var s = "";
                 for (var i = 0; i < 40 && !s.Contains("pc1"); i++) { await Task.Delay(500); if (pc is byte[] q && a.Ac(q, Gidis) is byte[] g) s = Encoding.UTF8.GetString(g); }
                 not.AppendLine("GERİ " + s); if (say.Contains("true") && s.Contains("pc1")) { hata = 0; not.AppendLine("TAMAM pencere"); } else not.AppendLine("HATA pencere");
