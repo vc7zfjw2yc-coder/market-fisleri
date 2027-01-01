@@ -21,6 +21,10 @@ public sealed class SaatBilgi
     public List<long> ilac { get; set; } = new();
     public string kadran { get; set; } = "";
     public string? resim { get; set; }
+    public sealed class Emir { public long t { get; set; } public string h { get; set; } = ""; }
+    public Emir? emir { get; set; }
+    public List<int> fav { get; set; } = new();
+    public List<int> gizli { get; set; } = new();
 
     static DateTime An(long ms) => DateTimeOffset.FromUnixTimeMilliseconds(ms).LocalDateTime;
     public DateTime Zaman => An(t);

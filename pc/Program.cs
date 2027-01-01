@@ -139,7 +139,7 @@ public abstract class Pencere : Window
             SetLong(h, -20, GetLong(h, -20) | 0x80);   // Alt+Tab'da görünmez
             Katman();
         };
-        MouseLeftButtonDown += (_, e) => { if (e.ClickCount == 2) { Uygulama.Ac(); return; } if (e.ButtonState == MouseButtonState.Pressed) { DragMove(); Yer = (Left, Top); ayar.Kaydet(); } };
+        MouseLeftButtonDown += (_, e) => { if (e.ClickCount == 2) { Uygulama.Ac(Saat ? "saat" : "fatura"); return; } if (e.ButtonState == MouseButtonState.Pressed) { DragMove(); Yer = (Left, Top); ayar.Kaydet(); } };
         ContextMenuOpening += (_, _) => ContextMenu = Menu_();
         ContextMenu = new ContextMenu();
         var dk = new DispatcherTimer { Interval = TimeSpan.FromMinutes(1) }; dk.Tick += (_, _) => Ciz(); dk.Start();
@@ -304,7 +304,12 @@ public sealed class SaatPencere : Pencere
         if (ayar.SaatSon is { } s && b.t < s.t) return (false, false);
         var yeni = ayar.SaatSon?.t != b.t; ayar.SaatSon = b; return (true, yeni);
     }
-    protected override void Ekle(ContextMenu m) => Ekle(m, "Kısa görünüm", () => { ayar.SaatKucuk = !ayar.SaatKucuk; Degisti(); }, ayar.SaatKucuk);
+    protected override void Ekle(ContextMenu m) => Kisa(m);
+    void Kisa(ContextMenu m)
+    {
+        Ekle(m, "Kadran seç", () => Uygulama.Ac("saat"));
+        Ekle(m, "Kısa görünüm", () => { ayar.SaatKucuk = !ayar.SaatKucuk; Degisti(); }, ayar.SaatKucuk);
+    }
 }
 
 /// Derlemede çalışır: görünüşleri resme çizer, şifreyi ve internet yolunu dener

@@ -28,9 +28,12 @@ public sealed class Uygulama : Window
     bool hazir;
     public WebView2 Web => web;
 
-    public static void Ac()
+    public static void Ac() => Ac(null);
+    string? ilkSayfa;
+    public static void Ac(string? sayfa)
     {
-        if (acik == null) { acik = new Uygulama(Pano.Anahtar, Ayar.Klasor); acik.Show(); }
+        if (acik == null) { acik = new Uygulama(Pano.Anahtar, Ayar.Klasor) { ilkSayfa = sayfa }; acik.Show(); }
+        else if (sayfa != null) acik.Ver(new { c = "git", s = sayfa });
         if (acik.WindowState == WindowState.Minimized) acik.WindowState = WindowState.Normal;
         acik.Activate();
     }
@@ -88,12 +91,15 @@ public sealed class Uygulama : Window
     {
         using var d = JsonDocument.Parse(s); var c = d.RootElement.GetProperty("c").GetString();
         if (c == "ac") Disari(d.RootElement.GetProperty("u").GetString() ?? "");
+        else if (c == "kadran") { var e = Encoding.UTF8.GetBytes(d.RootElement.GetProperty("d").GetString() ?? "{}"); _ = Task.WhenAll(Mqtt.Sunucular.Select(u => Task.Run(async () => { for (var i = 0; i < 3; i++) try { await Mqtt.Yayinla(u, anahtar.Konu + Anahtar.KadranEk, anahtar.Kapat(e, Anahtar.KadranEk)); return; } catch { await Task.Delay(3000); } }))); }
         else if (c == "yolla") { gidecek = d.RootElement.GetProperty("d").GetString(); _ = Yolla(); }
         else if (c == "hazir")
         {
             var ilk = !hazir; hazir = true;
             using var g = new QRCodeGenerator(); using var q = g.CreateQrCode("araclarim://pc?tam=1&k=" + anahtar.Metin, QRCodeGenerator.ECCLevel.M); using var p = new PngByteQRCode(q);
             Ver(new { c = "kod", r = "data:image/png;base64," + Convert.ToBase64String(p.GetGraphic(8)) });
+            if (Pano.Ayar.SaatSon is { } sn && acik == this) Saat(sn);
+            if (ilkSayfa != null) { Ver(new { c = "git", s = ilkSayfa }); ilkSayfa = null; }
             if (ilk) Baglan(); else Ver(new { c = "hat", ok = bagli.Any(x => x) });
         }
     }
@@ -105,8 +111,11 @@ public sealed class Uygulama : Window
             var m = new Mqtt(Mqtt.Sunucular[n], anahtar.Konu + Gelis + "/+", d => { if (anahtar.Ac(d, Gelis) is byte[] v) Dispatcher.BeginInvoke(() => Parca(v)); },
                 b => Dispatcher.BeginInvoke(() => { bagli[n] = b; Ver(new { c = "hat", ok = bagli.Any(x => x) }); }));
             _ = Task.Run(() => m.Calis(iptal.Token));
+            var s = new Mqtt(Mqtt.Sunucular[n], anahtar.Konu + Anahtar.SaatEk, d => { if (anahtar.Ac(d, Anahtar.SaatEk) is byte[] v && SaatBilgi.Oku(v) is { t: > 0 } b) Dispatcher.BeginInvoke(() => Saat(b)); });
+            _ = Task.Run(() => s.Calis(iptal.Token));
         }
     }
+    void Saat(SaatBilgi b) => Ver(new { c = "saat", d = JsonSerializer.Serialize(new { b.t, b.kadran, b.emir, b.fav, b.gizli }) });
     /// 8 bayt an, sıra, adet, içerik: aynı anın bütün parçaları gelince açılır
     void Parca(byte[] v)
     {
@@ -173,6 +182,15 @@ public sealed class Uygulama : Window
                 var s = "";
                 for (var i = 0; i < 40 && !s.Contains("pc1"); i++) { await Task.Delay(500); if (pc is byte[] q && a.Ac(q, Gidis) is byte[] g) s = Encoding.UTF8.GetString(g); }
                 not.AppendLine("GERİ " + s); if (say.Contains("true") && s.Contains("pc1")) { hata = 0; not.AppendLine("TAMAM pencere"); } else not.AppendLine("HATA pencere");
+                byte[]? em = null; foreach (var u in Mqtt.Sunucular) _ = Task.Run(() => new Mqtt(u, a.Konu + Anahtar.KadranEk, d => em = d).Calis(ic.Token));
+                w.Saat(new SaatBilgi { t = 5, kadran = "Kaplumbağa", fav = { 582, 585 } });
+                await w.web.ExecuteScriptAsync("git('saat')"); await Task.Delay(4000); await Resim("12.png");
+                await w.web.ExecuteScriptAsync("frames[0].document.querySelector('.k').click()"); await Task.Delay(1500); await Resim("13.png");
+                await w.web.ExecuteScriptAsync("frames[0].document.getElementById('o').click()");
+                for (var i = 0; i < 40 && em == null; i++) await Task.Delay(500);
+                var es = em != null && a.Ac(em, Anahtar.KadranEk) is byte[] eb ? Encoding.UTF8.GetString(eb) : ""; not.AppendLine("EMİR " + es); await Resim("14.png");
+                if (!es.Contains("\"n\"")) { hata = 1; not.AppendLine("HATA emir"); } else not.AppendLine("TAMAM emir");
+                foreach (var u in Mqtt.Sunucular) await Mqtt.Yayinla(u, a.Konu + Anahtar.KadranEk, Array.Empty<byte>());
                 foreach (var u in Mqtt.Sunucular) { for (var i = 0; i < n; i++) await Mqtt.Yayinla(u, a.Konu + Gelis + "/" + i, Array.Empty<byte>()); await Mqtt.Yayinla(u, a.Konu + Gidis, Array.Empty<byte>()); }
             }
             catch (Exception e) { not.AppendLine("HATA " + e); }
