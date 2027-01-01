@@ -38,6 +38,13 @@ jobs:
           [System.Drawing.Graphics]::FromImage($i).CopyFromScreen(0,0,0,0,$i.Size); $i.Save("$env:GITHUB_WORKSPACE\deneme\ekran.png")
           Stop-Process -Name AracPanosu
           (Get-Item cikti\AracPanosu.exe).Length / 1MB
+      - name: Resimleri dala koy
+        if: always()
+        shell: bash
+        run: |
+          cd deneme && git init -q && git checkout -q -b pc-deneme && git add -A
+          git -c user.name=ci -c user.email=ci@x commit -qm deneme
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" pc-deneme
       - uses: actions/upload-artifact@v4
         if: always()
         with:
