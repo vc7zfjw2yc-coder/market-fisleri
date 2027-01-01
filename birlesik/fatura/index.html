@@ -950,7 +950,7 @@ function tripEst(){if(!TR.ok)return 0;let b=trBase();if(!b){const k=lastKm();if(
 function tripLine(){const e=tripEst(),n=TR.aktif?" ● yolculukta":"";return`<div onclick="tripPanel()" style="margin-top:6px;font-size:.74rem;opacity:.85;cursor:pointer">📍 ${e>0?"~"+e.toLocaleString("tr-TR")+" km":"Yolculuk takibi"}${n}</div>`}
 function tripPost(d){const h=window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers.fis;if(h)h.postMessage({cmd:"trip",data:d})}
 window.trafikDurum=function(o){const e=$("trTd");if(!e||!o)return;if(!o.var&&!o.m){e.textContent="Araç Ekranı haritasında trafik için. Yalnızca bu telefonda durur.";return}e.textContent=(o.ok?"🟢 ":"🟠 ")+(o.m||"");const i=$("trT");if(i)i.placeholder=o.var?"Kayıtlı (değiştirmek için yapıştır)":"Anahtarı yapıştır";if(o.var){const s=document.createElement("span");s.textContent=" Sil";s.style.cssText="color:var(--ac);font-weight:700;cursor:pointer";s.onclick=()=>{e.textContent="";aracPost("trafik","sil");if(i)i.placeholder="Anahtarı yapıştır"};e.appendChild(s)}};
-window.tripDurum=function(o){if(o&&typeof o==="object")TR=Object.assign(TR,o,{ok:true});tripUi();aracIste()};
+window.tripDurum=function(o){if(o&&typeof o==="object")TR=Object.assign(TR,o,{ok:true});tripUi();aracIste();if(!TR.aktif)setTimeout(()=>{yakitVer();bakimVer()},60)};
 // ===== Arabadaki Araç Ekranı ile eşleşme (km, düzeltme oranı, son yakıtlar) =====
 let AES="",AEG=false;
 const aracPost=(c,d)=>{const h=window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers.fis;if(h)h.postMessage({cmd:c,data:d||""})};
@@ -1352,6 +1352,7 @@ let BKV="";
 function bakimVer(){const h=parkNat();if(!h||pid!=="p1")return;try{const L=carDue().filter(x=>!["sigorta","kasko","muayene","mtv","ceza","otopark"].includes(x.e.cat)&&(x.left!==null||x.kl!==null)),
   w=x=>Math.min(x.left===null?1e9:x.left,x.kl===null?1e9:x.kl/33);L.sort((a,b)=>w(a)-w(b));const x=L[0],y={cmd:"aracbakim",gun:0};
  if(x){if(x.due){const p=String(x.due).split("-").map(Number);y.gun=Math.round((Date.UTC(p[0],p[1]-1,p[2])-Date.UTC(2020,0,1))/864e5)}if(x.kl!==null)y.km=Math.round(x.kl)}
+ const lp=sinceFuel().find(x=>x.k==="lpg"),kl=lp&&kalanYakit(lp);if(kl&&kl.l>=0)y.lt=Math.round(kl.l);
  const j=JSON.stringify(y);if(j===BKV)return;BKV=j;h.postMessage(y)}catch(e){}}
 setTimeout(bakimVer,2000);setInterval(bakimVer,60000);
 // Kadran Atölyesi'nin "Yön bul" kadranı: ok saatte arabayı gösterir

@@ -28,10 +28,11 @@ enum GunKopru {
 enum BakimKopru {
     private static let ad = "com.alikiyak.aracbakim"
     private static let token: Int32 = { var t: Int32 = -1; return nRegister(ad, &t) == 0 ? t : -1 }()
-    static func yaz(_ gun: Int, _ km: Int?) {
+    static func yaz(_ gun: Int, _ km: Int?, _ litre: Int?) {
         guard token >= 0 else { return }
         let k = km.map { max(1, min(1_048_575, $0 + 500_000)) } ?? 0
-        _ = nSet(token, UInt64(94) << 57 | UInt64(k) << 16 | UInt64(max(0, min(65535, gun)))); _ = nPost(ad)
+        let l = UInt64(litre.map { max(0, min(200, $0)) + 1 } ?? 0)   // depoda kalan litre, 0: bilinmiyor
+        _ = nSet(token, UInt64(94) << 57 | l << 36 | UInt64(k) << 16 | UInt64(max(0, min(65535, gun)))); _ = nPost(ad)
     }
 }
 
