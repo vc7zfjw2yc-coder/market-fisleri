@@ -75,7 +75,14 @@ final class Yolculuk: NSObject, CLLocationManagerDelegate {
         yon.distanceFilter = 15
         yon.activityType = .automotiveNavigation
         yon.pausesLocationUpdatesAutomatically = false
-        if aktif { rota = (ud.array(forKey: "trip_rota_aktif") as? [Double]) ?? []; rotaT = (ud.array(forKey: "trip_rota_t_aktif") as? [Double]) ?? []; surdur(); if bitisBekliyor { planla() } }
+        if aktif { rota = (ud.array(forKey: "trip_rota_aktif") as? [Double]) ?? []; rotaT = (ud.array(forKey: "trip_rota_t_aktif") as? [Double]) ?? []
+            // surdur() Pano üzerinden yeniden Yolculuk.ortak'a bakıyor: burada hemen çağrılırsa uygulama açılışta kilitlenip kapanıyordu
+            DispatchQueue.main.async { [weak self] in
+                guard let self = self, self.aktif else { return }
+                self.surdur()
+                if self.bitisBekliyor { self.planla() }
+            }
+        }
     }
 
     private var aracSaat: Timer?
