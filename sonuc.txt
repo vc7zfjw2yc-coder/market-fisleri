@@ -1,0 +1,10 @@
+TAMAM saat yazıları
+TAMAM saat json
+TAMAM ay başı
+TAMAM konu
+TAMAM şifre
+TAMAM anahtar
+CANLI broker.hivemq.com True
+SAKLANAN broker.hivemq.com True
+CANLI broker.emqx.io True
+SAKLANAN broker.emqx.io False

@@ -1,0 +1,10 @@
+PENCERE parça 2 "[true,1,\"fatura\"]"
+GERİ {"pc":"46de19a186da573b","q":[{"s":1,"d":[{"k":"dogalgaz_v9_records_2026","i":[{"p":[{"i":"number:1"},"ode"],"v":1}]},{"k":"dogalgaz_meter","h":"{\"pi\":\"827.000\",\"ci\":\"872.500\",\"dp\":\"15\",\"up\":\"16.24\",\"elektrik\":{\"pi\":\"0\",\"ci\":\"0\",\"dp\":\"30\",\"up\":\"\"},\"su\":{\"pi\":\"0\",\"ci\":\"0\",\"dp\":\"30\",\"up\":\"\"}}"}]},{"s":2,"d":[{"k":"marketFisleri.v1","i":[{"p":[],"e":{"id":"pc1","date":"2027-01-02","store":"PC","total":10,"items":[],"created":2}}]}]}]}
+TAMAM pencere
+EMİR {"n":"Büyük saat ve randevu","t":1798883412709}
+TAMAM emir
+İŞ true {"pc":"46de19a186da573b","q":[{"i":"sayacBas","id":"cay","s":798883424,"t":1798883424724}]}
+TAMAM iş
+TAMAM sağlık
+EKRAN resim 624 dokunuş True giriş 16
+TAMAM ekran
