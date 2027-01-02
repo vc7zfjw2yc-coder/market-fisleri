@@ -151,15 +151,18 @@ final class YerListesi {
             let d = uzak(la, lo, x["lat"] as? Double ?? 0, x["lon"] as? Double ?? 0)
             var p = puan(k, ad: sade(ad.utf8), adres: sade(alt.utf8))
             let ayni = kelimeler(ad).map { String(decoding: $0, as: UTF8.self) } == tam
-            if ayni, x["onemli"] as? Bool == true { p = 4 }
+            let on = x["onemli"] as? Int ?? 0
+            if ayni, on == 2 { p = 4 }
             // Başka şehirdeki aynı adlı cadde, yakındakilerin arkasına
             if d > 60, ad.range(of: "(cadde|sokak|sokağı|bulvar| cd| sk)", options: [.regularExpression, .caseInsensitive]) != nil { p = min(p, 1) }
-            return (p, p == 4 || p == 0 ? 0 : d, i, x)
+            // Adı tam tutan ve büyük yerler, biraz uzakta da olsa öne geçer
+            return (p, p == 4 || p == 0 ? 0 : d * (ayni ? 0.3 : 1) * (p == 3 && on == 1 ? 0.3 : 1), i, x)
         }.sorted { $0.0 != $1.0 ? $0.0 > $1.0 : $0.1 != $1.1 ? $0.1 < $1.1 : $0.2 < $1.2 }
         var r: [[String: Any]] = [], uyan = 0
         let bos = s.contains { $0.0 == 0 }
         for (p, _, _, x) in s where r.count < 8 {
             if p > 0, bos, uyan >= 6 { continue }
+            if p == 0, uyan > 0, uzak(la, lo, x["lat"] as? Double ?? 0, x["lon"] as? Double ?? 0) > 100 { continue }
             let a = kelimeler(x["ad"] as? String ?? "")
             if r.contains(where: { y in kelimeler(y["ad"] as? String ?? "") == a && uzak(x["lat"] as? Double, x["lon"] as? Double, y["lat"] as? Double ?? 0, y["lon"] as? Double ?? 0) < 0.25 }) { continue }
             var y = x

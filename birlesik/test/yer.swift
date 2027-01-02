@@ -14,9 +14,11 @@ func yerSina() {
     }
     precondition(YerListesi.ortak.ara("qwxzqwxz", la, lo).isEmpty)
     // Semt adı, aynı adlı dükkândan önce; başka şehirdeki cadde yakındakinden sonra
-    let k: [[String: Any]] = [["ad": "Kızılay", "alt": "Altındağ", "lat": 39.926, "lon": 32.926], ["ad": "Kızılay", "alt": "Çankaya", "lat": 39.92, "lon": 32.854, "onemli": true]]
+    let k: [[String: Any]] = [["ad": "Kızılay", "alt": "Altındağ", "lat": 39.926, "lon": 32.926], ["ad": "Kızılay", "alt": "Çankaya", "lat": 39.92, "lon": 32.854, "onemli": 2]]
     precondition(YerListesi.diz("kızılay", k, la, lo).first?["alt"] as? String == "Çankaya")
     let c: [[String: Any]] = [["ad": "Natoyolu Caddesi", "alt": "Ümraniye", "lat": 41.0, "lon": 29.17], ["ad": "Natoyolu Caddesi", "alt": "Mamak", "lat": 39.9, "lon": 32.92]]
     precondition(YerListesi.diz("natoyolu caddesi", c, la, lo).first?["alt"] as? String == "Mamak")
+    let a: [[String: Any]] = [["ad": "Armada Kuaför", "alt": "Çankaya", "lat": 39.93, "lon": 32.90], ["ad": "Armada", "alt": "Söğütözü", "lat": 39.913, "lon": 32.81, "onemli": 1]]
+    precondition(YerListesi.diz("armada", a, la, lo).first?["ad"] as? String == "Armada")
     print("yer araması tamam")
 }
