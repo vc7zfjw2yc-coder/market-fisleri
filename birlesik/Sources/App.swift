@@ -69,9 +69,10 @@ enum Alarm {
         AlarmKopru.yaz(liste(j).sorted { $0.0 < $1.0 }.map { a in AlarmKopru.Bir(dakika: AlarmKopru.dakikaNo(a.0), tur: a.1.hasPrefix("Mola") ? 2 : a.1.hasSuffix("başlıyor") ? 0 : a.1.hasPrefix("Alarm ") ? 3 : 1) })
     }
     /// Önce gerçek alarm (iOS 26+), olmazsa bildirim
-    static func kur(_ json: String) {
-        UserDefaults.standard.set(json, forKey: "vardiyaAlarmSon"); kadranaVer()
-        let l = liste(json)
+    /// tel: iPhone çalsın, saat: Kadran Atölyesi saate yazsın (Vardiya takvimindeki iki tuş)
+    static func kur(_ json: String, tel: Bool = true, saat: Bool = true) {
+        UserDefaults.standard.set(saat ? json : "[]", forKey: "vardiyaAlarmSon"); kadranaVer()
+        let l = tel ? liste(json) : []
         #if canImport(AlarmKit)
         if #available(iOS 26.0, *) {
             Task {
@@ -455,7 +456,7 @@ class AnaViewController: UIViewController, WKUIDelegate, WKScriptMessageHandler 
         if cmd == "copy", let s = b["data"] as? String { UIPasteboard.general.string = s }
         if cmd == "ocr", let s = b["data"] as? String { FisOCR.oku(s) { [weak self] js in self?.web.evaluateJavaScript(js, completionHandler: nil) } }
         if cmd == "qr", let s = b["data"] as? String { FisOCR.karekod(s) { [weak self] js in self?.web.evaluateJavaScript(js, completionHandler: nil) } }
-        if cmd == "alarms", let s = b["data"] as? String { Alarm.kur(s) }
+        if cmd == "alarms", let s = b["data"] as? String { Alarm.kur(s, tel: b["tel"] as? Bool ?? true, saat: b["saat"] as? Bool ?? true) }
         if cmd == "test" { Alarm.deneme() }
         if cmd == "hatirlat", let s = b["data"] as? String { Alarm.hatirlat(s) }
         if cmd.hasPrefix("yedek") { yedek?.komut(cmd, b["data"] as? String) }
