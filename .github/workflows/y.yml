@@ -1,8 +1,3 @@
 on: {push: {branches: [yer-deneme]}}
 jobs:
-  w: {runs-on: ubuntu-latest, steps: [{uses: actions/checkout@v4}, {run: "bash w.sh"}]}
-  y:
-    strategy: {fail-fast: false, matrix: {os: [macos-26-intel, macos-15]}}
-    runs-on: ${{matrix.os}}
-    timeout-minutes: 12
-    steps: [{uses: actions/checkout@v4}, {run: "swift a.swift 2>&1 | tail -150"}]
+  w: {runs-on: ubuntu-latest, timeout-minutes: 25, steps: [{uses: actions/checkout@v4}, {run: "pip install -q overturemaps && overturemaps download --bbox=32.4,39.65,33.2,40.2 -f geojsonseq --type=place -o p.jsonl && ls -la p.jsonl && head -c 1500 p.jsonl && echo && python3 o.py"}]}
