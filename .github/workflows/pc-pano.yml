@@ -26,7 +26,7 @@ jobs:
           cp birlesik/esit/esit.js birlesik/esit/pc.html birlesik/esit/kadran.html birlesik/esit/saatim.html birlesik/esit/ayar.html birlesik/esit/saat.css birlesik/esit/ortak.js birlesik/esit/renk.js birlesik/esit/saglik.html birlesik/esit/ekran.html www/esit/
           git clone -q --depth 1 -b pc-kadran https://github.com/vc7zfjw2yc-coder/kadran-atolyesi-ios www/kadran && rm -rf www/kadran/.git && ls www/kadran | wc -l
           curl -fsSL https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js -o www/fis/jsQR.js; cp www/fis/jsQR.js www/fatura/
-          curl -fsSL https://raw.githubusercontent.com/vc7zfjw2yc-coder/vardiya-takvimi/main/index.html -o www/vardiya/index.html
+          rm -rf /tmp/vt && git clone -q --depth 1 https://github.com/vc7zfjw2yc-coder/vardiya-takvimi /tmp/vt && cp /tmp/vt/index.html www/vardiya/index.html && git -C /tmp/vt log -1 --format='vardiya surumu %h %s'
           cd www && 7z a -tzip ../pc/www.zip . >/dev/null
       - name: Derle
         run: dotnet publish pc/AracPanosu.csproj -c Release -o cikti
