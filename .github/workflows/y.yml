@@ -1,4 +1,3 @@
 on: {push: {branches: [yer-deneme]}}
-permissions: {contents: write}
 jobs:
-  w: {runs-on: ubuntu-latest, timeout-minutes: 25, steps: [{uses: actions/checkout@v4}, {run: "pip install -q overturemaps && overturemaps download --bbox=32.4,39.65,33.2,40.2 -f geojsonseq --type=place -o p.jsonl 2>/dev/null && python3 uret.py && git checkout -q --orphan yer-listesi && git rm -rqf --cached . && git add -f yerler.bin && git -c user.name=x -c user.email=x@x commit -qm liste && git push -qf origin yer-listesi"}]}
+  y: {runs-on: macos-26-intel, timeout-minutes: 15, steps: [{uses: actions/checkout@v4}, {run: "swiftc -O birlesik/Sources/YolBul.swift birlesik/Sources/YerListesi.swift c/main.swift -o /tmp/a && /tmp/a"}, {run: "swiftc birlesik/Sources/RotaDepo.swift birlesik/Sources/YolBul.swift birlesik/Sources/YerListesi.swift birlesik/test/yol.swift birlesik/test/yer.swift birlesik/test/main.swift -o /tmp/rt && /tmp/rt"}]}

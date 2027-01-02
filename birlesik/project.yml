@@ -1,0 +1,57 @@
+name: Araclarim
+options:
+  bundleIdPrefix: com.alikiyak
+  deploymentTarget:
+    iOS: "16.0"
+settings:
+  base:
+    CODE_SIGNING_ALLOWED: NO
+    CODE_SIGNING_REQUIRED: NO
+    CODE_SIGN_IDENTITY: ""
+    SWIFT_VERSION: "5.0"
+    TARGETED_DEVICE_FAMILY: "1,2"
+    MARKETING_VERSION: "1.1"
+    CURRENT_PROJECT_VERSION: "2"
+    ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+    GENERATE_INFOPLIST_FILE: NO
+targets:
+  Araclarim:
+    type: application
+    platform: iOS
+    sources:
+      - Sources
+      - Assets.xcassets
+      - path: www
+        type: folder
+    info:
+      path: Info.plist
+      properties:
+        CFBundleDisplayName: Araçlarım
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        UILaunchScreen:
+          UIColorName: ""
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: false
+          UISceneConfigurations:
+            UIWindowSceneSessionRoleApplication:
+              - UISceneConfigurationName: Default
+                UISceneDelegateClassName: $(PRODUCT_MODULE_NAME).SceneDelegate
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        UISupportedInterfaceOrientations~ipad: [UIInterfaceOrientationPortrait, UIInterfaceOrientationPortraitUpsideDown, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
+        UIRequiresFullScreen: true
+        ITSAppUsesNonExemptEncryption: false
+        UIBackgroundModes: [location]
+        CFBundleURLTypes:
+          - CFBundleURLName: com.alikiyak.araclarim
+            CFBundleURLSchemes: [araclarim]
+        NSLocationWhenInUseUsageDescription: Yolculukta gidilen kilometreyi hesaplamak için konum kullanılır
+        NSLocationAlwaysAndWhenInUseUsageDescription: Araba bağlanınca arka planda gidilen kilometreyi hesaplamak için konum kullanılır
+        NSAlarmKitUsageDescription: Mesai başlamadan önce alarm çalmak için
+        NSLocalNetworkUsageDescription: Arabadaki Araç Ekranı ile km ve yakıt kayıtlarını eşitlemek için yerel ağ kullanılır
+        NSCameraUsageDescription: Fişteki karekodu okumak için kamera kullanılır
+        NSPhotoLibraryUsageDescription: Fiş fotoğrafını galeriden seçmek için
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.alikiyak.araclarim
+        PRODUCT_NAME: Araclarim

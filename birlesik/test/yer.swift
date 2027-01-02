@@ -1,0 +1,22 @@
+import Foundation
+
+/// Yer araması: uygulamadaki Ankara listesi (Mamak'tan bakarak)
+func yerSina() {
+    YerListesi.dosya = URL(fileURLWithPath: "birlesik/yerler.bin")
+    let la = 39.925, lo = 32.925
+    func ilk(_ m: String) -> String {
+        let y = YerListesi.diz(m, YerListesi.ortak.ara(m, la, lo), la, lo).first
+        return (y?["ad"] as? String ?? "-") + " | " + (y?["alt"] as? String ?? "")
+    }
+    for m in ["Miniciyt natoyolu", "Minicity natoyolu", "minicity nato yolu", "MİNİCİTY Natoyolu Caddesi 238", "Minicity AVM Mamak"] {
+        let s = ilk(m)
+        precondition(s.hasPrefix("Minicity AVM") && s.contains("Natoyolu"), "\(m) -> \(s)")
+    }
+    precondition(YerListesi.ortak.ara("qwxzqwxz", la, lo).isEmpty)
+    // Semt adı, aynı adlı dükkândan önce; başka şehirdeki cadde yakındakinden sonra
+    let k: [[String: Any]] = [["ad": "Kızılay", "alt": "Altındağ", "lat": 39.926, "lon": 32.926], ["ad": "Kızılay", "alt": "Çankaya", "lat": 39.92, "lon": 32.854, "onemli": true]]
+    precondition(YerListesi.diz("kızılay", k, la, lo).first?["alt"] as? String == "Çankaya")
+    let c: [[String: Any]] = [["ad": "Natoyolu Caddesi", "alt": "Ümraniye", "lat": 41.0, "lon": 29.17], ["ad": "Natoyolu Caddesi", "alt": "Mamak", "lat": 39.9, "lon": 32.92]]
+    precondition(YerListesi.diz("natoyolu caddesi", c, la, lo).first?["alt"] as? String == "Mamak")
+    print("yer araması tamam")
+}

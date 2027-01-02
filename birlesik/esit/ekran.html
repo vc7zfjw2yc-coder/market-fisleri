@@ -1,0 +1,26 @@
+<!doctype html><html lang="tr"><head><meta charset="utf-8"><script src="renk.js"></script><title>Telefondaki uygulama</title><link rel="stylesheet" href="saat.css"><style>
+html,body{height:100%}body{display:flex;gap:34px;align-items:center;justify-content:center;padding:16px;overflow:hidden}.te{height:100%;aspect-ratio:var(--o,390/844);max-height:940px;border-radius:44px;background:#000;box-shadow:0 0 0 7px #17181b,0 0 0 9px var(--s);position:relative;overflow:hidden;flex:none;cursor:default;touch-action:none}
+.te img{width:100%;height:100%;display:block;-webkit-user-drag:none}.te:focus{outline:none}#bk{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:30px;gap:12px;background:rgba(10,11,13,.86);color:#fff;font-size:15.5px;line-height:1.5}#bk b{font-size:20px}#bk.gz{display:none}
+aside{width:250px;flex:none}aside h1{font-size:24px;line-height:1.25}aside p{color:var(--g);font-size:14.5px;line-height:1.55;margin-top:10px}aside .d{width:100%;justify-content:center;margin-top:14px}@media(max-width:760px){aside{display:none}}
+</style></head><body><div class="te" id="t" tabindex="0" aria-label="Telefondaki Kadran Atölyesi"><img id="g" alt=""><div id="bk"><b>Telefon bekleniyor</b><span>iPhone'da Kadran Atölyesi'ni aç. Açık durduğu sürece ekranı burada görünür.</span></div></div>
+<aside><h1>Kadran Atölyesi</h1><p>Telefondaki uygulamanın kendisi. Fareyle bas, tekerlekle kaydır, yazı kutusuna basıp klavyeden yaz.</p><p>Telefonda uygulama açık durmalı. Kilitlenirse görüntü durur, açınca devam eder.</p><button class="d" id="ya" style="display:none">Yenile</button></aside>
+<script>
+"use strict";
+const $=i=>document.getElementById(i),T=$("t"),G=$("g"),BK=$("bk"),o=Math.random().toString(36).slice(2,10);let n=0,a=0,son=0,q=[],z=0,bas=null,url=null;
+const gonder=()=>{z=0;const h=q;q=[];parent.ekranGiris({o,n:++n,a,h})},ekle=(...h)=>{q.push(h);if(!z)z=setTimeout(gonder,35)};
+const yer=e=>{const b=T.getBoundingClientRect();return[Math.min(1,Math.max(0,(e.clientX-b.left)/b.width)),Math.min(1,Math.max(0,(e.clientY-b.top)/b.height))].map(x=>+x.toFixed(4))};
+T.addEventListener("pointerdown",e=>{if(e.button)return;e.preventDefault();T.focus();T.setPointerCapture(e.pointerId);bas={p:yer(e),t:Date.now(),s:0}});
+T.addEventListener("pointermove",e=>{if(!bas)return;const p=yer(e);if(!bas.s){if(Math.hypot((p[0]-bas.p[0])*390,(p[1]-bas.p[1])*844)<6)return;bas.s=1;ekle("b",...bas.p)}const l=q[q.length-1];if(l&&l[0]==="g"&&q.length>3){l[1]=p[0];l[2]=p[1]}else ekle("g",...p)});
+// basılı tutma da gider: 350 ms sonra parmak iner
+setInterval(()=>{if(bas&&!bas.s&&Date.now()-bas.t>350){bas.s=1;ekle("b",...bas.p)}},60);
+const birak=e=>{if(!bas)return;const p=yer(e);if(bas.s)ekle("s",...p);else ekle("t",...bas.p);bas=null};T.addEventListener("pointerup",birak);T.addEventListener("pointercancel",birak);
+let wx=0,wy=0,wz=0;T.addEventListener("wheel",e=>{e.preventDefault();const k=e.deltaMode===1?30:1,b=T.getBoundingClientRect();wx+=e.deltaX*k/b.width;wy+=e.deltaY*k/b.height;const p=yer(e);if(!wz)wz=setTimeout(()=>{wz=0;const c=x=>Math.max(-.42,Math.min(.42,x));const y=c(wy*1.5),x=c(wx*1.5);wx=wy=0;ekle("k",Math.min(.9,Math.max(.1,p[0])),y>0?Math.max(.55,Math.min(.8,p[1])):Math.min(.45,Math.max(.2,p[1])),+x.toFixed(3),+y.toFixed(3))},90)},{passive:false});
+T.addEventListener("keydown",e=>{if(e.ctrlKey||e.metaKey){if(e.key.toLowerCase()==="v")navigator.clipboard.readText().then(t=>t&&ekle("y",t.slice(0,500))).catch(()=>{});return}const k=e.key==="Backspace"?"\b":e.key==="Enter"?"\n":e.key.length===1?e.key:"";if(k){e.preventDefault();const l=q[q.length-1];if(l&&l[0]==="y")l[1]+=k;else ekle("y",k)}});
+window.kare=m=>{if(!m.r){if(m.n>=a){a=m.n;if(G.src)canli()}return}const d=Uint8Array.from(atob(m.r),c=>c.charCodeAt(0));if(m.n<a&&Date.now()-son<8000)return;a=m.n;son=Date.now();const u=URL.createObjectURL(new Blob([d],{type:"image/jpeg"}));G.onload=()=>{if(url)URL.revokeObjectURL(url);url=u;T.style.setProperty("--o",G.naturalWidth+"/"+G.naturalHeight)};G.src=u;BK.className="gz";gonder()};
+window.durum=()=>{};
+// telefon bağlı mı: 2 saniyede bir haber gider, cevap kesilirse söylenir
+let bekle=0;setInterval(()=>{if(document.hidden)return;gonder();bekle++},2000);
+window.canli=()=>{son=Date.now();BK.className="gz"};
+setInterval(()=>{if(son&&Date.now()-son>12000&&!document.hidden){BK.className="";BK.firstElementChild.textContent="Görüntü durdu";BK.lastElementChild.textContent="Telefonda Kadran Atölyesi'ni yeniden aç."}},1000);
+addEventListener("pagehide",()=>parent.ekranDur());gonder();T.focus();
+</script></body></html>
