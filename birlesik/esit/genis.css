@@ -1,5 +1,5 @@
 /* Sayfaların bilgisayar düzeni. Yalnız PC penceresinde, sayfa genişken devreye girer; telefondaki görünüme dokunmaz. Yönetici: Ali Kıyak */
-:root.pcw.pcw.pcw body nav,:root.pcw.pcw.pcw body .tabs{display:none!important}
+:root.pcm.pcm.pcm body nav,:root.pcm.pcm.pcm body .tabs{display:none!important}
 :root.pcw.pcw.pcw body{scrollbar-width:thin}
 :root.pcw.pcw.pcw button,:root.pcw.pcw.pcw select,:root.pcw.pcw.pcw label{cursor:pointer}
 
@@ -54,3 +54,5 @@
 /* İlaç */
 .pcw.pcw.pc-ilac body main,.pcw.pcw.pc-ilac body header,.pcw.pcw.pc-ilac body footer{max-width:1100px!important;margin-inline:0!important;padding-inline:26px!important}
 @media(max-width:1080px){.pcw.pcw.pc-fatura #v-list.on{grid-template-columns:1fr 1fr 1fr}.pcw.pcw.pc-fatura #v-list>.sel2{grid-column:1/-1}.pcw.pcw.pc-fatura #list .li>div:first-child{grid-template-columns:125px minmax(0,1fr)}}
+@media(max-width:860px){.pcw.pcw.pc-fatura #v-add.on,.pcw.pcw.pc-fis #fisler:not([hidden]):not([style*=none]){grid-template-columns:minmax(0,1fr)}.pcw.pcw.pc-fatura #v-add>.card{grid-column:1;grid-row:auto}.pcw.pcw.pc-fatura #v-cmp.on{grid-template-columns:220px minmax(0,1fr)}.pcw.pcw.pc-vardiya .wrap{grid-template-columns:minmax(0,1fr) 210px}.pcw.pcw.pc-fis #kpi{grid-template-columns:repeat(2,1fr)!important}.pcw.pcw.pc-fatura #list .li>div:first-child{grid-template-columns:1fr;gap:1px}}
+@media(max-width:940px){.pcw.pcw.pc-vardiya .grid{gap:5px!important}.pcw.pcw.pc-vardiya .grid .c{padding:7px 5px!important}.pcw.pcw.pc-vardiya .grid .c b{font-size:13px!important;text-overflow:clip!important}.pcw.pcw.pc-fatura #v-car>.hero{max-height:300px;width:100%}}
