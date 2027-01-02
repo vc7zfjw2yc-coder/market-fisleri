@@ -10,6 +10,9 @@ public sealed class Mqtt
     readonly string adres, konu;
     readonly Action<byte[]> geldi;
     readonly Action<bool>? durum;
+    volatile Func<byte[], Task>? yol;
+    /// Açık bağlantıdan hemen yollar, sunucu saklamaz (ekran aynasının fare ve klavyesi)
+    public async Task Gonder(string k, byte[] d) { if (yol is { } y) try { await y(Paket(0x30, Metin(k).Concat(d).ToArray())); } catch { } }
     public Mqtt(string adres, string konu, Action<byte[]> geldi, Action<bool>? durum = null) { this.adres = adres; this.konu = konu; this.geldi = geldi; this.durum = durum; }
 
     static byte[] Metin(string s) { var b = Encoding.UTF8.GetBytes(s); return new[] { (byte)(b.Length >> 8), (byte)b.Length }.Concat(b).ToArray(); }
@@ -74,7 +77,7 @@ public sealed class Mqtt
                     {
                         if (v.Length < 2 || v[1] != 0) return;
                         await Yolla(Paket(0x82, new byte[] { 0, 1 }.Concat(Metin(konu)).Append((byte)0).ToArray()));
-                        baglandi(); durum?.Invoke(true);
+                        yol = Yolla; baglandi(); durum?.Invoke(true);
                     }
                     else if (bas >> 4 == 3 && v.Length >= 2)
                     {
@@ -84,7 +87,7 @@ public sealed class Mqtt
                 }
             }
         }
-        finally { ic.Cancel(); try { await nabiz; } catch { } }
+        finally { yol = null; ic.Cancel(); try { await nabiz; } catch { } }
     }
     /// Sınama: saklanan tek mesaj yollar (boş veri saklananı siler)
     public static async Task Yayinla(string adres, string konu, byte[] d)

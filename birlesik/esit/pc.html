@@ -1,12 +1,12 @@
 <!doctype html><html lang="tr"><head><meta charset="utf-8"><script src="renk.js"></script><title>Araçlarım</title><style>
 *{box-sizing:border-box;margin:0}html,body{height:100%}body{display:flex;font-family:"Segoe UI Variable Text","Segoe UI",Inter,sans-serif;background:var(--z0);color:var(--y);overflow:hidden;user-select:none}
 nav{width:232px;flex:none;overflow-y:auto;scrollbar-width:none;display:flex;flex-direction:column;padding:20px 12px 14px;gap:4px}nav h1{font-size:21px;padding:0 10px 4px}
-nav button{display:flex;align-items:center;gap:12px;width:100%;border:0;border-radius:12px;background:none;color:var(--y2);font:600 15.5px/1.2 inherit;font-family:inherit;padding:11px 10px;text-align:left;cursor:pointer;flex:none}nav button:hover{background:var(--z2)}nav button.on{background:var(--z3);color:var(--y)}nav button:focus-visible{outline:2px solid var(--va)}
+nav button{display:flex;align-items:center;gap:12px;width:100%;border:0;border-radius:12px;background:none;color:var(--y2);font:600 15px/1.2 inherit;font-family:inherit;padding:11px 10px;text-align:left;cursor:pointer;flex:none}nav button:hover{background:var(--z2)}nav button.on{background:var(--z3);color:var(--y)}nav button:focus-visible{outline:2px solid var(--va)}
 nav .alt{display:none;flex-direction:column;gap:1px;margin:0 0 6px 20px;padding-left:10px;border-left:2px solid var(--c)}nav .alt.on{display:flex}nav .alt button{padding:8px 10px;font-size:14.5px;gap:10px;border-radius:10px;font-weight:500}nav .alt svg{width:18px;height:18px}nav .alt button.on{background:var(--v);color:var(--vy)}nav .alt button.on svg{color:inherit}nav::-webkit-scrollbar{width:0}nav h3{font-size:12.5px;font-weight:600;color:var(--g);padding:12px 10px 4px}nav svg{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}nav .on svg{color:var(--va)}
 #d{margin-top:auto;font-size:13px;line-height:1.4;color:var(--g);padding:10px}#d b{display:block;color:var(--y);font-size:14px;font-weight:600}#d.b b{color:#ffb340}nav small{color:var(--g);padding:0 10px;font-size:12px}
 main{flex:1;min-width:0;padding:10px 10px 10px 0;display:flex}iframe{flex:1;border:0;border-radius:16px;background:var(--z1);min-width:0}
 #k{flex:1;display:none;align-items:center;justify-content:center;gap:40px;border-radius:16px;background:var(--z1);padding:30px}#k img{width:250px;height:250px;border-radius:16px;background:#fff;padding:8px;image-rendering:pixelated}#k div{max-width:400px}#k h2{font-size:28px;margin-bottom:12px}#k p{font-size:17px;line-height:1.5;margin-top:8px;color:var(--y2)}#k small{display:block;margin-top:18px;font-size:14px;line-height:1.5;color:var(--g)}
-body.ilk #k{display:flex}body.ilk iframe{display:none}body.ilk nav [data-s]:not([data-s^=saat]):not([data-s=ayar]){opacity:.4}body.ilk.saat #k{display:none}body.ilk.saat iframe{display:block}
+body.ilk #k{display:flex}body.ilk iframe{display:none}body.ilk nav [data-s]:not([data-s^=saat]):not([data-s=ayar]):not([data-s=saglik]):not([data-s=ekran]){opacity:.4}body.ilk.saat #k{display:none}body.ilk.saat iframe{display:block}
 #rb{margin-top:2px}#rp{position:fixed;left:14px;bottom:78px;z-index:9;display:none;width:292px;background:var(--z2);border-radius:18px;padding:16px;box-shadow:0 14px 40px rgba(0,0,0,.45),0 0 0 1px var(--c)}#rp.on{display:block}#rp b{font-size:14px;font-weight:600}#rp div{display:flex;flex-wrap:wrap;gap:9px;margin:10px 0 16px}#rp div button,#rp label{width:36px;height:36px;border-radius:50%;border:0;cursor:pointer;box-shadow:0 0 0 1px var(--s);position:relative;overflow:hidden;display:block}#rp .on,#rp label.on{box-shadow:0 0 0 3px var(--z2),0 0 0 5px var(--va)}#rp label{background:conic-gradient(#f43f5e,#f59e0b,#84cc16,#06b6d4,#6366f1,#d946ef,#f43f5e)}#rp input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}#rp button:focus-visible{outline:2px solid var(--va);outline-offset:3px}#ri{border:0;border-radius:12px;background:var(--z3);color:var(--y);font:600 14px/1 inherit;font-family:inherit;padding:12px;width:100%;cursor:pointer}
 @media(max-height:830px){nav{padding-top:12px}nav button{padding-block:8px}nav .alt button{padding-block:6px}nav h3{padding-top:6px}#d{padding-block:6px}}
 </style></head><body class="ilk">
@@ -18,8 +18,10 @@ body.ilk #k{display:flex}body.ilk iframe{display:none}body.ilk nav [data-s]:not(
 <button data-s="ilac"><svg viewBox="0 0 24 24"><rect x="3" y="8" width="18" height="8" rx="4" transform="rotate(-45 12 12)"/><path d="M9.200 9.200l5.600 5.600"/></svg>İlaç takip</button>
 <h3>Saat</h3>
 <button data-s="saatim"><svg viewBox="0 0 24 24"><path d="M3 12h4l2.500-6 4 12L16 12h5"/></svg>Saatim</button>
+<button data-s="saglik"><svg viewBox="0 0 24 24"><path d="M12 20C6 15.500 3.500 12.500 3.500 9A4.500 4.500 0 0 1 12 6.800 4.500 4.500 0 0 1 20.500 9c0 3.500-2.500 6.500-8.500 11z"/></svg>Sağlık</button>
 <button data-s="saat"><svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="3.500"/><path d="M9 6l.6-3h4.800l.6 3M9 18l.6 3h4.800l.6-3M12 9.500V12l1.500 1"/></svg>Saat kadranları</button>
 <button data-s="ayar"><svg viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg>Kadran ayarları</button>
+<button data-s="ekran"><svg viewBox="0 0 24 24"><rect x="7" y="3" width="10" height="18" rx="2.500"/><path d="M11 18h2"/></svg>Telefondaki uygulama</button>
 <div id="d" role="status"></div><button id="rb" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18c1.500 0 2-1 1.500-2.200-.6-1.500.3-2.800 2-2.800H18a3 3 0 0 0 3-3c0-5.500-4-10-9-10z"/><path d="M7.500 11h.01M10.500 7.500h.01M15 8h.01" stroke-width="2.800"/></svg>Renk</button><small>Yönetici: Ali Kıyak</small></nav>
 <div id="rp" role="dialog" aria-label="Renk"><b>Zemin</b><div data-n="z"></div><b>Düğme</b><div data-n="v"></div><button id="ri">İlk haline döndür</button></div>
 <main><iframe id="f" title="Sayfa"></iframe><section id="k"><img id="q" alt="Karekod"><div><h2>Telefona bağla</h2><p>1. iPhone'un kamerasını karekoda tut.</p><p>2. Çıkan Araçlarım yazısına bas.</p><p>3. Sorunca Aç'a bas, Araçlarım birkaç saniye açık kalsın.</p><small>Kayıtların şifreli gelir. Anahtar yalnız bu karekodda ve telefonundadır.</small></div></section></main>
@@ -48,13 +50,15 @@ function geldi(){if(!bekleyen)return;if(mesgul()){setTimeout(geldi,1200);return}
  }catch(e){taban=eski;kuyruk=eskiK;koy("__kuyruk",kuyruk);$("d").className="b";$("d").innerHTML="<b>Kaydedilemedi</b>Bu PC'de yer kalmamış olabilir.";return}
  document.body.classList.remove("ilk");if(n!==kuyruk.length)gonder();
  if(ilk){if(!SAAT[sayfa])git("fatura")}else if(d&&sayfa&&!SAAT[sayfa]){const y=F.contentWindow.scrollY;F.addEventListener("load",()=>setTimeout(()=>F.contentWindow.scrollTo(0,y),250),{once:true});kirli=0;F.contentWindow.location.reload()}durum()}
-const SAAT={saat:"kadran.html",saatim:"saatim.html",ayar:"ayar.html"};var saatSon=null,ayrinti=al("__ayrinti",null);
+const SAAT={saat:"kadran.html",saatim:"saatim.html",ayar:"ayar.html",saglik:"saglik.html",ekran:"ekran.html"};var saatSon=null,ayrinti=al("__ayrinti",null);
 /** Saat işi: sıraya girer, telefon yapınca düşer */
 let isler=al("__isler",[]);const isYolla=()=>yolla({c:"is",d:JSON.stringify({pc,q:isler})});
+window.ekranGiris=o=>yolla({c:"ekran",d:JSON.stringify(o)});window.ekranDur=()=>yolla({c:"ekranDur"});
 window.saatIs=o=>{const s=Math.max(al("__isNo",0)+1,Math.floor(Date.now()/1000)%1e9);koy("__isNo",s);isler=isler.filter(x=>!(x.i==="ayar"&&!x.gonder&&o.i==="ayar")&&Date.now()-x.t<432e5);isler.push({...o,s,t:Date.now()});koy("__isler",isler);isYolla();return s};
 function ayrintiAl(g){if(ayrinti&&g.t<ayrinti.t)return;ayrinti=g;try{koy("__ayrinti",g)}catch(e){}if(g.pc===pc&&g.is){const n=isler.length;isler=isler.filter(x=>x.s>g.is.s);koy("__isler",isler);if(n!==isler.length)isYolla()}try{F.contentWindow.ayrintiGeldi&&F.contentWindow.ayrintiGeldi(g)}catch(e){}}
 window.kadranGonder=m=>yolla({c:"kadran",d:JSON.stringify(m)});
-function git(s){topla();const w=SAAT[s];document.body.classList.toggle("saat",!!w);sayfa=w||taban?s:"";if(w||taban)koy("__sayfa",s);kirli=0;if(w||taban)F.src=w||"../"+s+"/index.html";document.querySelectorAll("nav [data-s]").forEach(b=>b.classList.toggle("on",b.dataset.s===s))}
+var saglik=al("__saglik",null),ekranSon=null;
+function git(s,alt){topla();const w=SAAT[s];document.body.classList.toggle("saat",!!w);sayfa=w||taban?s:"";if(w||taban)koy("__sayfa",s);kirli=0;if(w||taban)F.src=w?w+(alt?"#"+alt:""):"../"+s+"/index.html";document.querySelectorAll("nav [data-s]").forEach(b=>b.classList.toggle("on",b.dataset.s===s))}
 document.querySelectorAll("nav [data-s]").forEach(b=>b.onclick=()=>git(b.dataset.s));
 /** Yalnız telefonda çalışan düğmeler gizlenir */
 F.addEventListener("load",()=>{const w=F.contentWindow,D=F.contentDocument;if(!D||!sayfa||SAAT[sayfa])return;const c=D.createElement("style");c.textContent="#kdr,#kdo,#ahb,#ah,#camBtn{display:none!important}body{scrollbar-width:thin}";D.head.appendChild(c);
@@ -73,6 +77,8 @@ function durum(){const e=$("d"),z=T?new Date(T):null,n=z?(z.toDateString()===new
 function mesaj(m){if(m.c==="hal"){const x=JSON.parse(m.d);if(x&&x.sayfa&&x.t>T&&(!bekleyen||x.t>bekleyen.t)){bekleyen=x;geldi()}}
  if(m.c==="kod")$("q").src=m.r;if(m.c==="hat"){hat=m.ok;if(hat&&kuyruk.length)gonder();if(hat&&isler.length)isYolla();durum()}
  if(m.c==="saat"){const x=m.d?JSON.parse(m.d):null;if(!x||!saatSon||x.t>=saatSon.t){saatSon=x;try{if(SAAT[sayfa]&&F.contentWindow.saat)F.contentWindow.saat(x)}catch(e){}}}
+ if(m.c==="saglik"){const h=JSON.parse(m.d);if(!saglik||h.t>saglik.t){saglik=h;try{koy("__saglik",h)}catch(e){}try{F.contentWindow.saglikGeldi&&F.contentWindow.saglikGeldi(h)}catch(e){}}}
+ if(m.c==="ekran"){ekranSon=m;try{F.contentWindow.kare&&F.contentWindow.kare(m)}catch(e){}}
  if(m.c==="ayrinti")ayrintiAl(JSON.parse(m.d));
  if(m.c==="git")git(m.s);
  if(m.c==="sifirla"){L.clear();location.reload()}}

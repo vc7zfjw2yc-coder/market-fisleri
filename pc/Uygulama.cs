@@ -43,7 +43,7 @@ public sealed class Uygulama : Window
         Title = "Araçlarım"; Width = 1180; Height = 820; MinWidth = 760; MinHeight = 520; Background = new SolidColorBrush(Color.FromRgb(17, 18, 20)); WindowStartupLocation = WindowStartupLocation.CenterScreen;
         Content = web;
         Loaded += async (_, _) => await Baslat();
-        Closed += (_, _) => { iptal.Cancel(); web.Dispose(); if (acik == this) acik = null; };
+        Closed += (_, _) => { EkranDur(); iptal.Cancel(); web.Dispose(); if (acik == this) acik = null; };
     }
 
     /// Sayfalar programın içinden çıkarılır; yeni sürümde yenilenir
@@ -92,6 +92,8 @@ public sealed class Uygulama : Window
         using var d = JsonDocument.Parse(s); var c = d.RootElement.GetProperty("c").GetString();
         if (c == "ac") Disari(d.RootElement.GetProperty("u").GetString() ?? "");
         else if (c is "kadran" or "is") Emir(c == "is" ? Anahtar.IsEk : Anahtar.KadranEk, d.RootElement.GetProperty("d").GetString() ?? "{}");
+        else if (c == "ekran") EkranGiris(d.RootElement.GetProperty("d").GetString() ?? "{}");
+        else if (c == "ekranDur") EkranDur();
         else if (c == "yolla") { gidecek = d.RootElement.GetProperty("d").GetString(); _ = Yolla(); }
         else if (c == "hazir")
         {
@@ -115,8 +117,30 @@ public sealed class Uygulama : Window
             _ = Task.Run(() => s.Calis(iptal.Token));
             var g = new Mqtt(Mqtt.Sunucular[n], anahtar.Konu + Anahtar.AyrintiEk, d => { if (anahtar.Ac(d, Anahtar.AyrintiEk) is byte[] v) Dispatcher.BeginInvoke(() => Ver(new { c = "ayrinti", d = Encoding.UTF8.GetString(v) })); });
             _ = Task.Run(() => g.Calis(iptal.Token));
+            var h = new Mqtt(Mqtt.Sunucular[n], anahtar.Konu + Anahtar.GecmisEk, d => { if (anahtar.Ac(d, Anahtar.GecmisEk) is byte[] v) try { var j = Acik(v); Dispatcher.BeginInvoke(() => Ver(new { c = "saglik", d = j })); } catch (InvalidDataException) { } });
+            _ = Task.Run(() => h.Calis(iptal.Token));
         }
     }
+    CancellationTokenSource? ekranIptal; Mqtt[] ekran = Array.Empty<Mqtt>();
+    /// Telefondaki uygulamanın ekranı: yalnız o sayfa açıkken bağlanır. Görüntü gelir, fare ve klavye gider
+    void EkranGiris(string m)
+    {
+        if (ekranIptal == null)
+        {
+            ekranIptal = CancellationTokenSource.CreateLinkedTokenSource(iptal.Token); var t = ekranIptal.Token;
+            ekran = Mqtt.Sunucular.Select(u => new Mqtt(u, anahtar.Konu + Anahtar.EkranEk, d =>
+            {
+                if (anahtar.Ac(d, Anahtar.EkranEk) is not { Length: >= 4 } v) return;
+                var no = System.Buffers.Binary.BinaryPrimitives.ReadUInt32BigEndian(v); var r = Convert.ToBase64String(v, 4, v.Length - 4);
+                Dispatcher.BeginInvoke(() => { if (!t.IsCancellationRequested) Ver(new { c = "ekran", n = no, r }); });
+            })).ToArray();
+            foreach (var x in ekran) _ = Task.Run(() => x.Calis(t));
+        }
+        var s = anahtar.Kapat(Encoding.UTF8.GetBytes(m), Anahtar.GirisEk);
+        foreach (var x in ekran) _ = x.Gonder(anahtar.Konu + Anahtar.GirisEk, s);
+    }
+    void EkranDur() { ekranIptal?.Cancel(); ekranIptal = null; ekran = Array.Empty<Mqtt>(); }
+    static string Acik(byte[] z) { using var y = new DeflateStream(new MemoryStream(z), CompressionMode.Decompress); using var o = new StreamReader(y, Encoding.UTF8); return o.ReadToEnd(); }
     readonly Dictionary<string, int> emirNo = new();
     /// İş telefona gider, sunucu saklar; yenisi geldiyse eskisi yeniden denenmez
     void Emir(string ek, string m)
@@ -162,6 +186,11 @@ public sealed class Uygulama : Window
         finally { sira.Release(); }
     }
 
+    static string OrnekGecmis()
+    {
+        var b = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(); var g = new DateTimeOffset(DateTime.Today).ToUnixTimeMilliseconds();
+        return JsonSerializer.Serialize(new { t = b, hedef = 7000, gun = new[] { new { g, ad = 5200, km = 3.4, kc = 180, dk = 48, uy = 420, nb = 71, al = 54, us = 118, ox = 97, st = 32 } }, uyku = Array.Empty<int>(), nabiz = Enumerable.Range(0, 96).Select(i => new[] { b - (96 - i) * 300000L, 65 + i * 7 % 23 }), vucut = Array.Empty<int>(), pil = Array.Empty<int>() });
+    }
     /// Derlemede çalışır: telefonun yerine örnek kayıt yollar, pencere gösterir mi ve değişiklik geri gelir mi bakar
     public static int Sina(string klasor)
     {
@@ -212,6 +241,25 @@ public sealed class Uygulama : Window
                 var iss = isv != null && a.Ac(isv, Anahtar.IsEk) is byte[] ib ? Encoding.UTF8.GetString(ib) : ""; not.AppendLine("İŞ " + bas + " " + iss);
                 await w.web.ExecuteScriptAsync("git('ayar')"); await Task.Delay(2500); await Resim("16.png");
                 if (!iss.Contains("sayacBas")) { hata = 1; not.AppendLine("HATA iş"); } else not.AppendLine("TAMAM iş");
+                // sağlık geçmişi ve ekran aynası
+                var hz = new MemoryStream(); using (var z = new DeflateStream(hz, CompressionLevel.Optimal, true)) z.Write(Encoding.UTF8.GetBytes(OrnekGecmis()));
+                foreach (var u in Mqtt.Sunucular) await Mqtt.Yayinla(u, a.Konu + Anahtar.GecmisEk, a.Kapat(hz.ToArray(), Anahtar.GecmisEk));
+                await w.web.ExecuteScriptAsync("git('saglik','nabiz')"); await Task.Delay(3500); await Resim("17.png");
+                var sg = await w.web.ExecuteScriptAsync("!!saglik&&saglik.nabiz.length"); not.AppendLine(sg == "96" ? "TAMAM sağlık" : "HATA sağlık " + sg); if (sg != "96") hata = 1;
+                var girdi = new List<string>(); uint kare = 0; var tel = Array.Empty<Mqtt>(); var jm = new MemoryStream(); var jk = new System.Windows.Media.Imaging.JpegBitmapEncoder(); jk.Frames.Add(System.Windows.Media.Imaging.BitmapFrame.Create(System.Windows.Media.Imaging.BitmapSource.Create(624, 1350, 96, 96, PixelFormats.Gray8, null, Enumerable.Range(0, 624 * 1350).Select(i => (byte)(i / 624 / 6)).ToArray(), 624))); jk.Save(jm); var resim = jm.ToArray();
+                tel = Mqtt.Sunucular.Select(u => new Mqtt(u, a.Konu + Anahtar.GirisEk, d =>
+                {
+                    if (a.Ac(d, Anahtar.GirisEk) is not byte[] v) return;
+                    byte[] y; lock (girdi) { girdi.Add(Encoding.UTF8.GetString(v)); var b4 = new byte[4]; System.Buffers.Binary.BinaryPrimitives.WriteUInt32BigEndian(b4, ++kare); y = b4.Concat(kare <= 2 ? resim : Array.Empty<byte>()).ToArray(); if (kare > 12) return; }
+                    foreach (var x in tel) _ = x.Gonder(a.Konu + Anahtar.EkranEk, a.Kapat(y, Anahtar.EkranEk));
+                })).ToArray();
+                foreach (var x in tel) _ = Task.Run(() => x.Calis(ic.Token));
+                await Task.Delay(3000); await w.web.ExecuteScriptAsync("git('ekran')"); await Task.Delay(8000);
+                await w.web.ExecuteScriptAsync("(()=>{const w=frames[0],t=w.document.getElementById('t'),b=t.getBoundingClientRect();for(const e of ['pointerdown','pointerup'])t.dispatchEvent(new w.PointerEvent(e,{clientX:b.left+b.width/2,clientY:b.top+b.height/4,button:0,pointerId:1,bubbles:true}))})()");
+                await Task.Delay(3000); await Resim("18.png");
+                var eg = await w.web.ExecuteScriptAsync("frames[0].document.getElementById('g').naturalWidth"); bool dk; lock (girdi) dk = girdi.Any(x => x.Contains("[\"t\",0.5"));
+                not.AppendLine($"EKRAN resim {eg} dokunuş {dk} giriş {girdi.Count}"); if (eg is "0" or "null" || !dk) { hata = 1; not.AppendLine("HATA ekran"); } else not.AppendLine("TAMAM ekran");
+                foreach (var u in Mqtt.Sunucular) await Mqtt.Yayinla(u, a.Konu + Anahtar.GecmisEk, Array.Empty<byte>());
                 foreach (var u in Mqtt.Sunucular) { await Mqtt.Yayinla(u, a.Konu + Anahtar.IsEk, Array.Empty<byte>()); await Mqtt.Yayinla(u, a.Konu + Anahtar.AyrintiEk, Array.Empty<byte>()); }
                 foreach (var u in Mqtt.Sunucular) { for (var i = 0; i < n; i++) await Mqtt.Yayinla(u, a.Konu + Gelis + "/" + i, Array.Empty<byte>()); await Mqtt.Yayinla(u, a.Konu + Gidis, Array.Empty<byte>()); }
             }

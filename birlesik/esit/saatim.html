@@ -1,4 +1,4 @@
-<!doctype html><html lang="tr"><head><meta charset="utf-8"><script src="renk.js"></script><title>Saatim</title><link rel="stylesheet" href="saat.css"></head><body>
+<!doctype html><html lang="tr"><head><meta charset="utf-8"><script src="renk.js"></script><title>Saatim</title><link rel="stylesheet" href="saat.css"><style>.ay{cursor:pointer}.ay:hover{background:var(--z3)}.ay:focus-visible{outline:2px solid var(--va)}.ay em{float:right;font-style:normal;font-size:13px;font-weight:500}</style></head><body>
 <div class="ust"><div class="sa" id="yuz"></div><div class="bil"><h1 id="ad">Saatim</h1><div class="p"><b id="pil">—</b><span id="kal"></span></div><div class="dg">
 <button class="d m" data-i="bul"><svg viewBox="0 0 24 24"><path d="M6 10a6 6 0 0 1 12 0c0 5 2 6 2 6H4s2-1 2-6M10 20h4"/></svg>Saatimi bul</button>
 <button class="d" data-i="hava"><svg viewBox="0 0 24 24"><path d="M7 18h10a4 4 0 0 0 .5-8A6 6 0 0 0 6 9.500 4.300 4.300 0 0 0 7 18z"/></svg>Havayı yenile</button>
@@ -18,7 +18,7 @@ const sd=d=>Math.floor(d/60)+":"+p2(d%60),vakit=t=>{const d=new Date(t);return p
 function kalan(){if(!S)return"";if(S.sarj)return"Şarjda";if(!S.biter)return"";const s=(S.biter-Date.now())/36e5;return s<=0?"":s<36?Math.max(1,Math.round(s))+" saat yeter":String(Math.round(s/12)/2).replace(".",",")+" gün yeter"}
 function ust(){$("yuz").innerHTML=S&&S.resim?`<img alt="Saatteki kadran" src="data:image/jpeg;base64,${S.resim}">`:"<i></i>";$("ad").textContent=S&&S.kadran||"Saatim";$("pil").textContent=S&&S.pil!=null?"%"+S.pil:"—";$("kal").textContent=[kalan(),S&&S.t?"Son bilgi "+vakit(S.t):""].filter(Boolean).join(" · ");document.querySelectorAll("[data-i]").forEach(b=>b.disabled=!S)}
 function izle(){const D=(G&&G.gunler||[]).slice(-7),s=D[D.length-1]||{},e='<div class="e y">'+D.map(x=>`<span>${GN[new Date(x.g).getDay()]}</span>`).join("")+"</div>",P=G&&G.pil||[],nb=D.filter(x=>x.nb>0);
- const kart=(a,b,c,d)=>`<div class="k"><h2 class="g">${a}</h2><b>${b}</b>${c}${d}</div>`;
+ const kart=(a,b,c,d)=>`<div class="k ay" role="link" tabindex="0" data-git="${{Adım:"adim",Uyku:"uyku",Nabız:"nabiz",Pil:"pil"}[a]}" aria-label="${a} ayrıntısı"><h2 class="g">${a}<em>Ayrıntı ›</em></h2><b>${b}</b>${c}${d}</div>`;
  $("iz").innerHTML=kart("Adım",nf(s.ad||0)+" <small>bugün</small>",cubuk(D.map(x=>x.ad||0),"#34d06a"),e)+kart("Uyku",(s.uy?sd(s.uy):"—")+" <small>dün gece</small>",cubuk(D.map(x=>x.uy||0),"#8b93ff"),e)
  +kart("Nabız",(S&&S.nabiz||s.nb||"—")+" <small>son ölçüm</small>",cizgi(nb.map(x=>[x.g,x.nb]),"#ff6478",Math.min(...nb.map(x=>x.nb),60)-5,Math.max(...nb.map(x=>x.nb),80)+5),'<div class="e"><span>'+(nb.length>1?GN[new Date(nb[0].g).getDay()]:"")+"</span><span>Günlük ortalama</span><span>Bugün</span></div>")
  +kart("Pil",(S&&S.pil!=null?"%"+S.pil:"—")+" <small>şimdi</small>",cizgi(P,"#34d06a",0,100,1),'<div class="e"><span>'+(P.length>1?GN[new Date(P[0][0]).getDay()]+" "+vakit(P[0][0]):"")+"</span><span>Şimdi</span></div>")}
@@ -33,11 +33,11 @@ $("ay").onclick=()=>{duz=null;$("as").value="07:00";$("aa").value="";ac("af")};$
 $("ak").onclick=()=>{const[a,b]=$("as").value.split(":").map(Number);if(isNaN(a))return;yap("Alarm "+$("as").value,{i:"alarm",no:duz||0,sa:a,d:b,ad:$("aa").value.trim()||"Alarm",ac:true});ac("af",false)};
 $("sk").onclick=()=>{const n=$("sa").value.trim(),d=Math.round(+$("sd").value);if(!n||!(d>0&&d<=720)){$(n?"sd":"sa").focus();return}yap("Sayaç "+n,{i:"sayacEkle",ad:n,dk:d});$("sa").value=$("sd").value="";ac("sf",false)};
 const notEkle=()=>{const t=$("nt").value.trim();if(!t)return;yap("Not",{i:"not",m:t});$("nt").value=""};$("nk").onclick=notEkle;$("nt").onkeydown=e=>{if(e.key==="Enter")notEkle()};
-document.addEventListener("click",e=>{const b=e.target.closest("[data-i],[data-al],[data-duz],[data-bas],[data-dur],[data-ss],[data-ns]");if(!b||!S)return;const d=b.dataset,A=G&&G.alarm||[],C=G&&G.sayac||[],ad=i=>(C.find(c=>c.id===i)||{}).ad||"Sayaç";
+document.addEventListener("click",e=>{const q=e.target.closest("[data-git]");if(q)return parent.git("saglik",q.dataset.git);const b=e.target.closest("[data-i],[data-al],[data-duz],[data-bas],[data-dur],[data-ss],[data-ns]");if(!b||!S)return;const d=b.dataset;const A=G&&G.alarm||[],C=G&&G.sayac||[],ad=i=>(C.find(c=>c.id===i)||{}).ad||"Sayaç";
  if(d.i)yap({bul:"Saatimi bul",hava:"Hava",oku:"Bilgiler"}[d.i],{i:d.i});
  else if(d.al){const a=A.find(x=>x.no===+d.al);b.classList.toggle("on");yap("Alarm "+p2(a.s)+":"+p2(a.d),{i:"alarm",no:a.no,sa:a.s,d:a.d,ad:a.ad,ac:!a.ac})}
  else if(d.duz){const a=A.find(x=>x.no===+d.duz);duz=a.no;$("as").value=p2(a.s)+":"+p2(a.d);$("aa").value=a.ad;ac("af",true)}
  else if(d.bas)yap("Sayaç "+ad(d.bas),{i:"sayacBas",id:d.bas});else if(d.dur)yap("Sayaç "+ad(d.dur),{i:"sayacDur",id:d.dur});else if(d.ss){if(confirm(ad(d.ss)+" sayacı silinsin mi?"))yap("Sayaç silme",{i:"sayacSil",id:d.ss})}
  else if(d.ns)yap("Not silme",{i:"notSil",id:d.ns})});
-setInterval(()=>listeler(),30000);hal();ciz();
+addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target.dataset&&e.target.dataset.git)parent.git("saglik",e.target.dataset.git)});setInterval(()=>listeler(),30000);hal();ciz();
 </script></body></html>
