@@ -1,0 +1,2 @@
+on: {push: {branches: [yer-deneme]}}
+jobs: {y: {runs-on: macos-15, timeout-minutes: 12, steps: [{uses: actions/checkout@v4}, {run: "swift a.swift 2>&1 | tail -150"}, {run: "bash w.sh"}]}}
