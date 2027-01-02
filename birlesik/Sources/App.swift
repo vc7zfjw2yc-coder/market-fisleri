@@ -65,8 +65,9 @@ enum Alarm {
 
     /// Kadran Atölyesi aynı alarmları saate yazar (AlarmKopru). Telefon yeniden başlayınca sayılar silinir, açılışta yeniden verilir
     static func kadranaVer() {
-        guard let j = UserDefaults.standard.string(forKey: "vardiyaAlarmSon") else { return }
-        AlarmKopru.yaz(liste(j).sorted { $0.0 < $1.0 }.map { a in AlarmKopru.Bir(dakika: AlarmKopru.dakikaNo(a.0), tur: a.1.hasPrefix("Mola") ? 2 : a.1.hasSuffix("başlıyor") ? 0 : a.1.hasPrefix("Alarm ") ? 3 : 1) })
+        let ud = UserDefaults.standard, sinama = (ud.object(forKey: "vardiyaSinama") as? Int).flatMap { AlarmKopru.zaman($0) > Date() ? AlarmKopru.Bir(dakika: $0, tur: 3) : nil }
+        guard let j = ud.string(forKey: "vardiyaAlarmSon") ?? (sinama == nil ? nil : "[]") else { return }
+        AlarmKopru.yaz((sinama.map { [$0] } ?? []) + liste(j).sorted { $0.0 < $1.0 }.map { a in AlarmKopru.Bir(dakika: AlarmKopru.dakikaNo(a.0), tur: a.1.hasPrefix("Mola") ? 2 : a.1.hasSuffix("başlıyor") ? 0 : a.1.hasPrefix("Alarm ") ? 3 : 1) })
     }
     /// Önce gerçek alarm (iOS 26+), olmazsa bildirim
     /// tel: iPhone çalsın, saat: Kadran Atölyesi saate yazsın (Vardiya takvimindeki iki tuş)
@@ -128,6 +129,11 @@ enum Alarm {
         }
     }
 
+    /// Yalnız açık olan yerde çalar. Saat alarmı dakikayla çalışır: en az 75 saniye sonraki ilk dakika
+    static func deneme(tel: Bool, saat: Bool) {
+        if saat { UserDefaults.standard.set(AlarmKopru.dakikaNo(Date().addingTimeInterval(75)) + 1, forKey: "vardiyaSinama"); kadranaVer() }
+        if tel { deneme() }
+    }
     static func deneme() {
         #if canImport(AlarmKit)
         if #available(iOS 26.0, *) {
@@ -457,7 +463,7 @@ class AnaViewController: UIViewController, WKUIDelegate, WKScriptMessageHandler 
         if cmd == "ocr", let s = b["data"] as? String { FisOCR.oku(s) { [weak self] js in self?.web.evaluateJavaScript(js, completionHandler: nil) } }
         if cmd == "qr", let s = b["data"] as? String { FisOCR.karekod(s) { [weak self] js in self?.web.evaluateJavaScript(js, completionHandler: nil) } }
         if cmd == "alarms", let s = b["data"] as? String { Alarm.kur(s, tel: b["tel"] as? Bool ?? true, saat: b["saat"] as? Bool ?? true) }
-        if cmd == "test" { Alarm.deneme() }
+        if cmd == "test" { Alarm.deneme(tel: b["tel"] as? Bool ?? true, saat: b["saat"] as? Bool ?? false) }
         if cmd == "hatirlat", let s = b["data"] as? String { Alarm.hatirlat(s) }
         if cmd.hasPrefix("yedek") { yedek?.komut(cmd, b["data"] as? String) }
         if cmd == "sekme", let s = b["data"] as? String { cubuk?.al(s) }
