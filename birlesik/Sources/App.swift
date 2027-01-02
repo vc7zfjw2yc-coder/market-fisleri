@@ -63,8 +63,14 @@ enum Alarm {
         }
     }
 
+    /// Kadran Atölyesi aynı alarmları saate yazar (AlarmKopru). Telefon yeniden başlayınca sayılar silinir, açılışta yeniden verilir
+    static func kadranaVer() {
+        guard let j = UserDefaults.standard.string(forKey: "vardiyaAlarmSon") else { return }
+        AlarmKopru.yaz(liste(j).sorted { $0.0 < $1.0 }.map { a in AlarmKopru.Bir(dakika: AlarmKopru.dakikaNo(a.0), tur: a.1.hasPrefix("Mola") ? 2 : a.1.hasSuffix("başlıyor") ? 0 : a.1.hasPrefix("Alarm ") ? 3 : 1) })
+    }
     /// Önce gerçek alarm (iOS 26+), olmazsa bildirim
     static func kur(_ json: String) {
+        UserDefaults.standard.set(json, forKey: "vardiyaAlarmSon"); kadranaVer()
         let l = liste(json)
         #if canImport(AlarmKit)
         if #available(iOS 26.0, *) {
@@ -218,6 +224,7 @@ class AppDelegate: UIResponder, UIApplicationDelegate, UNUserNotificationCenterD
                      didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
         UNUserNotificationCenter.current().delegate = self
         Ilac.kategoriKur()
+        Alarm.kadranaVer()
         _ = PcPano.ortak
         return true
     }
