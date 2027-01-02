@@ -1,3 +1,4 @@
 on: {push: {branches: [yer-deneme]}}
+permissions: {contents: write}
 jobs:
-  w: {runs-on: ubuntu-latest, timeout-minutes: 25, steps: [{uses: actions/checkout@v4}, {run: "pip install -q overturemaps && overturemaps download --bbox=32.4,39.65,33.2,40.2 -f geojsonseq --type=place -o p.jsonl && ls -la p.jsonl && head -c 1500 p.jsonl && echo && python3 o.py"}]}
+  w: {runs-on: ubuntu-latest, timeout-minutes: 25, steps: [{uses: actions/checkout@v4}, {run: "pip install -q overturemaps && overturemaps download --bbox=32.4,39.65,33.2,40.2 -f geojsonseq --type=place -o p.jsonl 2>/dev/null && python3 uret.py && git checkout -q --orphan yer-listesi && git rm -rqf --cached . && git add -f yerler.bin && git -c user.name=x -c user.email=x@x commit -qm liste && git push -qf origin yer-listesi"}]}
