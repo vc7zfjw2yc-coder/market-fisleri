@@ -55,14 +55,31 @@ final class YolBul {
 
     func ara(_ m: String, _ la: Double?, _ lo: Double?, _ cb: @escaping ([[String: Any]]?) -> Void) {
         if let no = Self.sokakNo(m) { numarali(Self.duzelt(m), no, la, lo, cb); return }
-        al(Self.photonAdresi(m, la, lo)) { d in
-            let l = d.flatMap(Self.photonOku)
-            if let l = l, !l.isEmpty { cb(l); return }
-            self.al(Self.nominatimAdresi(m, la, lo)) { d2 in
-                if let n = d2.flatMap(Self.nominatimOku), !n.isEmpty { cb(n); return }
-                DispatchQueue.main.async { self.appleAra(m, la, lo) { a in cb(a.isEmpty && d == nil && d2 == nil ? nil : a) } }
-            }
+        // Hiçbir harita her dükkânı bilmez: uygulamadaki Ankara listesine ve haritalara aynı anda sorulur
+        let g = DispatchGroup(), kilit = NSLock()
+        var gelen: [Int: [[String: Any]]] = [:], cevap = false, verildi = false
+        let koy: (Int, [[String: Any]]?) -> Void = { n, l in
+            kilit.lock()
+            if let l = l { gelen[n] = l; cevap = true }
+            kilit.unlock()
+            g.leave()
         }
+        let ver: () -> Void = {
+            kilit.lock()
+            let l = gelen.keys.sorted().flatMap { gelen[$0]! }, c = cevap, once = verildi
+            verildi = true
+            kilit.unlock()
+            if !once { cb(c ? YerListesi.diz(m, l, la, lo) : nil) }
+        }
+        g.enter(); DispatchQueue.global(qos: .userInitiated).async { let l = YerListesi.ortak.ara(m, la, lo); koy(4, l.isEmpty ? nil : l) }
+        g.enter(); al(Self.photonAdresi(m, la, lo)) { koy(0, $0.flatMap(Self.photonOku)) }
+        // Photon yakındakini getirir; şehir, havaalanı, AVM gibi büyük yerleri Nominatim bilir
+        g.enter(); al(Self.nominatimAdresi(m, la, lo)) { koy(1, $0.flatMap(Self.nominatimOku)) }
+        if let k = anahtar() { g.enter(); al(Self.tomtomAra(m, la, lo, k)) { koy(2, $0.flatMap(Self.tomtomAraOku)) } }
+        g.enter(); DispatchQueue.main.async { self.appleAra(m, la, lo) { koy(3, $0.isEmpty ? nil : $0) } }
+        g.notify(queue: .main, execute: ver)
+        // Cevap vermeyen harita bekletmesin
+        DispatchQueue.main.asyncAfter(deadline: .now() + 7) { kilit.lock(); let v = !gelen.isEmpty; kilit.unlock(); if v { ver() } }
     }
 
     /// Numaralı sokak: hiçbir harita hepsini bilmez, dördüne birden sorulur; yalnız aynı numara, yakından uzağa
@@ -181,6 +198,12 @@ final class YolBul {
         return adres("https://nominatim.openstreetmap.org/search", q)
     }
 
+    /// 2: semt, şehir, durak, havaalanı; 1: AVM, hastane, belediye gibi büyük yer; 0: ötekiler
+    private static func onemli(_ k: String?, _ v: String?) -> Int {
+        if ["place", "boundary", "railway", "aeroway"].contains(k ?? "") { return 2 }
+        return ["mall", "hospital", "university", "townhall", "stadium", "bus_station", "museum", "courthouse"].contains(v ?? "") ? 1 : 0
+    }
+
     static func photonOku(_ d: Data) -> [[String: Any]]? {
         guard let o = (try? JSONSerialization.jsonObject(with: d)) as? [String: Any], let f = o["features"] as? [[String: Any]] else { return nil }
         let durak: Set<String> = ["bus_stop", "stop", "stop_position", "platform", "tram_stop", "subway_entrance"]
@@ -194,7 +217,7 @@ final class YolBul {
             let sokak = [y("street"), y("housenumber").map { "No " + $0 }].compactMap { $0 }.joined(separator: " ")
             guard let ad = y("name") ?? (sokak.isEmpty ? nil : sokak) else { continue }
             let alt = tekil([sokak, y("district"), y("city"), y("state")], haric: ad)
-            let s: [String: Any] = ["ad": ad, "alt": durak.contains(tur) ? "Durak · " + alt : alt, "lat": k[1], "lon": k[0]]
+            let s: [String: Any] = ["ad": ad, "alt": durak.contains(tur) ? "Durak · " + alt : alt, "lat": k[1], "lon": k[0], "onemli": onemli(p["osm_key"] as? String, tur)]
             if durak.contains(tur) { duraklar.append(s) } else { asil.append(s) }
         }
         return seyrelt(asil + duraklar)
@@ -207,7 +230,7 @@ final class YolBul {
                   let tam = x["display_name"] as? String else { return nil }
             let p = tam.components(separatedBy: ", ").filter { !$0.hasSuffix(" Bölgesi") && $0 != "Türkiye" && Int($0) == nil }
             let adi = (x["name"] as? String).flatMap { $0.isEmpty ? nil : $0 } ?? p.first ?? tam
-            return ["ad": adi, "alt": tekil(p.map { $0 }, haric: adi), "lat": la, "lon": lo]
+            return ["ad": adi, "alt": tekil(p.map { $0 }, haric: adi), "lat": la, "lon": lo, "onemli": onemli(x["category"] as? String, x["type"] as? String)]
         })
     }
 

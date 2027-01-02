@@ -34,3 +34,5 @@ sart("yazılamayınca eski kayıt korunur", ud.object(forKey: "trip_rotalar") !=
 print("BOYUT 300 yolculuk, 190 nokta: eski \(eskiBoy) bayt, yeni dosya \(4 + 190 * 12) bayt/yolculuk")
 ud.removePersistentDomain(forName: "rt.sinama")
 yolSina()
+
+yerSina()

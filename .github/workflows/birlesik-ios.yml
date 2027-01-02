@@ -29,7 +29,7 @@ jobs:
         with:
           xcode-version: latest-stable
       - name: Rota kaydını sına
-        run: swiftc birlesik/Sources/RotaDepo.swift birlesik/Sources/YolBul.swift birlesik/test/yol.swift birlesik/test/main.swift -o "$RUNNER_TEMP/rt" && "$RUNNER_TEMP/rt"
+        run: swiftc birlesik/Sources/RotaDepo.swift birlesik/Sources/YolBul.swift birlesik/Sources/YerListesi.swift birlesik/test/yol.swift birlesik/test/yer.swift birlesik/test/main.swift -o "$RUNNER_TEMP/rt" && "$RUNNER_TEMP/rt"
       - run: brew install xcodegen
       - name: Projeyi hazırla (menü + iki uygulama)
         run: |
@@ -38,7 +38,7 @@ jobs:
           node esit/sina.js
           cp esit/esit.js esit/telefon.js www/esit/
           cp ilac/index.html www/ilac/index.html
-          cp pano/index.html www/pano/index.html
+          cp pano/index.html www/pano/index.html; cp yerler.bin www/yerler.bin
           cp menu/index.html www/index.html
           cp ../index.html www/fis/index.html
           curl -fsSL https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js -o www/fis/jsQR.js
